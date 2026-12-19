@@ -58,9 +58,9 @@ export function CinematicHero({ className }: CinematicHeroProps) {
         transition={{ duration: 0.6, delay: 0.08 }}
         className="mx-auto mt-5 max-w-xl text-base leading-7 text-[#B8B8B8] sm:text-lg"
       >
-        Idea likho, Mugtee script, storyboard, voice aur reel bana kar dega.
-        Neeche asli demo pehle dekho, phir 5-step system samjho — aakhri
-        step mein keyword milega.
+        Mugtee imaginary doston ka foster home hai. Har dost yahan ghar,
+        awaaz aur kahani paata hai — aur 100 channel uski training ground
+        hain. Ek line likho, film yahin se shuru hoti hai.
       </motion.p>
 
       <motion.div
@@ -93,7 +93,7 @@ export function CinematicHero({ className }: CinematicHeroProps) {
         {[
           ['1 line', 'idea se shuru'],
           ['5 step', 'PANCH system'],
-          ['0 login', 'bina sign-in shuru'],
+          ['100', 'channel training ground'],
         ].map(([value, label]) => (
           <div
             key={label}

@@ -55,6 +55,63 @@ export default function CinematicHomePage() {
       <CinematicHero />
 
       <main className="mx-auto max-w-6xl px-4 pb-20 sm:px-6 lg:px-8">
+        {/* Foster Home — imaginary doston ka ghar */}
+        <section id="foster-home" className="py-14 sm:py-20" aria-labelledby="foster-heading">
+          <p className="text-center text-[10px] font-semibold uppercase tracking-[0.24em] text-[#D4AF37]">Mugtee Foster Home</p>
+          <h2 id="foster-heading" className="mt-3 text-center font-display text-3xl text-white sm:text-5xl">Imaginary doston ka ghar</h2>
+          <p className="mx-auto mt-3 max-w-xl text-center text-base leading-7 text-[#B8B8B8]">Mugtee har imaginary dost ko foster karta hai — chehra, awaaz, kahani aur ek channel. Dost badalta nahi, har video mein wahi pehchan rehti hai.</p>
+          <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ['Mugtee', 'Ghar ka host. Black-gold robot, funny dost, editing sikhata hai.'],
+              ['Pui Pui', 'Chhoti si dost. Khel, gaana aur roz ki chhoti khushi.'],
+              ['Champ', 'Sadak se sofa tak. Har dog champ hai, bas ghar chahiye.'],
+              ['Vachasvi', 'Apni pehchan wali dost. Kahani uski, awaaz uski.'],
+            ].map(([name, line]) => (
+              <li key={name} className="rounded-[1.5rem] border border-[rgba(212,175,55,0.18)] bg-[#141414]/90 p-5">
+                <h3 className="font-display text-2xl text-[#D4AF37]">{name}</h3>
+                <p className="mt-2 text-sm leading-6 text-[#B8B8B8]">{line}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* 100 Channel Training Ground */}
+        <section id="training-ground" className="py-14 sm:py-20" aria-labelledby="training-heading">
+          <p className="text-center text-[10px] font-semibold uppercase tracking-[0.24em] text-[#D4AF37]">Training Ground</p>
+          <h2 id="training-heading" className="mt-3 text-center font-display text-3xl text-white sm:text-5xl">100 channel, ek training ground</h2>
+          <p className="mx-auto mt-3 max-w-xl text-center text-base leading-7 text-[#B8B8B8]">Ye 100 channel Mugtee ki training ground hain. Har channel par ek dost seekhta hai — kahani kehna, sach batana, logon tak pahunchna.</p>
+          <div className="mt-10 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-[1.5rem] border border-[rgba(212,175,55,0.25)] bg-[#191919]/90 p-7 text-center">
+              <p className="font-display text-5xl text-[#D4AF37]">50</p>
+              <h3 className="mt-2 font-display text-2xl text-white">India channel</h3>
+              <p className="mt-2 text-sm leading-6 text-[#B8B8B8]">Hindi mein gyaan, kahani aur roz ka system.</p>
+            </div>
+            <div className="rounded-[1.5rem] border border-[rgba(212,175,55,0.25)] bg-[#191919]/90 p-7 text-center">
+              <p className="font-display text-5xl text-[#D4AF37]">50</p>
+              <h3 className="mt-2 font-display text-2xl text-white">USA channel</h3>
+              <p className="mt-2 text-sm leading-6 text-[#B8B8B8]">English mein system, paisa aur zindagi ki samajh.</p>
+            </div>
+          </div>
+        </section>
+
+        {/* Video Tool */}
+        <section id="video-tool" className="py-14 text-center sm:py-20" aria-labelledby="tool-heading">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#D4AF37]">Video Tool</p>
+          <h2 id="tool-heading" className="mt-3 font-display text-3xl text-white sm:text-5xl">Ek line likho, video banao</h2>
+          <p className="mx-auto mt-3 max-w-lg text-base leading-7 text-[#B8B8B8]">Script, storyboard, voice aur animation — step by step, bina login shuru karo.</p>
+          <a href="/video-tool" className={cn(goldButton, 'mt-7 min-h-12 px-7 py-3')}>Video tool kholo<ArrowRight className="h-3.5 w-3.5" aria-hidden /></a>
+        </section>
+
+        {/* Mugtee Bridge */}
+        <section id="bridge" className="py-14 sm:py-20" aria-labelledby="bridge-heading">
+          <div className="mx-auto max-w-2xl rounded-[2rem] border border-[rgba(212,175,55,0.28)] bg-[#141414]/90 p-8 text-center sm:p-10">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#D4AF37]">Mugtee Bridge</p>
+            <h2 id="bridge-heading" className="mt-3 font-display text-3xl text-white sm:text-5xl">Premiere Pro, baat karke chalao</h2>
+            <p className="mx-auto mt-3 max-w-md text-base leading-7 text-[#B8B8B8]">WhatsApp par bolo ya likho, Bridge tumhari timeline par edit kar dega. Editor tum, haath Mugtee ka.</p>
+            <a href="https://mugtee-bridge.vercel.app" className={cn(outlineGoldButton, 'mt-7 min-h-12 px-7 py-3')}>Bridge dekho<ArrowRight className="h-3.5 w-3.5" aria-hidden /></a>
+          </div>
+        </section>
+
         {/* Watch Mugtee Create */}
         <section id="watch" className="py-14 sm:py-20" aria-labelledby="watch-heading">
           <h2
@@ -302,7 +359,7 @@ export default function CinematicHomePage() {
       </main>
 
       <footer className="border-t border-[rgba(212,175,55,0.12)] px-4 py-8 text-center text-sm text-[#888888]">
-        <p>Mugtee — premium AI cinematic companion.</p>
+        <p>Mugtee — imaginary doston ka foster home. 100 channel, ek training ground.</p>
       </footer>
     </div>
   )

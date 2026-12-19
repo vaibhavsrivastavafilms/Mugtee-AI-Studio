@@ -15,11 +15,11 @@ export const ghostButton =
   'inline-flex items-center justify-center gap-2 rounded-full border border-[rgba(212,175,55,0.18)] bg-[#141414]/80 text-[#B8B8B8] text-[11px] tracking-[0.12em] uppercase font-medium transition duration-200 hover:-translate-y-0.5 hover:border-[#D4AF37]/40 hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#D4AF37]/25'
 
 export const HOME_NAV = [
-  { label: 'Watch', href: '#watch' },
-  { label: 'PANCH System', href: '#panch-system' },
-  { label: 'Quick Cut', href: '#quick-cut' },
-  { label: 'Director', href: '#director' },
-  { label: 'Examples', href: '#examples' },
+  { label: 'Foster Home', href: '#foster-home' },
+  { label: '100 Channel', href: '#training-ground' },
+  { label: 'Video Tool', href: '#video-tool' },
+  { label: 'Bridge', href: '#bridge' },
+  { label: 'Demo', href: '#watch' },
   { label: 'Pricing', href: '#pricing' },
 ] as const
 
