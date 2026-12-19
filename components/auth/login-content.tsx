@@ -9,6 +9,7 @@ import { AuthUnavailable } from '@/components/auth/auth-unavailable'
 import { ProductionAuth } from '@/components/auth/production-auth'
 import { OAuthLoadingState } from '@/components/auth/oauth-loading-state'
 import { APP_ROUTE_LOGIN_FALLBACK } from '@/lib/auth/public-routes'
+import { NO_LOGIN_MODE } from '@/lib/auth/no-login'
 import { logAuthError } from '@/lib/auth/log-auth-error'
 import {
   classifySupabaseRestrictionText,
@@ -96,6 +97,15 @@ function LoginContentInner() {
     if (!ready || !user) return
     router.replace(nextPath)
   }, [ready, user, router, nextPath])
+
+  // No-login mode: login form ki jagah seedha studio.
+  useEffect(() => {
+    if (NO_LOGIN_MODE) router.replace(nextPath)
+  }, [router, nextPath])
+
+  if (NO_LOGIN_MODE) {
+    return <OAuthLoadingState message="Studio khul raha hai…" />
+  }
 
   const activeMode = queryMode ?? storedMode ?? 'quick'
 

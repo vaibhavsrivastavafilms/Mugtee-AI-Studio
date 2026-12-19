@@ -68,6 +68,41 @@ export default function CinematicHomePage() {
           </div>
         </section>
 
+        {/* PANCH System — naam wala framework */}
+        <section id="panch-system" className="py-14 sm:py-20" aria-labelledby="panch-heading">
+          <p className="text-center text-[10px] font-semibold uppercase tracking-[0.24em] text-[#D4AF37]">
+            Mugtee ka apna system
+          </p>
+          <h2
+            id="panch-heading"
+            className="mt-3 text-center font-display text-3xl text-white sm:text-5xl"
+          >
+            PANCH System. Paanch step, ek film.
+          </h2>
+          <p className="mx-auto mt-3 max-w-lg text-center text-base text-[#B8B8B8]">
+            Shak hai to sawaal seedha hai: idea se film kaise? Jawab ye paanch
+            step hain, har step screen par dikhta hai.
+          </p>
+          <ol className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {[
+              ['1', 'Socho', 'Ek line mein idea likho, bas itna hi kaam tumhara hai.'],
+              ['2', 'Likho', 'Mugtee script aur scene tod kar deta hai.'],
+              ['3', 'Dikhao', 'Storyboard pehle, pasand aaye tabhi aage badho.'],
+              ['4', 'Banao', 'Voice, animation aur edit ek hi jagah judta hai.'],
+              ['5', 'Bhejo', 'Reel export karo aur jahan chaaho wahan daalo.'],
+            ].map(([step, title, line]) => (
+              <li
+                key={step}
+                className="rounded-[1.5rem] border border-[rgba(212,175,55,0.18)] bg-[#191919]/90 p-5 shadow-[0_24px_80px_rgba(0,0,0,0.55)]"
+              >
+                <span className="font-display text-3xl text-[#D4AF37]">{step}</span>
+                <h3 className="mt-2 font-display text-xl text-white">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-[#B8B8B8]">{line}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
         {/* Quick Cut */}
         <section
           id="quick-cut"
@@ -185,6 +220,37 @@ export default function CinematicHomePage() {
             Creators, briefly
           </h2>
           <CreatorShowcase className="mt-10" />
+        </section>
+
+        {/* Keyword CTA — payoff */}
+        <section id="keyword" className="py-14 sm:py-20" aria-labelledby="keyword-heading">
+          <div className="mx-auto max-w-2xl rounded-[2rem] border border-[rgba(212,175,55,0.28)] bg-[#191919]/90 p-8 text-center shadow-[0_24px_80px_rgba(0,0,0,0.55)] sm:p-10">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#D4AF37]">
+              Aakhri step ka keyword
+            </p>
+            <h2 id="keyword-heading" className="mt-3 font-display text-4xl text-white sm:text-5xl">
+              Keyword hai: MUGTEE
+            </h2>
+            <p className="mx-auto mt-3 max-w-md text-base leading-7 text-[#B8B8B8]">
+              Jahan bhi Mugtee ka video dekho, comment mein MUGTEE likho.
+              Checklist kuch chhupa kar nahi rakhi, yahin hai:
+            </p>
+            <ul className="mx-auto mt-6 max-w-sm space-y-2 text-left text-sm leading-6 text-[#B8B8B8]">
+              <li>☐ Ek line idea taiyaar rakho</li>
+              <li>☐ Storyboard pass karke hi aage badho</li>
+              <li>☐ Voice aur scene ka match check karo</li>
+              <li>☐ Export se pehle poora video dekho</li>
+              <li>☐ Pasand aaye tabhi post karo</li>
+            </ul>
+            <button
+              type="button"
+              onClick={goStudio}
+              className={cn(goldButton, 'mt-8 min-h-12 px-7 py-3')}
+            >
+              Bina login shuru karo
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          </div>
         </section>
 
         {/* Pricing */}

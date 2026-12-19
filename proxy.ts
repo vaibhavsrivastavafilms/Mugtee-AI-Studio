@@ -21,6 +21,18 @@ import {
   createMiddlewareSupabaseClient,
   mergeSupabaseResponseCookies,
 } from '@/lib/supabase/middleware'
+import { NO_LOGIN_MODE } from '@/lib/auth/no-login'
+
+/** Login wale page jo no-login mode mein seedha studio bhejte hain. */
+const LOGIN_PATHS = new Set([
+  '/login',
+  '/signin',
+  '/auth',
+  '/auth/login',
+  '/auth/signup',
+  '/auth/unavailable',
+  '/auth/forgot-password',
+])
 
 /** Supabase PKCE code must be exchanged at /auth/callback — never on app routes. */
 function oauthCodeRedirect(request: NextRequest): NextResponse | null {
@@ -93,6 +105,19 @@ export async function proxy(request: NextRequest) {
 
   const oauthRedirect = oauthCodeRedirect(request)
   if (oauthRedirect) return oauthRedirect
+
+  // No-login mode: login page studio bhejo, baaki sab bina session khule.
+  if (NO_LOGIN_MODE) {
+    if (LOGIN_PATHS.has(pathname)) {
+      const next = request.nextUrl.searchParams.get('next')
+      const target =
+        next && next.startsWith('/') && !next.startsWith('//') && !LOGIN_PATHS.has(next)
+          ? next
+          : APP_ROUTE_LOGIN_FALLBACK
+      return NextResponse.redirect(new URL(target, request.url))
+    }
+    return passThroughWithPathname(request, pathname)
+  }
 
   try {
     const { supabase, response: supabaseResponse } = createMiddlewareSupabaseClient(

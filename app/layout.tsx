@@ -103,7 +103,8 @@ export const viewport: Viewport = {
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const adsenseClient = process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim()
+  const adsenseClient =
+    process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim() || 'ca-pub-5795456698493913'
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
       <body className="min-h-screen min-w-0 bg-background text-foreground antialiased scrollbar-luxe overflow-x-clip" suppressHydrationWarning>

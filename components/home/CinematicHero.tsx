@@ -49,7 +49,7 @@ export function CinematicHero({ className }: CinematicHeroProps) {
         transition={{ duration: 0.65 }}
         className="mx-auto mt-6 max-w-4xl font-display text-5xl leading-[0.98] text-white sm:text-6xl lg:text-[5.25rem]"
       >
-        Your story. Finished as film.
+        Ek line. Poori film taiyaar.
       </motion.h1>
 
       <motion.p
@@ -58,7 +58,9 @@ export function CinematicHero({ className }: CinematicHeroProps) {
         transition={{ duration: 0.6, delay: 0.08 }}
         className="mx-auto mt-5 max-w-xl text-base leading-7 text-[#B8B8B8] sm:text-lg"
       >
-        Mugtee turns an idea into a cinematic reel.
+        Idea likho, Mugtee script, storyboard, voice aur reel bana kar dega.
+        Neeche asli demo pehle dekho, phir 5-step system samjho — aakhri
+        step mein keyword milega.
       </motion.p>
 
       <motion.div
@@ -76,10 +78,35 @@ export function CinematicHero({ className }: CinematicHeroProps) {
           <ArrowRight className="h-3.5 w-3.5" aria-hidden />
         </button>
         <Link href="#watch" className={cn(ghostButton, 'min-h-12 px-6 py-3')}>
-          Watch Mugtee create
+          Pehle demo dekho
           <Play className="h-3.5 w-3.5 fill-current" aria-hidden />
         </Link>
       </motion.div>
+
+      <motion.dl
+        initial={fadeIn}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.6, delay: 0.22 }}
+        className="mx-auto mt-10 grid max-w-lg grid-cols-3 gap-3 text-center"
+        aria-label="Mugtee proof"
+      >
+        {[
+          ['1 line', 'idea se shuru'],
+          ['5 step', 'PANCH system'],
+          ['0 login', 'bina sign-in shuru'],
+        ].map(([value, label]) => (
+          <div
+            key={label}
+            className="rounded-2xl border border-[rgba(212,175,55,0.18)] bg-[#141414]/80 px-3 py-4"
+          >
+            <dt className="sr-only">{label}</dt>
+            <dd className="font-display text-2xl text-[#D4AF37]">{value}</dd>
+            <dd className="mt-1 text-[11px] uppercase tracking-[0.14em] text-[#888888]">
+              {label}
+            </dd>
+          </div>
+        ))}
+      </motion.dl>
     </section>
   )
 }

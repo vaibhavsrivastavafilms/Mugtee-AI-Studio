@@ -16,6 +16,7 @@ export const ghostButton =
 
 export const HOME_NAV = [
   { label: 'Watch', href: '#watch' },
+  { label: 'PANCH System', href: '#panch-system' },
   { label: 'Quick Cut', href: '#quick-cut' },
   { label: 'Director', href: '#director' },
   { label: 'Examples', href: '#examples' },

@@ -5,9 +5,9 @@ import { getCanonicalSiteUrl } from '@/lib/url'
 export const dynamic = 'force-dynamic'
 
 const SITE_URL = getCanonicalSiteUrl()
-const HOME_TITLE = 'Mugtee · Your Creative Companion'
+const HOME_TITLE = 'Mugtee · Ek Line, Poori Film Taiyaar'
 const HOME_DESCRIPTION =
-  'The imaginary friend every creator wishes they had — a creative companion for stories, images, scripts, research, and sharing.'
+  'Ek line idea likho, Mugtee script, storyboard, voice aur reel bana kar dega. PANCH System ke 5 step, bina login shuru karo.'
 
 export const metadata: Metadata = {
   title: HOME_TITLE,

@@ -7,6 +7,7 @@ import {
   loginRedirectUrl,
 } from '@/lib/auth/public-routes'
 import DashboardShell from '@/components/shell/dashboard-shell'
+import { GUEST_USER, NO_LOGIN_MODE } from '@/lib/auth/no-login'
 import { MugteeAssistant } from '@/components/mugtee/mugtee-assistant'
 
 export const dynamic = 'force-dynamic'
@@ -16,14 +17,18 @@ export default async function StudioShellLayout({
 }: {
   children: React.ReactNode
 }) {
-  const supabase = await tryCreateSupabaseServerClient()
-  const user = supabase
+  const supabase = NO_LOGIN_MODE ? null : await tryCreateSupabaseServerClient()
+  let user = supabase
     ? (await supabase.auth.getUser()).data.user
     : null
 
   if (!user) {
-    const pathname = (await headers()).get('x-pathname') ?? APP_ROUTE_LOGIN_FALLBACK
-    redirect(loginRedirectUrl(pathname))
+    if (NO_LOGIN_MODE) {
+      user = GUEST_USER
+    } else {
+      const pathname = (await headers()).get('x-pathname') ?? APP_ROUTE_LOGIN_FALLBACK
+      redirect(loginRedirectUrl(pathname))
+    }
   }
 
   return (
