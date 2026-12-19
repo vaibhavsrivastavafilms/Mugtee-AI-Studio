@@ -94,6 +94,33 @@ export default function CinematicHomePage() {
           </div>
         </section>
 
+
+        {/* Mugtee Ecosystem — sach wali sthiti ke saath */}
+        <section id="ecosystem" className="py-14 sm:py-20" aria-labelledby="ecosystem-heading">
+          <p className="text-center text-[10px] font-semibold uppercase tracking-[0.24em] text-[#D4AF37]">Mugtee Ecosystem</p>
+          <h2 id="ecosystem-heading" className="mt-3 text-center font-display text-3xl text-white sm:text-5xl">Ek Mugtee, poora ecosystem</h2>
+          <p className="mx-auto mt-3 max-w-xl text-center text-base leading-7 text-[#B8B8B8]">Mugtee sirf ek website nahi hai. Foster home ke dost, unki training ground, banane wala studio aur Premiere se jodne wala Bridge — sab ek hi kahani ke hisse hain.</p>
+          <ul className="mt-10 grid gap-3 sm:grid-cols-2">
+            {[
+              ['Mugtee', 'Poora ecosystem aur foster home ka host.', 'Yahi kahani'],
+              ['AI Studio', 'Banane wala hissa — script, storyboard, voice, video.', 'Ban raha hai'],
+              ['mugtee.in', 'Ye website — ghar ka darwaza, sab yahin se shuru.', 'Tum yahin ho'],
+              ['Mugtee Bridge', 'Premiere Pro se jodne wala — bolo, timeline par edit ho.', 'Test chal raha hai'],
+              ['100 Channel', 'Doston ki training ground — 50 India, 50 USA.', 'Ban rahe hain'],
+              ['Video Tool', 'Ek line se video ka aasan raasta.', 'Pehla roop taiyaar'],
+            ].map(([name, line, status]) => (
+              <li key={name} className="rounded-[1.5rem] border border-[rgba(212,175,55,0.18)] bg-[#141414]/90 p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="font-display text-2xl text-white">{name}</h3>
+                  <span className="rounded-full border border-[rgba(212,175,55,0.35)] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#D4AF37]">{status}</span>
+                </div>
+                <p className="mt-2 text-sm leading-6 text-[#B8B8B8]">{line}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="mx-auto mt-6 max-w-lg text-center text-sm text-[#888888]">Jo taiyaar nahi hai, use taiyaar nahi likha hai. Jaise jaise hissa pakka hoga, yahan sthiti badalti jayegi.</p>
+        </section>
+
         {/* Video Tool */}
         <section id="video-tool" className="py-14 text-center sm:py-20" aria-labelledby="tool-heading">
           <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#D4AF37]">Video Tool</p>
