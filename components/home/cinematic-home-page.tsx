@@ -136,6 +136,7 @@ export default function CinematicHomePage() {
             <h2 id="bridge-heading" className="mt-3 font-display text-3xl text-white sm:text-5xl">Premiere Pro, baat karke chalao</h2>
             <p className="mx-auto mt-3 max-w-md text-base leading-7 text-[#B8B8B8]">WhatsApp par bolo ya likho, Bridge tumhari timeline par edit kar dega. Editor tum, haath Mugtee ka.</p>
             <a href="https://mugtee-bridge.vercel.app" className={cn(outlineGoldButton, 'mt-7 min-h-12 px-7 py-3')}>Bridge dekho<ArrowRight className="h-3.5 w-3.5" aria-hidden /></a>
+            <a href="/monetisation.html" className={cn(outlineGoldButton, 'mt-3 min-h-12 px-7 py-3')}>100 Channel Monetisation<ArrowRight className="h-3.5 w-3.5" aria-hidden /></a>
           </div>
         </section>
 
