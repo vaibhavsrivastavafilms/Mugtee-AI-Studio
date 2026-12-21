@@ -143,13 +143,13 @@ export default function CinematicHomePage() {
         {/* Style Templates */}
         <section id="style-templates" className="py-14 sm:py-20" aria-labelledby="style-heading">
           <p className="text-center text-[10px] font-semibold uppercase tracking-[0.24em] text-[#D4AF37]">Style Templates</p>
-          <h2 id="style-heading" className="mt-3 text-center font-display text-3xl text-white sm:text-5xl">Style chuno, agent edit karega</h2>
-          <p className="mx-auto mt-3 max-w-xl text-center text-base leading-7 text-[#B8B8B8]">Template sirf import nahi hota. Mugtee ka agent styling samajhta hai — colour, music, text aur pacing, sab tumhare chune hue style ke hisaab se.</p>
+          <h2 id="style-heading" className="mt-3 text-center font-display text-3xl text-white sm:text-5xl">Pick a style. The agent edits.</h2>
+          <p className="mx-auto mt-3 max-w-xl text-center text-base leading-7 text-[#B8B8B8]">A template is not just an import. Mugtee's agent understands styling: colour, music, text and pacing, all matched to the style you pick.</p>
           <div className="mx-auto mt-8 grid max-w-4xl gap-4 sm:grid-cols-3">
             {[
-              ['Style 1 · Commercial', 'Bold text, massy feel. WhatsApp par ghumne wala video, jo pehle second mein pakad le.'],
-              ['Style 2 · Aesthetic', 'Saaf, sundar, premium. Dheere chalne wala wohi feel jo dekhne mein achha lage.'],
-              ['Style 3 · Bachcho Wala', 'Rang biranga, masti bhara. Bachcho ke liye alag hi feel, alag hi duniya.'],
+              ['Style 1 · Commercial', 'Bold text, mass appeal. The video that grabs attention in the first second.'],
+              ['Style 2 · Aesthetic', 'Clean, beautiful, premium. A calm feel that is a pleasure to watch.'],
+              ['Style 3 · Kids', 'Colourful and full of fun. A different feel, a different world for kids.'],
             ].map(([title, desc]) => (
               <div key={title} className="rounded-[1.5rem] border border-[rgba(212,175,55,0.28)] bg-[#141414]/90 p-6 text-center">
                 <h3 className="font-display text-xl text-white">{title}</h3>
@@ -157,14 +157,14 @@ export default function CinematicHomePage() {
               </div>
             ))}
           </div>
-          <p className="mx-auto mt-8 max-w-xl text-center text-base leading-7 text-[#B8B8B8]">Apna footage ya idea daalo, agent poora edit bana dega. Ek minute ka video aath footages mein tag hoga — tum mobile par baith kar sirf changes karo, poora edit dobara nahi. Jahan pasand na aaye, retry karo, doosra version milega. Har retry mein token katega, bas wahi kharcha hai.</p>
+          <p className="mx-auto mt-8 max-w-xl text-center text-base leading-7 text-[#B8B8B8]">Add your footage or idea and the agent builds the full edit. A one-minute video is tagged into eight parts, so you only change what you want, never the whole edit. Retry any part for a new version. Each retry costs tokens, that is the only cost.</p>
         </section>
 
         {/* Mugtee Universe */}
         <section id="universe" className="py-14 text-center sm:py-20" aria-labelledby="universe-heading">
           <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#D4AF37]">Mugtee Universe</p>
-          <h2 id="universe-heading" className="mt-3 font-display text-3xl text-white sm:text-5xl">Video yahi bane, yahi chale</h2>
-          <p className="mx-auto mt-3 max-w-lg text-base leading-7 text-[#B8B8B8]">Style chuno, bolo ya likho, agent edit karega. Pasand na aaye to retry. Phir video Mugtee Universe ki feed mein, ya Instagram aur YouTube par.</p>
+          <h2 id="universe-heading" className="mt-3 font-display text-3xl text-white sm:text-5xl">Made here. Watched here.</h2>
+          <p className="mx-auto mt-3 max-w-lg text-base leading-7 text-[#B8B8B8]">Pick a style, speak or type, and the agent edits. Retry what you do not like. Then publish to the Mugtee Universe feed, or to Instagram and YouTube.</p>
         </section>
 
         {/* Watch Mugtee Create */}
