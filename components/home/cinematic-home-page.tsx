@@ -167,6 +167,24 @@ export default function CinematicHomePage() {
           <p className="mx-auto mt-3 max-w-lg text-base leading-7 text-[#B8B8B8]">Pick a style, speak or type, and the agent edits. Retry what you do not like. Then publish to the Mugtee Universe feed, or to Instagram and YouTube.</p>
         </section>
 
+        {/* Tools */}
+        <section id="tools" className="py-14 sm:py-20" aria-labelledby="tools-heading">
+          <p className="text-center text-[10px] font-semibold uppercase tracking-[0.24em] text-[#D4AF37]">Tools</p>
+          <h2 id="tools-heading" className="mt-3 text-center font-display text-3xl text-white sm:text-5xl">Everything inside Mugtee</h2>
+          <div className="mx-auto mt-8 grid max-w-4xl gap-4 sm:grid-cols-3">
+            {[
+              ['Mugtee Bridge', 'Edit Premiere Pro by speaking on WhatsApp. Voice notes, editor jargon, podcast reels.'],
+              ['Mugtee Universe', 'Pick a style, the agent edits, publish to the feed. Made here, watched here.'],
+              ['Bring Your Own Token', 'Bring your Pollinations token and create free, or buy a token pack from Mugtee.'],
+            ].map(([title, desc]) => (
+              <div key={title} className="rounded-[1.5rem] border border-[rgba(212,175,55,0.28)] bg-[#141414]/90 p-6 text-center">
+                <h3 className="font-display text-xl text-white">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-[#B8B8B8]">{desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* Watch Mugtee Create */}
         <section id="watch" className="py-14 sm:py-20" aria-labelledby="watch-heading">
           <h2
