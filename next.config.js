@@ -40,7 +40,7 @@ const nextConfig = {
       // V7 I2V validates scene MP4s with ffmpeg-static after Pollinations generation.
       '/api/v7/productions/[id]': REMOTION_SERVERLESS_TRACE_INCLUDES,
       '/api/v7/productions/[id]/retry': REMOTION_SERVERLESS_TRACE_INCLUDES,
-      '/api/cron/v7-advance': REMOTION_SERVERLESS_TRACE_INCLUDES,
+      // cron v7-advance: heavy Remotion/Chromium traces removed, function exceeded size limit
     },
   },
 
