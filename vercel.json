@@ -33,5 +33,6 @@
         }
       ]
     }
-  ]
+  ],
+  "ignoreCommand": "exit 1"
 }
