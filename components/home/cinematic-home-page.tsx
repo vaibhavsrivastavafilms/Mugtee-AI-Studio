@@ -160,6 +160,13 @@ export default function CinematicHomePage() {
           <p className="mx-auto mt-8 max-w-xl text-center text-base leading-7 text-[#B8B8B8]">Apna footage ya idea daalo, agent poora edit bana dega. Ek minute ka video aath footages mein tag hoga — tum mobile par baith kar sirf changes karo, poora edit dobara nahi. Jahan pasand na aaye, retry karo, doosra version milega. Har retry mein token katega, bas wahi kharcha hai.</p>
         </section>
 
+        {/* Mugtee Universe */}
+        <section id="universe" className="py-14 text-center sm:py-20" aria-labelledby="universe-heading">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#D4AF37]">Mugtee Universe</p>
+          <h2 id="universe-heading" className="mt-3 font-display text-3xl text-white sm:text-5xl">Video yahi bane, yahi chale</h2>
+          <p className="mx-auto mt-3 max-w-lg text-base leading-7 text-[#B8B8B8]">Style chuno, bolo ya likho, agent edit karega. Pasand na aaye to retry. Phir video Mugtee Universe ki feed mein, ya Instagram aur YouTube par.</p>
+        </section>
+
         {/* Watch Mugtee Create */}
         <section id="watch" className="py-14 sm:py-20" aria-labelledby="watch-heading">
           <h2
