@@ -15,6 +15,7 @@ const REMOTION_SERVERLESS_TRACE_INCLUDES = [
 ]
 
 const nextConfig = {
+  turbopack: {},
   // Standalone file tracing fails on Windows (ENOENT in collect-build-traces).
   // Set NEXT_OUTPUT_STANDALONE=1 for self-hosted Docker/Linux builds only.
   ...(process.env.NEXT_OUTPUT_STANDALONE === '1' ? { output: 'standalone' } : {}),
@@ -32,16 +33,7 @@ const nextConfig = {
     ],
     // Remotion bundle() reads composition sources from disk at runtime; NFT must ship them
     // including @/lib/motion and sibling remotion modules (NFT does not follow @/ inside those files).
-    outputFileTracingIncludes: {
-      '/api/render/reel': REMOTION_SERVERLESS_TRACE_INCLUDES,
-      '/api/quick-cut/config': REMOTION_SERVERLESS_TRACE_INCLUDES,
-      '/api/reels/export': REMOTION_SERVERLESS_TRACE_INCLUDES,
-      '/api/timeline/render': REMOTION_SERVERLESS_TRACE_INCLUDES,
-      // V7 I2V validates scene MP4s with ffmpeg-static after Pollinations generation.
-      '/api/v7/productions/[id]': REMOTION_SERVERLESS_TRACE_INCLUDES,
-      '/api/v7/productions/[id]/retry': REMOTION_SERVERLESS_TRACE_INCLUDES,
-      // cron v7-advance: heavy Remotion/Chromium traces removed, function exceeded size limit
-    },
+    outputFileTracingIncludes: {},
   },
 
   images: {
