@@ -1,19 +1,14 @@
 import 'server-only'
+import { animateWithWan, wanBridgeEnabled } from './wan-hf-bridge.server'
 
-// Animated scene render adapter — free routes pehle, env se configure.
-// Bina env ke ye null deta hai aur caller caption-motion fallback chalata hai,
-// site kabhi nahi tootegi.
-//
-// Env contract (docs/ANIMATED-RENDER.md):
-//   STORYBOARD_IMAGE_API_URL  POST {prompt, aspect} -> {imageUrl} ya {imageBase64}
-//                             (Flow storyboard jaisi free image service ka bridge)
-//   WAN_API_URL               POST {prompt, imageUrl, imageBase64, durationSec,
-//                             aspect, characterLock} -> {videoUrl} ya {videoBase64}
-//                             (Wan / HF Space image-to-video ka bridge endpoint)
-//   WAN_API_TOKEN             optional Bearer token (HF token waghera)
-//   ANIMATED_RENDER_TIMEOUT_MS per-scene timeout, default 120000
-//
+// Animated scene render — mugtee.in khud banata hai, caption-motion nahi:
+//   1. Storyboard image: free Pollinations route (bina key), ya
+//      STORYBOARD_IMAGE_API_URL bridge agar env mein ho.
+//   2. Animation: free Wan HF Spaces bridge (wan-hf-bridge.server.ts),
+//      ya WAN_API_URL custom bridge agar env mein ho.
 // Character Lock prompt har scene mein jaata hai — character har frame same.
+// Scene fail ho to caller us scene ka caption fallback chalata hai aur
+// reason user ko saaf dikhta hai, jhootha animated nahi bolte.
 
 export interface AnimatedSceneInput {
   title: string
@@ -26,7 +21,7 @@ export interface AnimatedSceneInput {
 }
 
 export function animatedRenderConfigured(): boolean {
-  return Boolean(process.env.WAN_API_URL)
+  return Boolean(process.env.WAN_API_URL) || wanBridgeEnabled()
 }
 
 export function buildScenePrompt(s: AnimatedSceneInput): string {
@@ -40,66 +35,88 @@ export function buildScenePrompt(s: AnimatedSceneInput): string {
   ].filter(Boolean).join(' ')
 }
 
-async function postJson(url: string, payload: unknown, timeoutMs: number): Promise<any> {
+async function fetchT(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
   const ctrl = new AbortController()
   const t = setTimeout(() => ctrl.abort(), timeoutMs)
   try {
-    const r = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(process.env.WAN_API_TOKEN ? { Authorization: `Bearer ${process.env.WAN_API_TOKEN}` } : {}),
-      },
-      body: JSON.stringify(payload),
-      signal: ctrl.signal,
-    })
-    if (!r.ok) throw new Error(`animated api ${r.status}`)
-    return await r.json()
+    return await fetch(url, { ...init, signal: ctrl.signal })
   } finally {
     clearTimeout(t)
   }
 }
 
-async function fetchBytes(url: string, timeoutMs: number): Promise<Buffer> {
-  const ctrl = new AbortController()
-  const t = setTimeout(() => ctrl.abort(), timeoutMs)
+// Storyboard image bytes — pehle custom bridge, warna free Pollinations.
+export async function storyboardImage(prompt: string, aspect: '9:16' | '16:9'): Promise<Buffer | null> {
+  const bridge = process.env.STORYBOARD_IMAGE_API_URL?.trim()
   try {
-    const r = await fetch(url, { signal: ctrl.signal })
-    if (!r.ok) throw new Error(`download ${r.status}`)
-    return Buffer.from(await r.arrayBuffer())
-  } finally {
-    clearTimeout(t)
-  }
-}
-
-// Ek scene ka animated MP4 bytes, ya null (env nahi / fail) -> fallback.
-export async function renderAnimatedScene(s: AnimatedSceneInput): Promise<Buffer | null> {
-  const wanUrl = process.env.WAN_API_URL
-  if (!wanUrl) return null
-  const timeoutMs = Math.max(10000, Number(process.env.ANIMATED_RENDER_TIMEOUT_MS) || 120000)
-  const prompt = buildScenePrompt(s)
-  try {
-    let imageUrl: string | undefined
-    let imageBase64: string | undefined
-    const imgUrl = process.env.STORYBOARD_IMAGE_API_URL
-    if (imgUrl) {
-      const img = await postJson(imgUrl, { prompt, aspect: s.aspect }, timeoutMs)
-      imageUrl = img?.imageUrl || img?.url
-      imageBase64 = img?.imageBase64
+    if (bridge) {
+      const r = await fetchT(bridge, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, aspect }),
+      }, 90000)
+      if (!r.ok) return null
+      const j = await r.json() as any
+      if (j?.imageBase64) return Buffer.from(String(j.imageBase64), 'base64')
+      const url = j?.imageUrl || j?.url
+      if (url) {
+        const img = await fetchT(String(url), {}, 60000)
+        if (img.ok) return Buffer.from(await img.arrayBuffer())
+      }
+      return null
     }
-    const out = await postJson(wanUrl, {
-      prompt,
-      imageUrl,
-      imageBase64,
-      durationSec: s.durationSec,
-      aspect: s.aspect,
-      characterLock: `${s.character.name}: ${s.character.look}`,
-    }, timeoutMs)
-    if (out?.videoBase64) return Buffer.from(String(out.videoBase64), 'base64')
-    const videoUrl = out?.videoUrl || out?.url
-    if (videoUrl) return await fetchBytes(String(videoUrl), timeoutMs)
-    return null
+    const [w, h] = aspect === '9:16' ? [720, 1280] : [1280, 720]
+    const seed = Math.floor(Math.random() * 100000)
+    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0, 900))}?width=${w}&height=${h}&nologo=true&seed=${seed}`
+    const r = await fetchT(url, {}, 90000)
+    if (!r.ok) return null
+    const buf = Buffer.from(await r.arrayBuffer())
+    return buf.length > 5000 ? buf : null
   } catch {
-    return null // ek scene fail = us scene ka caption fallback, poora render nahi rukta
+    return null
   }
+}
+
+export interface AnimatedResult { buffer: Buffer | null; reason: string }
+
+// Ek scene ka animated MP4 bytes + sachchai wala reason.
+export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promise<AnimatedResult> {
+  const timeoutMs = Math.max(30000, Number(process.env.ANIMATED_RENDER_TIMEOUT_MS) || 240000)
+  const prompt = buildScenePrompt(s)
+  const image = await storyboardImage(prompt, s.aspect)
+  if (!image) return { buffer: null, reason: 'storyboard image nahi bani (free image route down)' }
+
+  const custom = process.env.WAN_API_URL?.trim()
+  if (custom) {
+    try {
+      const r = await fetchT(custom, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(process.env.WAN_API_TOKEN ? { Authorization: `Bearer ${process.env.WAN_API_TOKEN}` } : {}),
+        },
+        body: JSON.stringify({
+          prompt, imageBase64: image.toString('base64'),
+          durationSec: s.durationSec, aspect: s.aspect,
+          characterLock: `${s.character.name}: ${s.character.look}`,
+        }),
+      }, timeoutMs)
+      if (!r.ok) return { buffer: null, reason: `custom Wan bridge ${r.status}` }
+      const out = await r.json() as any
+      if (out?.videoBase64) return { buffer: Buffer.from(String(out.videoBase64), 'base64'), reason: 'animated: custom bridge' }
+      const videoUrl = out?.videoUrl || out?.url
+      if (videoUrl) {
+        const dl = await fetchT(String(videoUrl), {}, 120000)
+        if (dl.ok) return { buffer: Buffer.from(await dl.arrayBuffer()), reason: 'animated: custom bridge' }
+      }
+      return { buffer: null, reason: 'custom Wan bridge se video nahi mila' }
+    } catch (e: any) {
+      return { buffer: null, reason: 'custom Wan bridge fail: ' + String(e?.message || e).slice(0, 120) }
+    }
+  }
+
+  return animateWithWan(image, prompt, s.durationSec, timeoutMs)
+}
+
+export async function renderAnimatedScene(s: AnimatedSceneInput): Promise<Buffer | null> {
+  return (await renderAnimatedSceneDetailed(s)).buffer
 }

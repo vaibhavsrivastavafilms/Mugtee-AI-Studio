@@ -1,0 +1,40 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { buildSceneClip } from '@/lib/mugtee-studio/scene-clip.server'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+export const maxDuration = 300
+
+// Ek scene ka clip — job queue ka ek kadam. Director page har scene ke liye
+// alag call karta hai, isliye Vercel timeout poori film ko nahi maarta aur
+// progress asli dikhta hai. Ant mein /assemble clips jodkar MP4 deta hai.
+export async function POST(req: NextRequest) {
+  const body = await req.json().catch(() => null) as any
+  const s = body?.scene
+  if (!s) return NextResponse.json({ error: 'Scene chahiye.' }, { status: 400 })
+  try {
+    const clip = await buildSceneClip({
+      title: String(s.title || 'Scene'),
+      voiceLine: String(s.voiceLine || ''),
+      visual: s.visual, imagePrompt: s.imagePrompt,
+      durationSec: Number(s.durationSec) || 5,
+      aspect: body?.aspect === '16:9' ? '16:9' : '9:16',
+      planName: String(body?.planName || 'free').toLowerCase(),
+      character: {
+        name: String(body?.character?.name || 'Mugtee').slice(0, 40),
+        look: String(body?.character?.look || 'black-gold hooded robot, gold cat ears').slice(0, 160),
+        voice: String(body?.character?.voice || '').slice(0, 80),
+      },
+    })
+    return new NextResponse(clip.buffer as any, {
+      headers: {
+        'Content-Type': 'video/mp4',
+        'X-Mugtee-Animated': clip.animated ? 'yes' : 'no',
+        'X-Mugtee-Reason': encodeURIComponent(clip.reason.slice(0, 300)),
+        'X-Mugtee-Voice-Route': clip.voiceRoute,
+      },
+    })
+  } catch (e: any) {
+    return NextResponse.json({ error: 'Scene render fail: ' + (e?.message || 'unknown') }, { status: 500 })
+  }
+}

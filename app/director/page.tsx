@@ -36,19 +36,38 @@ export default function DirectorPage() {
   }
   async function renderMp4() {
     if (!plan) return
-    setProgress(5)
-    const stages = ['Storyboard taiyaar ho raha hai…', 'Har scene animate ho raha hai…', 'Caption aur awaaz jud rahi hai…', 'Aakhri jod lag raha hai…']
-    let si = 0; setMsg(stages[0])
-    const iv = setInterval(() => { si = Math.min(si + 1, stages.length - 1); setMsg(stages[si]); setProgress(p => Math.min(90, (p ?? 5) + 18)) }, 4000)
+    // Job queue: har scene alag render (storyboard -> animate -> caption+voice),
+    // phir assemble. Progress asli hai, timeout poori film ko nahi maarta.
+    const clips: Blob[] = []
+    let animated = 0
+    let reason = ''
     try {
-      const r = await fetch('/api/director/render', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ scenes: plan.scenes, planName: 'free', aspect, character: char }) })
-      if (!r.ok) { const d = await r.json().catch(() => ({})); setMsg(d.error || 'Render fail hua.'); return }
-      const animated = r.headers.get('X-Mugtee-Animated-Scenes') || '0'
+      for (let i = 0; i < plan.scenes.length; i++) {
+        setMsg(`Scene ${i + 1}/${plan.scenes.length} ban raha hai — storyboard, animation, awaaz…`)
+        setProgress(Math.round((i / plan.scenes.length) * 85))
+        const r = await fetch('/api/director/render-scene', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scene: plan.scenes[i], planName: 'free', aspect, character: char }),
+        })
+        if (!r.ok) { const d = await r.json().catch(() => ({})); setMsg(d.error || 'Scene render fail hua.'); return }
+        if (r.headers.get('X-Mugtee-Animated') === 'yes') animated++
+        else reason = decodeURIComponent(r.headers.get('X-Mugtee-Reason') || '')
+        clips.push(await r.blob())
+      }
+      setMsg('Aakhri jod lag raha hai…'); setProgress(92)
+      const form = new FormData()
+      clips.forEach((c, i) => form.append('clips', c, `scene-${i}.mp4`))
+      const r = await fetch('/api/director/assemble', { method: 'POST', body: form })
+      if (!r.ok) { const d = await r.json().catch(() => ({})); setMsg(d.error || 'Jod fail hua.'); return }
       const blob = await r.blob(); const a = document.createElement('a')
       a.href = URL.createObjectURL(blob); a.download = 'mugtee-video.mp4'; a.click()
       setProgress(100)
-      setMsg(animated !== '0' ? `MP4 taiyaar — ${animated} scene animated, download ho gaya.` : 'MP4 taiyaar, download ho gaya. (Animated render abhi chalu nahi, caption video bana hai.)')
-    } finally { clearInterval(iv) }
+      setMsg(animated > 0
+        ? `MP4 taiyaar — ${animated}/${plan.scenes.length} scene animated, download ho gaya.`
+        : `MP4 download ho gaya, par animated nahi bana. Wajah: ${reason || 'free animation quota khatm'} — thodi der baad dobara try karo.`)
+    } catch {
+      setMsg('Render mein dikkat aayi. Dobara try karo.')
+    }
   }
   function download(name: string, text: string) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name; a.click()
