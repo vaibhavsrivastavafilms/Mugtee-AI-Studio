@@ -34,6 +34,15 @@ export default function DirectorPage() {
       return p + 10
     }), 400)
   }
+  async function renderMp4() {
+    if (!plan) return
+    setMsg('MP4 ban raha hai… thoda rukho.')
+    const r = await fetch('/api/director/render', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ scenes: plan.scenes, planName: 'free' }) })
+    if (!r.ok) { const d = await r.json().catch(() => ({})); setMsg(d.error || 'Render fail hua.'); return }
+    const blob = await r.blob(); const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob); a.download = 'mugtee-video.mp4'; a.click()
+    setMsg('MP4 taiyaar, download ho gaya.')
+  }
   function download(name: string, text: string) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name; a.click()
   }
@@ -90,6 +99,7 @@ export default function DirectorPage() {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button style={{ ...btn, width: 'auto' }} onClick={() => download('mugtee-plan.json', JSON.stringify(plan, null, 2))}>Plan download</button>
             <button style={{ ...btn, width: 'auto' }} onClick={() => download('captions.srt', toSrt(plan))}>Captions download</button>
+            <button style={{ ...btn, width: 'auto' }} onClick={renderMp4}>MP4 video banao + download</button>
           </div>
         </section>)}
       <footer style={{ maxWidth: 1200, margin: '16px auto', color: '#999' }}>
