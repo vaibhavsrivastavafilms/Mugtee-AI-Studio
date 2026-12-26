@@ -7,6 +7,39 @@ import { spawn } from 'child_process'
 import { resolveFfmpegPath } from '@/lib/video/ffmpeg-path.server'
 import { logError } from '@/lib/workspace/validation'
 
+/**
+ * VoiceStudio — DEFAULT voice route (Vaibhav order, 27 Dec 2026).
+ * LICENCE HOLD NOTE: VoiceStudio default OmniVoice non-commercial licence risk
+ * par HOLD tha (21 Dec). Vaibhav ne ab use karne ko kaha hai, par monetised
+ * video se pehle commercial licence pakka karna baaki hai. Risk note yahi hai,
+ * chhupana nahi. Kokoro fallback rakha hai.
+ * Env: VOICESTUDIO_TTS_URL (OpenAI-compatible /v1/audio/speech),
+ *      VOICESTUDIO_MODEL, VOICESTUDIO_VOICE. VOICE_PROVIDER=kokoro se badlo.
+ */
+export function isVoiceStudioConfigured(): boolean {
+  return Boolean(process.env.VOICESTUDIO_TTS_URL?.trim())
+}
+export async function synthesizeVoiceStudioTts(text: string): Promise<Buffer | null> {
+  const base = process.env.VOICESTUDIO_TTS_URL?.trim()
+  if (!base || !text.trim()) return null
+  const url = base.includes('/v1/audio/speech') ? base : `${base.replace(/\/$/, '')}/v1/audio/speech`
+  try {
+    const res = await fetch(url, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: process.env.VOICESTUDIO_MODEL?.trim() || 'voicestudio',
+        input: text.slice(0, 4000),
+        voice: process.env.VOICESTUDIO_VOICE?.trim() || 'default',
+        response_format: 'mp3',
+      }),
+      signal: AbortSignal.timeout(120_000),
+    })
+    if (!res.ok) return null
+    const buffer = Buffer.from(await res.arrayBuffer())
+    return buffer.length > 256 ? buffer : null
+  } catch (err) { logError('local-tts.voicestudio', err); return null }
+}
+
 export function isKokoroConfigured(): boolean {
   return Boolean(process.env.KOKORO_TTS_URL?.trim())
 }

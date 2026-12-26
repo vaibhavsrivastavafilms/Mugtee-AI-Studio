@@ -1,13 +1,15 @@
 /**
- * Voice cascade: Pollinations TTS → Edge TTS → Piper → Kokoro → paid → Google → silent.
+ * Voice cascade: VoiceStudio (DEFAULT, Vaibhav 27 Dec) → Kokoro fallback → Pollinations → Edge → Piper → paid → Google → silent.
+ * LICENCE HOLD: VoiceStudio/OmniVoice non-commercial risk — monetised use se pehle commercial licence pakka karo.
  * Failures never throw — callers continue the pipeline.
  */
 
 import { synthesizeSpeechBuffer, type SpeechSynthesisResult } from '@/lib/ai/synthesize-speech'
-import { synthesizeKokoroTts, synthesizePiperTts } from '@/lib/voice/local-tts.server'
+import { synthesizeKokoroTts, synthesizePiperTts, synthesizeVoiceStudioTts } from '@/lib/voice/local-tts.server'
 import { logError } from '@/lib/workspace/validation'
 
 export type TtsCascadeProvider =
+  | 'voicestudio'
   | 'pollinations'
   | 'kokoro'
   | 'piper'
@@ -135,6 +137,13 @@ export async function synthesizeWithCascade(
 ): Promise<TtsCascadeResult> {
   const narration = text.trim()
   if (narration.length >= 1) {
+    // Default route VoiceStudio hai; VOICE_PROVIDER=kokoro ho to seedha Kokoro.
+    if (process.env.VOICE_PROVIDER?.trim().toLowerCase() !== 'kokoro') {
+      const vs = await synthesizeVoiceStudioTts(narration)
+      if (vs) return { buffer: vs, provider: 'voicestudio', voiceName: options?.voiceName || process.env.VOICESTUDIO_VOICE?.trim() || 'VoiceStudio', warnOnce: false }
+    }
+    const kokoroFirst = await synthesizeKokoroTts(narration)
+    if (kokoroFirst) return { buffer: kokoroFirst, provider: 'kokoro', voiceName: options?.voiceName || process.env.KOKORO_VOICE?.trim() || 'Kokoro', warnOnce: false }
     const pollinations = await synthesizePollinationsTts(narration, {
       voiceName: options?.voiceName,
     })

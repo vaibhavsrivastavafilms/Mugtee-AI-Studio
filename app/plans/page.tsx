@@ -1,0 +1,28 @@
+'use client'
+import { useState } from 'react'
+import { PLANS } from '@/lib/mugtee-studio/pipeline'
+export default function PlansPage() {
+  const [msg, setMsg] = useState('')
+  async function buy(id: string) {
+    const r = await fetch('/api/billing/razorpay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ planId: id }) })
+    const d = await r.json()
+    setMsg(r.ok ? `Order ban gaya: ${d.orderId}. UPI payment khul raha hai…` : (d.error || 'Payment nahi hua.'))
+  }
+  return (
+    <main style={{ background: '#0a0a0a', color: '#f5f0e1', minHeight: '100vh', padding: 20, fontFamily: 'system-ui' }}>
+      <h1 style={{ color: '#d4af37', textAlign: 'center' }}>Mugtee Plans</h1>
+      <p style={{ textAlign: 'center' }}>Pehla video free. Credits rollover hote hain, barbaad nahi.</p>
+      {msg && <p style={{ textAlign: 'center', color: '#d4af37' }}>{msg}</p>}
+      <div style={{ display: 'grid', gap: 16, maxWidth: 1000, margin: '20px auto', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))' }}>
+        {PLANS.map(p => (
+          <section key={p.id} style={{ background: '#141414', border: '1px solid #d4af37', borderRadius: 16, padding: 20 }}>
+            <h2>{p.name}</h2><div style={{ fontSize: 36, fontWeight: 900 }}>₹{p.price}<small style={{ fontSize: 14 }}>/mahina</small></div>
+            <p>{p.tagline}</p><ul>{p.features.map(f => <li key={f}>{f}</li>)}</ul>
+            {p.price > 0
+              ? <button onClick={() => buy(p.id)} style={{ background: '#d4af37', color: '#111', border: 0, borderRadius: 12, padding: 14, width: '100%', fontWeight: 800 }}>UPI se lo</button>
+              : <a href="/director" style={{ color: '#d4af37', fontWeight: 800 }}>Free shuru karo →</a>}
+          </section>))}
+      </div>
+    </main>
+  )
+}

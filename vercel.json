@@ -34,5 +34,11 @@
       ]
     }
   ],
-  "ignoreCommand": "exit 1"
+  "ignoreCommand": "exit 1",
+  "crons": [
+    {
+      "path": "/api/health/ping",
+      "schedule": "0 3 * * *"
+    }
+  ]
 }
