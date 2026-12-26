@@ -7,6 +7,14 @@ import { AuthRequiredPrompt } from '@/components/auth/auth-required-prompt'
 import { cn } from '@/lib/utils'
 import type { V7RapidBrief } from '@/types/v7/production'
 
+function friendlyError(message: string): string {
+  if (/table|schema cache|relation|column|supabase|postgres|database/i.test(message))
+    return 'Abhi kuch technical dikkat hai, video shuru nahi ho paya. Thodi der mein dobara try karo.'
+  if (/fetch|network|timeout/i.test(message))
+    return 'Internet mein dikkat lag rahi hai. Dobara try karo.'
+  return message
+}
+
 function isAuthRequiredResponse(status: number, message: string): boolean {
   if (status === 401 || status === 403) return true
   return /sign in|sign-in|logged in|authentication|unauthorized|not signed in/i.test(message)
@@ -247,7 +255,7 @@ export function V7IdeaInput({
       onProductionCreated?.(data.productionId)
       router.push(`/studio/${data.productionId}`)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not start production.')
+      setError(friendlyError(err instanceof Error ? err.message : 'Could not start production.'))
       setLoading(false)
     }
   }
@@ -344,8 +352,17 @@ export function V7IdeaInput({
       </button>
 
       {showBrief ? (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/80 p-4">
-          <div className="mx-auto w-full max-w-4xl rounded-2xl border border-white/10 bg-[#0f0f0f] p-5">
+        <div
+          className="fixed inset-0 z-50 overflow-y-auto p-4"
+          style={{ backgroundColor: 'rgba(0,0,0,0.92)' }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Rapid Creative Brief"
+        >
+          <div
+            className="mx-auto w-full max-w-4xl rounded-2xl border border-white/10 p-5"
+            style={{ backgroundColor: '#0a0a0a', color: '#ffffff', opacity: 1 }}
+          >
             <div className="flex items-center justify-between gap-3">
               <h3 className="text-lg font-semibold text-white">Rapid Creative Brief</h3>
               <button
