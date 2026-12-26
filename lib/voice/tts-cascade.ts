@@ -1,6 +1,6 @@
 /**
  * Voice cascade: VoiceStudio (DEFAULT, Vaibhav 27 Dec) → Kokoro fallback → Pollinations → Edge → Piper → paid → Google → silent.
- * LICENCE HOLD: VoiceStudio/OmniVoice non-commercial risk — monetised use se pehle commercial licence pakka karo.
+ * LICENCE RULE (Vaibhav clear, 27 Dec): VoiceStudio SIRF free plan ke liye, paid plan par BILKUL NAHI. Paid par licence-pakki route: ElevenLabs (paid) / Kokoro.
  * Failures never throw — callers continue the pipeline.
  */
 
@@ -133,12 +133,14 @@ export async function synthesizeWithCascade(
     voiceName?: string
     allowSilentStub?: boolean
     languageCode?: string
+    /** 'free' par VoiceStudio chalega; 'paid' par bilkul nahi (licence rule). Default free. */
+    plan?: 'free' | 'paid'
   }
 ): Promise<TtsCascadeResult> {
   const narration = text.trim()
   if (narration.length >= 1) {
     // Default route VoiceStudio hai; VOICE_PROVIDER=kokoro ho to seedha Kokoro.
-    if (process.env.VOICE_PROVIDER?.trim().toLowerCase() !== 'kokoro') {
+    if (options?.plan !== 'paid' && process.env.VOICE_PROVIDER?.trim().toLowerCase() !== 'kokoro') {
       const vs = await synthesizeVoiceStudioTts(narration)
       if (vs) return { buffer: vs, provider: 'voicestudio', voiceName: options?.voiceName || process.env.VOICESTUDIO_VOICE?.trim() || 'VoiceStudio', warnOnce: false }
     }

@@ -10,8 +10,8 @@ import { logError } from '@/lib/workspace/validation'
 /**
  * VoiceStudio — DEFAULT voice route (Vaibhav order, 27 Dec 2026).
  * LICENCE HOLD NOTE: VoiceStudio default OmniVoice non-commercial licence risk
- * par HOLD tha (21 Dec). Vaibhav ne ab use karne ko kaha hai, par monetised
- * video se pehle commercial licence pakka karna baaki hai. Risk note yahi hai,
+ * par HOLD tha (21 Dec). Vaibhav ne ab use karne ko kaha hai, par Vaibhav clear (27 Dec): VoiceStudio SIRF free plan, paid par bilkul nahi.
+ * Paid par licence-pakki ElevenLabs/Kokoro route. Risk note yahi hai,
  * chhupana nahi. Kokoro fallback rakha hai.
  * Env: VOICESTUDIO_TTS_URL (OpenAI-compatible /v1/audio/speech),
  *      VOICESTUDIO_MODEL, VOICESTUDIO_VOICE. VOICE_PROVIDER=kokoro se badlo.
