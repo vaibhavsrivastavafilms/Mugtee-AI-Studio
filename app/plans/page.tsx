@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import MugteeNav from '@/components/mugtee-nav'
 import { PLANS } from '@/lib/mugtee-studio/pipeline'
 export default function PlansPage() {
   const [msg, setMsg] = useState('')
@@ -9,7 +10,7 @@ export default function PlansPage() {
     setMsg(r.ok ? `Order ban gaya: ${d.orderId}. UPI payment khul raha hai…` : (d.error || 'Payment nahi hua.'))
   }
   return (
-    <main style={{ background: '#0a0a0a', color: '#f5f0e1', minHeight: '100vh', padding: 20, fontFamily: 'system-ui' }}>
+    <main style={{ background: '#0a0a0a', color: '#f5f0e1', minHeight: '100vh', fontFamily: 'system-ui' }}><MugteeNav /><div style={{ padding: 20 }}>
       <h1 style={{ color: '#d4af37', textAlign: 'center' }}>Mugtee Plans</h1>
       <p style={{ textAlign: 'center' }}>Pehla video free. Credits rollover hote hain, barbaad nahi.</p>
       {msg && <p style={{ textAlign: 'center', color: '#d4af37' }}>{msg}</p>}
@@ -23,6 +24,6 @@ export default function PlansPage() {
               : <a href="/director" style={{ color: '#d4af37', fontWeight: 800 }}>Free shuru karo →</a>}
           </section>))}
       </div>
-    </main>
+    </div></main>
   )
 }

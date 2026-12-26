@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import MugteeNav from '@/components/mugtee-nav'
 export default function HighlightPage() {
   const [msg, setMsg] = useState('Apna video do, Mugtee best hisse chun kar 30-60 second ka vertical highlight bana dega.')
   const [busy, setBusy] = useState(false)
@@ -14,7 +15,7 @@ export default function HighlightPage() {
   }
   const inp: React.CSSProperties = { width: '100%', background: '#0d0d0d', color: '#fff', border: '1px solid #333', borderRadius: 12, padding: 12, marginBottom: 10 }
   return (
-    <main style={{ background: '#0a0a0a', color: '#f5f0e1', minHeight: '100vh', padding: 20, fontFamily: 'system-ui' }}>
+    <main style={{ background: '#0a0a0a', color: '#f5f0e1', minHeight: '100vh', fontFamily: 'system-ui' }}><MugteeNav /><div style={{ padding: 20 }}>
       <div style={{ maxWidth: 560, margin: '0 auto', background: '#141414', border: '1px solid #2a2a2a', borderRadius: 16, padding: 20 }}>
         <h1 style={{ color: '#d4af37' }}>Highlight banao</h1><p>{msg}</p>
         <form onSubmit={submit}>
@@ -26,6 +27,6 @@ export default function HighlightPage() {
           </button>
         </form>
       </div>
-    </main>
+    </div></main>
   )
 }

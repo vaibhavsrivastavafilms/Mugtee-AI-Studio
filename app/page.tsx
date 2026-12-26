@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 
 const CinematicHomePage = nextDynamic(
   () =>
-    import('@/components/home/cinematic-home-page').then((m) => ({
+    import('@/components/home/mix-home-page').then((m) => ({
       default: m.default,
     })),
   {
