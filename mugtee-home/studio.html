@@ -1,0 +1,304 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mugtee Studio</title>
+<meta name="description" content="Mugtee Studio. Ek line likho, 18 second ki script aur storyboard banao.">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5795456698493913" crossorigin="anonymous"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050505;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:inherit;text-decoration:none}.wrap{max-width:900px;margin:auto;padding:0 20px 64px}
+header{position:sticky;top:0;background:rgba(5,5,5,.92);border-bottom:1px solid rgba(212,175,55,.25);z-index:9}
+nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;max-width:900px;margin:auto}
+.logo{font-size:28px;font-weight:800}.logo span{color:#D4AF37}
+.badge{border:1px solid rgba(212,175,55,.6);color:#D4AF37;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700}
+h1{font-size:clamp(34px,6vw,56px);line-height:1.05;margin:40px 0 12px}.gold{color:#D4AF37}
+p{color:#b8b8b8;line-height:1.7;font-size:17px}
+.card{background:#141414;border:1px solid rgba(212,175,55,.22);border-radius:22px;padding:24px;margin-top:24px}
+label{display:block;font-weight:700;margin:18px 0 8px}label:first-child{margin-top:0}
+input,select,textarea{width:100%;background:#050505;color:#fff;border:1px solid rgba(212,175,55,.4);border-radius:14px;padding:14px;font-size:16px}
+.btn{display:inline-block;background:linear-gradient(90deg,#E6C252,#B8962E);color:#050505;font-weight:800;padding:14px 28px;border-radius:999px;border:0;font-size:16px;cursor:pointer;margin-top:22px}
+.btn2{display:inline-block;border:1px solid rgba(212,175,55,.6);color:#D4AF37;font-weight:700;padding:13px 24px;border-radius:999px;background:none;font-size:15px;cursor:pointer;margin:22px 0 0 10px}
+.scene{border-left:3px solid #D4AF37;padding:6px 0 6px 16px;margin:16px 0}.scene b{color:#D4AF37}
+#out{display:none}footer{border-top:1px solid rgba(212,175,55,.18);padding:28px 0;color:#888;text-align:center}
+</style></head><body>
+<header><nav class="wrap" style="padding-left:20px;padding-right:20px"><a class="logo" href="/">Mugtee<span>.</span></a><span class="badge">Studio</span></nav></header>
+<main class="wrap">
+<h1>Studio.<br><span class="gold">Ek line likho.</span></h1>
+<p>Ek line likho, Mugtee 18 second ki script, storyboard, awaaz aur animation wala poora video bana dega. Video yahin download hoga.</p>
+
+<div class="card">
+<label for="idea">Tumhari ek line</label>
+<input id="idea" placeholder="Jaise: NASA ko Mars par alien ka sanket mila" maxlength="160">
+<label for="dost">Kaun bolega</label>
+<select id="dost">
+<option>Mugtee</option><option>Pui Pui</option><option>Champ</option><option>Vachasvi</option><option>Apna dost khud likho</option>
+</select>
+<label for="bhasha">Bhasha</label>
+<select id="bhasha"><option>Hindi</option><option>English</option><option>Hinglish</option></select>
+<button class="btn" id="banaoBtn" onclick="banao()">Script aur storyboard banao</button>
+<p id="aiMsg"></p>
+</div>
+
+<div class="card" id="out">
+<h2 id="title" style="margin-top:0"></h2>
+<p id="script"></p>
+<div id="scenes"></div>
+<p><b class="gold">CTA:</b> <span id="cta"></span></p>
+<button class="btn" onclick="copyKaro()">Poora pack copy karo</button>
+<button class="btn2" onclick="downloadKaro()">File download karo</button>
+<p id="msg"></p>
+</div>
+
+<div class="card" id="videoCard" style="display:none">
+<h2 style="margin-top:0">Poora video <span class="gold">18 second</span></h2>
+<p>Awaaz, animation aur caption ke saath video yahin banta hai, free mein. Banne mein lagbhag 18 second lagega, page band mat karo.</p>
+<canvas id="stage" width="720" height="1280" style="width:min(320px,100%);aspect-ratio:9/16;border-radius:18px;border:1px solid rgba(212,175,55,.4);background:#050505;display:block"></canvas>
+<video id="preview" controls playsinline style="width:min(320px,100%);aspect-ratio:9/16;border-radius:18px;border:1px solid rgba(212,175,55,.4);background:#050505;display:none;margin-top:16px"></video>
+<br>
+<button class="btn" id="videoBtn" onclick="videoBanao()">Awaaz ke saath video banao</button>
+<a class="btn2" id="videoDownload" style="display:none" download="mugtee-video.webm">Video download karo</a>
+<p id="videoMsg"></p>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">Sach wali baat</h2>
+<p>Video browser mein banta hai: script AI ya seedha dhacha, awaaz free, animation canvas par locked dost ke saath. Ye 3D film wala animation nahi hai, saaf cartoon animation hai.</p>
+</div>
+</main>
+<footer>Mugtee — imaginary doston ka foster home. 100 channel, ek training ground.</footer>
+<script>
+let pack="";
+let cur={title:"",lines:[],visuals:[],dost:"Mugtee",bhasha:"Hindi"};
+async function banao(){
+ const idea=document.getElementById('idea').value.trim();
+ if(!idea){document.getElementById('idea').focus();return;}
+ const dost=document.getElementById('dost').value;
+ const bhasha=document.getElementById('bhasha').value;
+ const btn=document.getElementById('banaoBtn');
+ btn.disabled=true;btn.textContent='Mugtee soch raha hai...';
+ document.getElementById('aiMsg').textContent='';
+ try{
+  const r=await fetch('/api/script',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idea,dost,bhasha})});
+  const d=await r.json();
+  if(r.ok&&d.scenes&&d.scenes.length){dikhao(d.title,d.scenes.map(s=>s.line),d.scenes.map(s=>s.visual),dost,bhasha);document.getElementById('aiMsg').textContent='AI se bana hai, free model.';btn.disabled=false;btn.textContent='Script aur storyboard banao';return;}
+  document.getElementById('aiMsg').textContent=(d.error||'AI nahi chala')+' Neeche seedha dhacha de diya hai.';
+ }catch(e){document.getElementById('aiMsg').textContent='AI se jud nahi paya. Neeche seedha dhacha de diya hai.';}
+ btn.disabled=false;btn.textContent='Script aur storyboard banao';
+ dhachaBanao(idea,dost,bhasha);
+}
+function dikhao(title,lines,visuals,dost,bhasha){
+ cur={title,lines,visuals,dost,bhasha};
+ document.getElementById('videoCard').style.display='block';
+ const en=bhasha==='English';
+ let html="",md="# "+title+"\n\nDost: "+dost+" | Bhasha: "+bhasha+" | Duration: 18 second LOCK\n\n## Script\n";
+ lines.forEach((l,i)=>{
+   html+='<div class="scene"><b>Scene '+(i+1)+' · '+(i*3)+'–'+((i+1)*3)+'s</b><p style="margin:6px 0">“'+l.replace(/</g,'&lt;')+'”</p><p style="margin:0">'+String(visuals[i]||'').replace(/</g,'&lt;')+'</p></div>';
+   md+=(i+1)+". ("+(i*3)+"–"+((i+1)*3)+"s) "+l+"\n   Visual: "+(visuals[i]||'')+"\n";
+ });
+ md+="\nCTA: Comment MUGTEE\n";
+ pack=md;
+ document.getElementById('title').textContent=title;
+ document.getElementById('script').textContent=(en?"18 second Short · 6 scenes · ":"18 second Short · 6 scene · ")+dost+" · "+bhasha;
+ document.getElementById('scenes').innerHTML=html;
+ document.getElementById('cta').textContent="Comment MUGTEE";
+ document.getElementById('out').style.display='block';
+ try{localStorage.setItem('mugtee-pack',pack);}catch(e){}
+ document.getElementById('out').scrollIntoView({behavior:'smooth'});
+}
+function dhachaBanao(idea,dost,bhasha){
+ const en=bhasha==='English';
+ document.getElementById('videoCard').style.display='block';
+ const title=idea.charAt(0).toUpperCase()+idea.slice(1);
+ const lines=en?[
+  idea+" — but wait, the real story is different.",
+  "First, look at what actually happened.",
+  "Then comes the part nobody noticed.",
+  "This is where everything changes.",
+  "So the lesson is simple, and it is yours.",
+  "Follow for the next story. Comment MUGTEE."
+ ]:[
+  idea+" — lekin asal kahani kuch aur hai.",
+  "Pehle dekho hua kya tha.",
+  "Phir aata hai wo hissa jo kisi ne nahi dekha.",
+  "Yahin se sab badal jata hai.",
+  "Seekh seedhi hai, aur tumhari hai.",
+  "Agli kahani ke liye follow karo. Comment mein MUGTEE likho."
+ ];
+ const visuals=en?["Big hook frame, locked character in a real place","The event, shown clearly","Close-up of the missed detail","The turning point, motion and light change","Character faces camera, lesson on screen","End frame, keyword MUGTEE big and clear"]
+ :["Bada hook frame, locked character asal jagah mein","Ghatna saaf dikhti hui","Chhoote hue hisse ka close-up","Mod wala pal, roshni aur motion badalta hai","Character camera ki taraf, seekh screen par","Aakhri frame, MUGTEE shabd bada aur saaf"];
+ cur={title,lines,visuals,dost,bhasha};
+ let html="",md="# "+title+"\n\nDost: "+dost+" | Bhasha: "+bhasha+" | Duration: 18 second LOCK\n\n## Script\n";
+ lines.forEach((l,i)=>{
+   html+='<div class="scene"><b>Scene '+(i+1)+' · '+(i*3)+'–'+((i+1)*3)+'s</b><p style="margin:6px 0">“'+l+'”</p><p style="margin:0">'+visuals[i]+'</p></div>';
+   md+=(i+1)+". ("+(i*3)+"–"+((i+1)*3)+"s) "+l+"\n   Visual: "+visuals[i]+"\n";
+ });
+ md+="\nCTA: Comment MUGTEE\n";
+ pack=md;
+ document.getElementById('title').textContent=title;
+ document.getElementById('script').textContent=(en?"18 second Short · 6 scenes · ":"18 second Short · 6 scene · ")+dost+" · "+bhasha;
+ document.getElementById('scenes').innerHTML=html;
+ document.getElementById('cta').textContent="Comment MUGTEE";
+ document.getElementById('out').style.display='block';
+ try{localStorage.setItem('mugtee-pack',pack);}catch(e){}
+ document.getElementById('out').scrollIntoView({behavior:'smooth'});
+}
+const PALETTES=[["#0a0a12","#D4AF37"],["#07131a","#39c2d7"],["#160a12","#ff7ab6"],["#0a160d","#7ee787"],["#170f05","#ffb347"],["#050505","#E6C252"]];
+function wrapText(ctx,text,x,y,maxW,lh,maxLines){
+ const words=String(text).split(/\s+/);let line="",lines=[];
+ for(const w of words){const t=line?line+" "+w:w;if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=w;}else line=t;}
+ if(line)lines.push(line);lines=lines.slice(0,maxLines||4);
+ lines.forEach((l,i)=>ctx.fillText(l,x,y+i*lh));return lines.length;
+}
+function drawDost(ctx,cx,cy,s,t,dost,talking){
+ const bob=Math.sin(t*4)*10*s, y=cy+bob;
+ ctx.save();ctx.translate(cx,y);ctx.scale(s,s);
+ if(dost==="Champ"){
+  ctx.fillStyle="#8a5a33";ctx.beginPath();ctx.ellipse(0,40,120,80,0,0,7);ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.ellipse(0,70,70,48,0,0,7);ctx.fill();
+  ctx.fillStyle="#a06a3b";ctx.beginPath();ctx.arc(-40,-50,72,0,7);ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.ellipse(-40,-25,34,52,0,0,7);ctx.fill();
+  ctx.fillStyle="#6e4423";ctx.beginPath();ctx.ellipse(-105,-95,24,58,-.4,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(28,-120,22,44,.5+Math.sin(t*6)*.15,0,7);ctx.fill();
+  ctx.fillStyle="#111";ctx.beginPath();ctx.arc(-62,-62,9,0,7);ctx.arc(-18,-62,9,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(-40,-32,16,11,0,0,7);ctx.fill();
+  ctx.strokeStyle="#111";ctx.lineWidth=6;ctx.beginPath();ctx.arc(-40,-18,26,.15*Math.PI,.85*Math.PI);ctx.stroke();
+  ctx.fillStyle="#d62828";ctx.fillRect(-95,8,110,20);
+  ctx.fillStyle="#D4AF37";ctx.beginPath();ctx.arc(-40,42,17,0,7);ctx.fill();
+  ctx.fillStyle="#111";ctx.font="bold 15px system-ui";ctx.textAlign="center";ctx.fillText("C",-40,47);
+  ctx.strokeStyle="#8a5a33";ctx.lineWidth=20;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(105,10);ctx.quadraticCurveTo(165,-40+Math.sin(t*8)*22,185,-85);ctx.stroke();
+ }else if(dost==="Pui Pui"){
+  ctx.fillStyle="#ffd93b";ctx.beginPath();ctx.moveTo(-85,150);ctx.lineTo(0,-10);ctx.lineTo(85,150);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#ff8fab";[[-35,70],[25,95],[0,125]].forEach(p=>{ctx.beginPath();ctx.arc(p[0],p[1],13,0,7);ctx.fill();});
+  ctx.strokeStyle="#f2b183";ctx.lineWidth=24;ctx.lineCap="round";
+  const wave=Math.sin(t*7)*.5;
+  ctx.beginPath();ctx.moveTo(-35,35);ctx.lineTo(-105,85);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(35,35);ctx.lineTo(105,5+wave*45);ctx.stroke();
+  ctx.fillStyle="#f7c59f";ctx.beginPath();ctx.arc(0,-75,72,0,7);ctx.fill();
+  ctx.fillStyle="#2b1a12";ctx.beginPath();ctx.arc(0,-98,74,Math.PI,0);ctx.fill();
+  ctx.beginPath();ctx.ellipse(72,-70,24,58,.35,0,7);ctx.fill();
+  ctx.fillStyle="#d62828";[[-58,-140],[58,-140]].forEach(p=>{ctx.beginPath();ctx.ellipse(p[0]-22,p[1],24,14,-.6,0,7);ctx.ellipse(p[0]+22,p[1],24,14,.6,0,7);ctx.fill();});
+  ctx.fillStyle="#111";ctx.beginPath();ctx.arc(-26,-78,8,0,7);ctx.arc(26,-78,8,0,7);ctx.arc(0,-102,6,0,7);ctx.fill();
+  ctx.strokeStyle="#111";ctx.lineWidth=6;ctx.beginPath();ctx.arc(0,-52,26,.1*Math.PI,.9*Math.PI);ctx.stroke();
+  ctx.fillStyle="#ff9eb5";ctx.beginPath();ctx.arc(-45,-55,13,0,7);ctx.arc(45,-55,13,0,7);ctx.fill();
+ }else if(dost==="Vachasvi"){
+  ctx.fillStyle="#0b5d4e";ctx.beginPath();ctx.moveTo(-80,155);ctx.lineTo(-45,0);ctx.lineTo(45,0);ctx.lineTo(80,155);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(-24,5);ctx.lineTo(0,80);ctx.lineTo(24,5);ctx.closePath();ctx.fill();
+  ctx.strokeStyle="#0b5d4e";ctx.lineWidth=26;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(-45,30);ctx.lineTo(-105,95);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(45,30);ctx.lineTo(105,55+Math.sin(t*5)*20);ctx.stroke();
+  ctx.fillStyle="#f2c09a";ctx.beginPath();ctx.arc(0,-72,64,0,7);ctx.fill();
+  ctx.fillStyle="#241611";ctx.beginPath();ctx.ellipse(-58,-35,30,105,.12,0,7);ctx.ellipse(58,-35,30,105,-.12,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(0,-96,66,Math.PI,0);ctx.fill();
+  ctx.fillStyle="#111";ctx.beginPath();ctx.arc(-23,-76,7,0,7);ctx.arc(23,-76,7,0,7);ctx.fill();
+  ctx.strokeStyle="#b23a48";ctx.lineWidth=7;ctx.beginPath();ctx.arc(0,-48,22,.15*Math.PI,.85*Math.PI);ctx.stroke();
+ }else{
+  ctx.fillStyle="#111";ctx.strokeStyle="#D4AF37";ctx.lineWidth=5;
+  ctx.beginPath();ctx.roundRect(-82,5,164,150,42);ctx.fill();ctx.stroke();
+  ctx.fillStyle="#D4AF37";ctx.beginPath();ctx.arc(0,72,25,0,7);ctx.fill();
+  ctx.fillStyle="#111";ctx.font="bold 30px system-ui";ctx.textAlign="center";ctx.fillText("M",0,83);
+  ctx.strokeStyle="#222";ctx.lineWidth=28;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(-78,45);ctx.lineTo(-135,105);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(78,45);ctx.lineTo(140,10+Math.sin(t*7)*34);ctx.stroke();
+  ctx.fillStyle="#D4AF37";ctx.beginPath();ctx.arc(140,10+Math.sin(t*7)*34,17,0,7);ctx.arc(-135,105,17,0,7);ctx.fill();
+  ctx.fillStyle="#0d0d0d";ctx.strokeStyle="#D4AF37";ctx.lineWidth=5;
+  ctx.beginPath();ctx.roundRect(-88,-150,176,150,58);ctx.fill();ctx.stroke();
+  ctx.fillStyle="#D4AF37";
+  ctx.beginPath();ctx.moveTo(-72,-138);ctx.lineTo(-48,-198);ctx.lineTo(-16,-146);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(72,-138);ctx.lineTo(48,-198);ctx.lineTo(16,-146);ctx.closePath();ctx.fill();
+  const blink=(t%3)>2.86?2:13;
+  ctx.beginPath();ctx.ellipse(-36,-82,17,blink,0,0,7);ctx.ellipse(36,-82,17,blink,0,0,7);ctx.fill();
+  const mh=talking?8+Math.abs(Math.sin(t*13))*15:5;
+  ctx.beginPath();ctx.roundRect(-27,-42,54,mh,8);ctx.fill();
+ }
+ ctx.restore();
+}
+function drawScene(ctx,t){
+ const W=720,H=1280,idx=Math.min(5,Math.floor(t/3)),local=t-idx*3;
+ const pal=PALETTES[idx%PALETTES.length];
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,pal[0]);g.addColorStop(1,"#050505");
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle=pal[1];
+ for(let i=0;i<42;i++){const x=(i*173+idx*91)%W,y=((i*211+t*38*(1+i%3))%H);ctx.globalAlpha=.16+.12*Math.sin(t*2+i);ctx.beginPath();ctx.arc(x,y,2+(i%4),0,7);ctx.fill();}
+ ctx.globalAlpha=1;
+ ctx.fillStyle="rgba(255,255,255,.06)";ctx.beginPath();ctx.ellipse(360,1010,330,90,0,0,7);ctx.fill();
+ ctx.strokeStyle=pal[1];ctx.lineWidth=3;ctx.globalAlpha=.55;ctx.beginPath();ctx.ellipse(360,1010,330,90,0,0,7);ctx.stroke();ctx.globalAlpha=1;
+ ctx.textAlign="center";ctx.fillStyle="#fff";ctx.font="800 44px system-ui";
+ wrapText(ctx,cur.title,360,92,620,52,2);
+ ctx.fillStyle=pal[1];ctx.font="700 27px system-ui";
+ ctx.fillText("Scene "+(idx+1)+" / 6 · "+cur.dost,360,205);
+ const slide=Math.min(1,local*3),ease=1-Math.pow(1-slide,3);
+ drawDost(ctx,360+(1-ease)*-260,600,1.45,t,cur.dost,true);
+ ctx.fillStyle="rgba(0,0,0,.72)";ctx.beginPath();ctx.roundRect(42,900,636,255,28);ctx.fill();
+ ctx.strokeStyle=pal[1];ctx.lineWidth=2;ctx.stroke();
+ ctx.fillStyle="#fff";ctx.font="800 43px system-ui";
+ wrapText(ctx,cur.lines[idx]||"",360,968,570,54,3);
+ ctx.fillStyle="#cfcfcf";ctx.font="400 25px system-ui";
+ wrapText(ctx,cur.visuals[idx]||"",360,1135,570,32,2);
+ ctx.fillStyle="rgba(255,255,255,.18)";ctx.fillRect(0,1266,W,14);
+ ctx.fillStyle=pal[1];ctx.fillRect(0,1266,W*Math.min(1,t/18),14);
+}
+async function videoBanao(){
+ if(!cur.lines.length){document.getElementById('videoMsg').textContent='Pehle script banao.';return;}
+ const btn=document.getElementById('videoBtn'),msg=document.getElementById('videoMsg');
+ const canvas=document.getElementById('stage'),ctx=canvas.getContext('2d');
+ const preview=document.getElementById('preview'),dl=document.getElementById('videoDownload');
+ btn.disabled=true;preview.style.display='none';dl.style.display='none';
+ try{
+  msg.textContent='Awaaz ban rahi hai, free route...';
+  const AC=window.AudioContext||window.webkitAudioContext;
+  const ac=new AC();await ac.resume();
+  const lang=cur.bhasha==='English'?'en':'hi';
+  const buffers=[];
+  for(const line of cur.lines.slice(0,6)){
+   const r=await fetch('/api/voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:line,lang})});
+   if(!r.ok)throw new Error('awaaz');
+   buffers.push(await ac.decodeAudioData(await r.arrayBuffer()));
+  }
+  while(buffers.length<6)buffers.push(buffers[buffers.length-1]);
+  const dest=ac.createMediaStreamDestination();
+  const master=ac.createGain();master.gain.value=.95;master.connect(dest);master.connect(ac.destination);
+  const pad=ac.createGain();pad.gain.value=.035;pad.connect(master);
+  [220,277.18,329.63].forEach(f=>{const o=ac.createOscillator();o.type='sine';o.frequency.value=f;const og=ac.createGain();og.gain.value=.33;o.connect(og);og.connect(pad);o.start();o.stop(ac.currentTime+18.2);});
+  const stream=new MediaStream([...canvas.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
+  const mimes=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  const mime=mimes.find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||'';
+  const rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:6000000}:undefined);
+  const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  const done=new Promise(r=>rec.onstop=r);
+  msg.textContent='Video ban raha hai... 18 second, page band mat karo.';
+  const startAt=ac.currentTime+.15;
+  buffers.forEach((buf,i)=>{
+   const src=ac.createBufferSource();src.buffer=buf;
+   src.playbackRate.value=Math.min(1.7,Math.max(.85,buf.duration/2.85));
+   src.connect(master);src.start(startAt+i*3);
+  });
+  rec.start(250);
+  const t0=performance.now();
+  await new Promise(resolve=>{
+   function frame(now){
+    const t=(now-t0)/1000;drawScene(ctx,Math.min(17.99,t));
+    msg.textContent='Video ban raha hai... '+Math.min(18,Math.ceil(t))+' / 18 second';
+    if(t<18)requestAnimationFrame(frame);else resolve();
+   }
+   requestAnimationFrame(frame);
+  });
+  rec.stop();await done;await ac.close();
+  const type=mime||'video/webm',blob=new Blob(chunks,{type});
+  const url=URL.createObjectURL(blob);
+  preview.src=url;preview.style.display='block';
+  dl.href=url;dl.download='mugtee-video.'+(type.includes('mp4')?'mp4':'webm');
+  dl.style.display='inline-block';
+  msg.textContent='Video taiyaar hai. Upar dekho, phir download karo.';
+ }catch(e){
+  msg.textContent='Video nahi bana. Awaaz wala free raasta abhi ruk raha hai, thodi der baad phir koshish karo.';
+ }
+ btn.disabled=false;
+}
+function copyKaro(){navigator.clipboard.writeText(pack).then(()=>{document.getElementById('msg').textContent='Copy ho gaya.';});}
+function downloadKaro(){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([pack],{type:'text/markdown'}));
+ a.download='mugtee-script-storyboard.md';a.click();
+}
+try{const old=localStorage.getItem('mugtee-pack');if(old){pack=old;}}catch(e){}
+</script>
+</body></html>

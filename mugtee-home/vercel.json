@@ -1,0 +1,35 @@
+{
+  "rewrites": [
+    {
+      "destination": "/studio.html",
+      "source": "/studio"
+    },
+    {
+      "destination": "/studio.html",
+      "source": "/studio/:path*"
+    },
+    {
+      "destination": "/studio.html",
+      "source": "/video-tool"
+    },
+    {
+      "destination": "/studio.html",
+      "source": "/auth/:path*"
+    },
+    {
+      "destination": "/studio.html",
+      "source": "/login"
+    }
+  ],
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "",
+  "functions": {
+    "api/script.js": {
+      "maxDuration": 60
+    },
+    "api/voice.js": {
+      "maxDuration": 30
+    }
+  }
+}
