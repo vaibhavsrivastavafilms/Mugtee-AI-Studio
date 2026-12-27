@@ -59,10 +59,10 @@ interface World {
 }
 const WORLDS: World[] = [
   {
-    id: 'geeta', sceneEn: 'Kurukshetra battlefield golden sunrise, chariot and flags behind',
+    id: 'geeta', sceneEn: 'Kurukshetra sunrise, chariot and flags behind',
     match: /geeta|gita|krishna|arjun|shlok|mahabharat|kurukshetra/i,
     characters: [
-      { name: 'Shri Krishna aur Arjun', look: 'Krishna mor-mukut, peeli dhoti, bansuri kamar par, shaant muskurahat; Arjun dhanush liye, dhyaan se sunta hua — dono ka chehra har scene wahi', lookEn: 'exactly two people, Krishna left blue skin peacock feather crown yellow dhoti, Arjun right normal human skin holding big bow, both full faces visible', voice: 'Krishna ki gehri shaant awaaz, Arjun sunne wala' },
+      { name: 'Shri Krishna aur Arjun', look: 'Krishna mor-mukut, peeli dhoti, bansuri kamar par, shaant muskurahat; Arjun dhanush liye, dhyaan se sunta hua — dono ka chehra har scene wahi', lookEn: 'two male warriors, Krishna left blue skin peacock feather crown yellow dhoti, Arjun right brown skin long black hair holding large bow, both men faces visible', voice: 'Krishna ki gehri shaant awaaz, Arjun sunne wala' },
     ],
     settings: ['Kurukshetra ka maidan, subah ki sunehri dhoop, peeche rath aur jhande', 'rath ke paas khade Krishna-Arjun, hawa mein dhwaj lehrata hua', 'yuddh-bhoomi ke kinare, door shankh ki goonj, aasmaan kesariya'],
     hooks: [
@@ -430,7 +430,7 @@ export function writeScript(ideaRaw: string, mode: Mode, opts: ScriptOptions = {
       voiceLine, visual, durationSec: perScene, status: 'ready' as const,
       // Image prompt English mein, character pehle, chhota — Hinglish lamba
       // prompt free image model ko bhatka deta tha, character galat banta tha.
-      imagePrompt: `3D Pixar animation still: ${character.lookEn || character.name}, all characters fully in frame, ${world.sceneEn}, ${SHOT_EN}, ${aspect === '9:16' ? 'vertical' : 'landscape'}, cinematic light, identical face and outfit every scene, no text, no watermark`,
+      imagePrompt: `3D Pixar animation still: ${character.lookEn || character.name}, looking at camera, all characters fully in frame, ${world.sceneEn}, ${SHOT_EN}, ${aspect === '9:16' ? 'vertical' : 'landscape'}, cinematic light, identical face and outfit every scene, no text, no watermark`,
     }
   })
 
