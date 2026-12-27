@@ -96,7 +96,7 @@ const WORLDS: World[] = [
     id: 'kids', sceneEn: 'colorful Indian courtyard, marigold flowers, butterflies, sunny day',
     match: /pui pui|bachch|bacch|kids|rhyme|nursery|khilona|cartoon kahani/i,
     characters: [
-      { name: 'Pui Pui', look: 'side ponytail, ek laal bow, peeli phoolon wali dress, chhoti bindi — chehra har scene wahi', lookEn: 'cute 3D animated baby girl toddler, side ponytail with one big red bow, yellow floral dress, small bindi, big happy eyes', voice: 'meethi bacchon wali gaati awaaz' },
+      { name: 'Pui Pui', look: 'side ponytail, ek laal bow, peeli phoolon wali dress, chhoti bindi — chehra har scene wahi', lookEn: 'cute 3D animated baby girl toddler with one huge bright red bow on her side ponytail, the bow is bright red, wearing a yellow floral dress, small bindi, big happy eyes', voice: 'meethi bacchon wali gaati awaaz' },
     ],
     settings: ['rang-biranga aangan, genda phool aur titliyan', 'ped ke neeche chaarpai, dhoop chhaon khelti hui', 'gaon ki gali, mitti ke ghar, aasmaan mein patang'],
     hooks: [
@@ -155,9 +155,9 @@ const WORLDS: World[] = [
   },
   {
     id: 'tech', sceneEn: 'modern editing desk with glowing screens, cozy studio, neon gold light',
-    match: /phone|mobile|app|ai\b|computer|laptop|internet|whatsapp|youtube|instagram|tech|software/i,
+    match: /phone|mobile|\bapp\b|\bai\b|computer|laptop|internet|whatsapp|youtube|instagram|tech|software|robot|editing/i,
     characters: [
-      { name: 'Mugtee', look: 'black-gold hooded robot, gold cat ears, funny, kabhi gussa nahi — chehra har scene wahi', lookEn: 'cute black and gold hooded robot mascot with gold cat ears, friendly funny face', voice: 'Agastya, mazedaar dost wali awaaz' },
+      { name: 'Mugtee', look: 'black-gold hooded robot, gold cat ears, funny, kabhi gussa nahi — chehra har scene wahi', lookEn: 'small robot mascot with shiny black metal body and gold trim, round metal robot head under black hood, two gold metal cat ears, glowing gold round robot eyes, metal arms, a robot not a human, no human skin, no hair', voice: 'Agastya, mazedaar dost wali awaaz' },
     ],
     settings: ['asal editing setup, monitor par timeline, kamre ki garam roshni', 'mez par phone aur laptop, peeche shelf par camera', 'neon halki roshni wala studio kone'],
     hooks: [
@@ -186,7 +186,7 @@ const WORLDS: World[] = [
     id: 'food', sceneEn: 'warm Indian kitchen, steam rising from a pan, spices in bowls',
     match: /khana|recipe|chai|nashta|roti|sabzi|mithaas|kheer|bhojan|swad/i,
     characters: [
-      { name: 'Kamla Aunty', look: '55 saal ki aunty, hari saree, baal jude mein, haath mein belan — chehra har scene wahi', lookEn: '55 year old Indian aunty, green saree, hair in bun, holding a rolling pin', voice: 'ghar jaisi garam awaaz' },
+      { name: 'Kamla Aunty', look: '55 saal ki aunty, hari saree, baal jude mein, haath mein belan — chehra har scene wahi', lookEn: 'elderly 55 year old Indian grandmother aunty with grey hair in a bun and gentle wrinkles, wearing a green saree, holding a rolling pin, not a young girl', voice: 'ghar jaisi garam awaaz' },
     ],
     settings: ['ghar ki rasoi, khidki se dhoop, masalon ke dabbe', 'aangan mein chulha aur mitti ki handi', 'mez par thaali sajti hui, bhaap uthti hui'],
     hooks: [
@@ -264,10 +264,62 @@ const WORLDS: World[] = [
     captions: ['{topic} — doctor ki seedhi salah.', '{topic} mein ye dhyaan rakho.'],
   },
   {
-    id: 'devotional', sceneEn: 'home temple corner with diya lamps, flowers and incense smoke, golden glow',
-    match: /bhajan|mantra|pooja|puja|mandir|aarti|devi|ganesh|shiv|hanuman|ram\b/i,
+    id: 'fannu', sceneEn: 'lush green Indian jungle, big banyan tree, river and sunlight rays',
+    match: /fannu|saanp|naag|cobra|jungle/i,
     characters: [
-      { name: 'Bhakt parivaar', look: 'parivaar paramparik kapdon mein, haath jode, chehre par shanti — har scene wahi parivaar', lookEn: 'Indian family in traditional clothes, hands folded in prayer, peaceful faces, diya lamp glow', voice: 'bhajan wali meethi awaaz, gaaya hua' },
+      { name: 'Fannu', look: 'teal-hara cobra saanp, safed kurta, laal gamchha, maathe par tilak, haath-pair nahi — har scene wahi saanp', lookEn: 'friendly teal-green cobra snake character with hood spread wide, wearing a white kurta and red gamcha scarf, tilak on forehead, long snake body with no arms and no legs, a snake not a human', voice: 'mazedaar Bihari andaaz wali awaaz' },
+    ],
+    settings: ['hara-bhara jungle, bada bargad ka ped', 'nadi kinare pathar par baitha Fannu', 'pedon ke beech dhoop ki kirnein'],
+    hooks: [
+      'Fannu aaya, jungle mein hungama! {topic} suno.',
+      'Saanp se sab darte hain, par Fannu dost hai. {topic} ki baat suno.',
+      'Fannu ne phan phailaya aur ek kamaal ki baat boli.',
+    ],
+    middles: [
+      'Jungle ka niyam seedha hai, jo samjhe woh bache.',
+      'Darr se bhaago mat, dimaag se kaam lo.',
+      'Chhota ho ya bada, har jaan ki keemat hai.',
+      'Fannu bola, hasi ke saath seekh bhi milegi.',
+    ],
+    closings: [
+      'Fannu kal phir aayega, jungle ki nayi baat lekar!',
+      'Taali bajao, Fannu khush ho gaya!',
+    ],
+    actions: ['phan phaila kar naachta hua saanp', 'ped par lipta hua, camera ko dekhta hua', 'nadi kinare sar hilata hua', 'gamchha hawa mein lehrata hua'],
+    hashtags: ['#FannuKiDuniya', '#Jungle', '#HindiCreator'],
+    captions: ['{topic} — Fannu ke saath jungle ki masti.', 'Fannu aaya! {topic}'],
+  },
+  {
+    id: 'hanuman', sceneEn: 'ancient temple with orange flags, golden sunrise sky, mountains behind',
+    match: /hanuman|bajrang|pawanputra/i,
+    characters: [
+      { name: 'Shri Hanuman', look: 'kesariya shareer, sunehra mukut, haath mein gada, lambi poonchh, vinamr muskurahat — har scene wahi', lookEn: 'Lord Hanuman the monkey god large in center, orange body, golden crown, holding a big golden gada mace, long tail, folded hands in devotion, divine glow', voice: 'bhakti bhari gambhir awaaz' },
+    ],
+    settings: ['mandir ke saamne kesariya jhande lehrate hue', 'pahaad par suraj ugta hua, Hanuman khade', 'aasmaan mein udte Hanuman, baadal neeche'],
+    hooks: [
+      'Jai Bajrang Bali! {topic} se mann ko taakat milegi.',
+      'Sankat aaye to Hanuman ka naam lo, {topic} suno.',
+      'Pawanputra ki bhakti aur shakti, {topic} mein suno.',
+    ],
+    middles: [
+      'Hanuman ji ne Ram ka naam liya aur samundar paar kar gaye. Naam mein hi taakat hai.',
+      'Seva sabse badi bhakti hai, Hanuman ji ne yahi sikhaya.',
+      'Darr wahan nahi rukta jahan Hanuman ka naam goonjta hai.',
+      'Vinamrata aur shakti saath chalein, yahi Bajrang Bali ki pehchan hai.',
+    ],
+    closings: [
+      'Jai Shri Ram, Jai Hanuman!',
+      'Roz subah naam lo, din nirbhay guzrega.',
+    ],
+    actions: ['haath jode khade Hanuman, gada paas rakhi', 'aasmaan mein udte hue', 'mandir ke saamne aashirwad dete hue', 'poonchh ghumate hue muskurate'],
+    hashtags: ['#Hanuman', '#JaiShriRam', '#DevpushP'],
+    captions: ['{topic} — Jai Bajrang Bali.', '{topic} suno, mann nirbhay hoga.'],
+  },
+  {
+    id: 'devotional', sceneEn: 'home temple corner with diya lamps, flowers and incense smoke, golden glow',
+    match: /bhajan|mantra|pooja|puja|mandir|aarti|devi|ganesh|shiv|\bram\b/i,
+    characters: [
+      { name: 'Bhakt parivaar', look: 'parivaar paramparik kapdon mein, haath jode, chehre par shanti — har scene wahi parivaar', lookEn: 'Indian family in traditional clothes large in center foreground, hands folded in prayer, peaceful faces, diya lamp glow', voice: 'bhajan wali meethi awaaz, gaaya hua' },
     ],
     settings: ['mandir mein diye ki roshni, phool aur ghanti', 'ghar ke pooja sthan par aarti hoti hui', 'subah nadi kinare suraj ugta hua'],
     hooks: [
@@ -296,7 +348,7 @@ const GENERIC: World = {
   characters: [
     { name: 'Aman', look: '28 saal ka naujawan, neeli shirt, dost jaisi muskurahat — chehra har scene wahi', lookEn: '28 year old Indian young man, blue shirt, friendly smile', voice: 'dost jaisi Hindi awaaz' },
     { name: 'Sunita Didi', look: '35 saal ki mahila, peeli kurti, baal khule — chehra har scene wahi', lookEn: '35 year old Indian woman, yellow kurti, open hair, warm smile', voice: 'saaf mahila awaaz' },
-    { name: 'Mugtee', look: 'black-gold hooded robot, gold cat ears, funny — chehra har scene wahi', lookEn: 'cute black and gold hooded robot mascot with gold cat ears, friendly funny face', voice: 'Agastya, mazedaar awaaz' },
+    { name: 'Mugtee', look: 'black-gold hooded robot, gold cat ears, funny — chehra har scene wahi', lookEn: 'small robot mascot with shiny black metal body and gold trim, round metal robot head under black hood, two gold metal cat ears, glowing gold round robot eyes, metal arms, a robot not a human, no human skin, no hair', voice: 'Agastya, mazedaar awaaz' },
   ],
   settings: ['ghar ki balcony, shaam ki roshni', 'gali ke nukkad par chai ki dukaan', 'kamre ki mez, khidki se dhoop', 'park ki bench, ped ki chhaon'],
   hooks: [
@@ -374,7 +426,7 @@ export function writeScript(ideaRaw: string, mode: Mode, opts: ScriptOptions = {
       voiceLine, visual, durationSec: perScene, status: 'ready' as const,
       // Image prompt English mein, character pehle, chhota — Hinglish lamba
       // prompt free image model ko bhatka deta tha, character galat banta tha.
-      imagePrompt: `3D Pixar animation still, ${character.lookEn || character.name}, ${world.sceneEn}, ${SHOTS_EN[i % SHOTS_EN.length]}, ${aspect === '9:16' ? 'vertical composition' : 'landscape composition'}, cinematic light, same character face and clothes, no text, no watermark`,
+      imagePrompt: `3D Pixar animation still, main character large in center foreground: ${character.lookEn || character.name}, ${world.sceneEn}, ${SHOTS_EN[i % SHOTS_EN.length]}, ${aspect === '9:16' ? 'vertical composition' : 'landscape composition'}, cinematic light, same character face and clothes, no text, no watermark`,
     }
   })
 
