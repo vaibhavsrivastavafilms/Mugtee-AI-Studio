@@ -5,6 +5,9 @@ import { cuesFromWords, toSrt, toVtt } from '@/lib/mugtee-studio/tools/captions'
 import { keepRanges, ffmpegTrimFilter, autoEditorArgs } from '@/lib/mugtee-studio/tools/auto-editor'
 import { piperWorkerRequest } from '@/lib/mugtee-studio/tools/piper'
 import { gsapScript, wordsFromText } from '@/lib/mugtee-studio/tools/gsap-timeline'
+import { manimChartScript, comfyuiWorkflow, moviepyEditScript, losslessTrimArgs,
+  blenderSceneScript, threeSceneConfig, whisperxRequest, chatterboxRequest,
+  fishSpeechGuard, audiocraftGuard } from '@/lib/mugtee-studio/tools/film13'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -41,6 +44,42 @@ export async function POST(req: Request) {
   }
   if (action === 'piper-request') {
     return NextResponse.json({ request: piperWorkerRequest(String(body.text || '')) })
+  }
+  if (action === 'manim-chart') {
+    return NextResponse.json({ script: manimChartScript(String(body.title || 'Mugtee'),
+      Array.isArray(body.bars) ? body.bars : [], body.vertical !== false) })
+  }
+  if (action === 'comfyui-workflow') {
+    return NextResponse.json({ workflow: comfyuiWorkflow(String(body.prompt || ''),
+      String(body.negative || ''), Number(body.seed) || 42) })
+  }
+  if (action === 'moviepy-edit') {
+    return NextResponse.json({ script: moviepyEditScript(
+      Array.isArray(body.scenes) ? body.scenes : [], String(body.voiceFile || 'voice.wav')) })
+  }
+  if (action === 'lossless-trim') {
+    return NextResponse.json({ args: losslessTrimArgs('input.mp4', 'output.mp4',
+      Number(body.startSec) || 0, Number(body.endSec) || 0) })
+  }
+  if (action === 'blender-scene') {
+    return NextResponse.json({ script: blenderSceneScript(String(body.setName || 'Mugtee Set'),
+      Array.isArray(body.props) ? body.props.map(String) : []) })
+  }
+  if (action === 'three-scene') {
+    return NextResponse.json({ config: threeSceneConfig(String(body.theme || 'mugtee')) })
+  }
+  if (action === 'whisperx-request') {
+    return NextResponse.json({ request: whisperxRequest(String(body.audioUrl || '')) })
+  }
+  if (action === 'chatterbox-request') {
+    return NextResponse.json({ request: chatterboxRequest(String(body.text || '')) })
+  }
+  if (action === 'fish-speech') {
+    return NextResponse.json(fishSpeechGuard('hosted'), { status: 403 })
+  }
+  if (action === 'audiocraft') {
+    const g = audiocraftGuard(body.monetised !== false)
+    return NextResponse.json(g, { status: g.allowed ? 200 : 403 })
   }
   return NextResponse.json({ error: 'action samajh nahi aaya' }, { status: 400 })
 }

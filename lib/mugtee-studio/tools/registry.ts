@@ -8,6 +8,10 @@
 export type ToolId =
   | 'ffmpeg' | 'hyperframes' | 'remotion' | 'gsap'
   | 'piper' | 'faster-whisper' | 'auto-editor'
+  // horror-film 13 tool (Wan/HyperFrames/FFmpeg upar wale hi hain)
+  | 'wan' | 'manim' | 'blender-mcp' | 'threejs' | 'comfyui'
+  | 'moviepy' | 'losslesscut' | 'whisperx' | 'fish-speech'
+  | 'chatterbox' | 'audiocraft'
 
 export interface ToolInfo {
   id: ToolId
@@ -38,12 +42,44 @@ export const TOOLS: ToolInfo[] = [
   { id: 'auto-editor', naam: 'Auto-Editor', kaam: 'Chuppi (silence) kaat kar video tight karna',
     runtime: 'worker', licence: 'Unlicense', envVar: 'AUTO_EDITOR_WORKER_URL',
     fallback: 'FFmpeg silencedetect + trim yahi server par' },
+  { id: 'wan', naam: 'Wan 2.2', kaam: 'Asal motion animation (HF Spaces free quota)',
+    runtime: 'worker', licence: 'Apache-2.0', envVar: 'HF_TOKEN',
+    fallback: 'Quota khatm to storyboard-motion + credit farak wapas' },
+  { id: 'manim', naam: 'Manim', kaam: 'Chart/number animation explainer ke liye',
+    runtime: 'worker', licence: 'MIT', envVar: 'MANIM_WORKER_URL',
+    fallback: 'Script yahi banta hai; render worker baaki, tab tak HyperFrames chart' },
+  { id: 'blender-mcp', naam: 'Blender MCP', kaam: '3D set/props banana',
+    runtime: 'worker', licence: 'GPL-3.0', envVar: 'BLENDER_WORKER_URL',
+    fallback: 'Scene script yahi banta hai; render worker/PC baaki' },
+  { id: 'threejs', naam: 'Three.js', kaam: 'Browser mein 3D preview',
+    runtime: 'vercel', licence: 'MIT', fallback: '—' },
+  { id: 'comfyui', naam: 'ComfyUI', kaam: 'Character-lock image workflow (GPU)',
+    runtime: 'worker', licence: 'GPL-3.0 (weights alag)', envVar: 'COMFYUI_WORKER_URL',
+    fallback: 'Workflow JSON yahi banta hai; GPU worker baaki, tab tak Pollinations/FLUX' },
+  { id: 'moviepy', naam: 'MoviePy', kaam: 'Python video join/caption/audio edit',
+    runtime: 'worker', licence: 'MIT', envVar: 'MOVIEPY_WORKER_URL',
+    fallback: 'Edit script yahi banta hai; asal join FFmpeg yahi server par' },
+  { id: 'losslesscut', naam: 'LosslessCut', kaam: 'Bina re-encode trim (highlight)',
+    runtime: 'vercel', licence: 'GPL-2.0', fallback: 'FFmpeg stream-copy yahi server par wahi kaam' },
+  { id: 'whisperx', naam: 'WhisperX', kaam: 'Word timestamp + speaker pehchan caption',
+    runtime: 'worker', licence: 'BSD-2-Clause', envVar: 'WHISPERX_WORKER_URL',
+    fallback: 'Faster-Whisper / script timing' },
+  { id: 'fish-speech', naam: 'Fish Speech', kaam: 'Voice clone TTS — LICENCE BAND',
+    runtime: 'worker', licence: 'Fish Audio Community (hosted band)',
+    fallback: 'Band hai: hosted service licence nahi. VoiceStudio/Piper/Chatterbox' },
+  { id: 'chatterbox', naam: 'Chatterbox', kaam: 'Expressive free TTS (Hindi test baaki)',
+    runtime: 'worker', licence: 'MIT', envVar: 'CHATTERBOX_WORKER_URL',
+    fallback: 'VoiceStudio / Piper / free Hindi TTS' },
+  { id: 'audiocraft', naam: 'AudioCraft MusicGen', kaam: 'Music mood reference — PAID BAND',
+    runtime: 'worker', licence: 'Weights CC-BY-NC (non-commercial)',
+    fallback: 'Paid/monetised mein band. Music: Suno/procedural bed' },
 ]
 
 export function toolStatus(env: Record<string, string | undefined> = process.env) {
   return TOOLS.map(t => ({
     ...t,
-    sthiti: t.runtime === 'vercel' ? 'chalu'
+    sthiti: t.id === 'fish-speech' || t.id === 'audiocraft' ? 'licence-band'
+      : t.runtime === 'vercel' ? 'chalu'
       : t.envVar && env[t.envVar] ? 'worker-juda'
       : t.id === 'hyperframes' ? 'composition-chalu-render-worker-baaki'
       : 'worker-baaki-fallback-chalu',
