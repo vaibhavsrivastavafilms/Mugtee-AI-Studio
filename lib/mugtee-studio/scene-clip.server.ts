@@ -8,6 +8,7 @@ import { renderAnimatedSceneDetailed } from './animated-render.server'
 import { renderCaptionPng } from './caption-overlay.server'
 import { synthesizeVoiceStudioTts, synthesizeKokoroTts } from '@/lib/voice/local-tts.server'
 import { synthesizeHindiTts } from './hindi-tts.server'
+import type { RenderMode } from './render-plan'
 
 // Ek scene ka final clip: animated (Wan) ya caption fallback + caption burn
 // + voice. Voice rule lock: VoiceStudio SIRF free plan, paid par kabhi nahi
@@ -21,6 +22,8 @@ export interface SceneClipInput {
   durationSec: number
   aspect: '9:16' | '16:9'
   planName: string
+  /** Server se resolve hua mode — free par storyboard-motion pakka. */
+  renderMode?: RenderMode
   character: { name: string; look: string; voice?: string; lookEn?: string }
 }
 
@@ -33,6 +36,9 @@ export interface SceneClipResult {
   caption: boolean
   captionPngBytes: number
   imageRoute: string
+  renderMode: RenderMode
+  provider: string
+  paidApiUsed: boolean
 }
 
 function run(bin: string, args: string[]): Promise<void> {
@@ -82,6 +88,7 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
       renderAnimatedSceneDetailed({
         title: s.title, voiceLine: s.voiceLine, visual: s.visual,
         imagePrompt: s.imagePrompt, durationSec: dur, aspect: s.aspect, character: s.character,
+        mode: s.renderMode === 'animation' ? 'animation' : 'storyboard-motion',
       }),
       sceneVoice(s.voiceLine, s.planName),
     ])
@@ -177,7 +184,9 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
       const kb = `scale=${W * 2}:${H * 2}:force_original_aspect_ratio=increase,crop=${W * 2}:${H * 2},` +
         `${moves[hash % moves.length]}:d=${frames}:s=${W}x${H}:fps=30`
       await encode(['-i', imgPath], kb)
-      reason = `storyboard-motion (Wan fail: ${animated.reason})`
+      reason = s.renderMode === 'animation'
+        ? `storyboard-motion fallback (${animated.reason})`
+        : animated.reason
     } else {
       // Tasveer na mile to gradient/khaali video final kabhi nahi
       // (Gate 2 lock, 27 Dec QC B1). Saaf error do taaki user dobara
@@ -193,6 +202,9 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
       caption: Boolean(captionPng),
       captionPngBytes: captionPng?.length || 0,
       imageRoute: animated.imageRoute,
+      renderMode: animated.buffer ? 'animation' : 'storyboard-motion',
+      provider: animated.provider,
+      paidApiUsed: animated.paidApiUsed,
     }
   } finally {
     rm(dir, { recursive: true, force: true }).catch(() => {})

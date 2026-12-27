@@ -6,6 +6,8 @@ import { join } from 'path'
 import { resolveFfmpegPath } from '@/lib/video/ffmpeg-path.server'
 import { animatedRenderConfigured } from '@/lib/mugtee-studio/animated-render.server'
 import { buildSceneClip } from '@/lib/mugtee-studio/scene-clip.server'
+import { resolveRenderPlan } from '@/lib/mugtee-studio/render-plan'
+import { getRenderEntitlement } from '@/lib/mugtee-studio/entitlement.server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -25,7 +27,12 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null) as any
   const scenes = Array.isArray(body?.scenes) ? body.scenes.slice(0, 12) : []
   if (!scenes.length) return NextResponse.json({ error: 'Pehle plan banao, scene chahiye.' }, { status: 400 })
-  const planName = String(body?.planName || 'free').toLowerCase()
+  const entitlement = await getRenderEntitlement()
+  const renderPlan = resolveRenderPlan({
+    planName: entitlement.planId,
+    requestedMode: body?.renderMode,
+  })
+  const planName = entitlement.planId
   const aspect: '9:16' | '16:9' = body?.aspect === '16:9' ? '16:9' : '9:16'
   const character = {
     name: String(body?.character?.name || 'Main character').slice(0, 40),
@@ -41,7 +48,7 @@ export async function POST(req: NextRequest) {
       voiceLine: String(s.voiceLine || ''),
       visual: s.visual, imagePrompt: s.imagePrompt,
       durationSec: Number(s.durationSec) || 5,
-      aspect, planName, character,
+      aspect, planName, renderMode: renderPlan.mode, character,
     })))
     const parts: string[] = []
     for (let i = 0; i < clips.length; i++) {
@@ -65,6 +72,13 @@ export async function POST(req: NextRequest) {
         'X-Mugtee-Animated-Configured': animatedRenderConfigured() ? 'yes' : 'no',
         'X-Mugtee-Reason': encodeURIComponent(clips.map(c => c.reason).join(' ;; ').slice(0, 400)),
         'X-Mugtee-Image-Route': clips.map(c => c.imageRoute).join(','),
+        'X-Mugtee-Render-Mode': animatedCount > 0 ? 'animation' : 'storyboard-motion',
+        'X-Mugtee-Requested-Mode': renderPlan.requestedMode,
+        'X-Mugtee-Plan': entitlement.planId,
+        'X-Mugtee-Credit-Cost': String(renderPlan.creditCost),
+        'X-Mugtee-Provider': clips.map(c => c.provider).join(','),
+        'X-Mugtee-Paid-Api-Used': clips.some(c => c.paidApiUsed) ? 'yes' : 'no',
+        'X-Mugtee-Plan-Reason': encodeURIComponent(renderPlan.reason.slice(0, 300)),
       },
     })
   } catch (e: any) {

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { buildSceneClip } from '@/lib/mugtee-studio/scene-clip.server'
+import { resolveRenderPlan } from '@/lib/mugtee-studio/render-plan'
+import { getRenderEntitlement } from '@/lib/mugtee-studio/entitlement.server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -13,13 +15,22 @@ export async function POST(req: NextRequest) {
   const s = body?.scene
   if (!s) return NextResponse.json({ error: 'Scene chahiye.' }, { status: 400 })
   try {
+    // Render plan server par pakka: Free/guest = storyboard-motion,
+    // animation sirf login Creator ₹499 / Studio profile par.
+    // Client ka planName paid animation ke liye kaafi nahi hai.
+    const entitlement = await getRenderEntitlement()
+    const renderPlan = resolveRenderPlan({
+      planName: entitlement.planId,
+      requestedMode: body?.renderMode,
+    })
     const clip = await buildSceneClip({
       title: String(s.title || 'Scene'),
       voiceLine: String(s.voiceLine || ''),
       visual: s.visual, imagePrompt: s.imagePrompt,
       durationSec: Number(s.durationSec) || 5,
       aspect: body?.aspect === '16:9' ? '16:9' : '9:16',
-      planName: String(body?.planName || 'free').toLowerCase(),
+      planName: entitlement.planId,
+      renderMode: renderPlan.mode,
       character: {
         // Default Mugtee robot mat ghusao — character na aaye to scene
         // ka apna character bane, billi wala robot har video mein nahi.
@@ -38,6 +49,13 @@ export async function POST(req: NextRequest) {
         'X-Mugtee-Music': clip.music ? 'yes' : 'no',
         'X-Mugtee-Caption': clip.caption ? `yes-${clip.captionPngBytes}` : 'no',
         'X-Mugtee-Image-Route': clip.imageRoute,
+        'X-Mugtee-Render-Mode': clip.renderMode,
+        'X-Mugtee-Requested-Mode': renderPlan.requestedMode,
+        'X-Mugtee-Plan': entitlement.planId,
+        'X-Mugtee-Credit-Cost': String(renderPlan.creditCost),
+        'X-Mugtee-Provider': clip.provider,
+        'X-Mugtee-Paid-Api-Used': clip.paidApiUsed ? 'yes' : 'no',
+        'X-Mugtee-Plan-Reason': encodeURIComponent(renderPlan.reason.slice(0, 300)),
       },
     })
   } catch (e: any) {

@@ -25,6 +25,14 @@ export async function GET() {
     + (process.env.HF_TOKEN || process.env.WAN_API_TOKEN ? 1 : 0)
   checks.animation = process.env.WAN_DISABLED === '1' ? 'band'
     : hfCount ? `wan-spaces+${hfCount}-token` : 'wan-spaces-anonymous-quota'
+  // Render plan: free storyboard-motion, paid credit animation.
+  // Paid API band ho to paisa zero — status mein secret kabhi nahi.
+  checks.renderPlan = process.env.PAID_ANIMATION_API_ENABLED === '1'
+    ? ((process.env.ANIMATION_API_URL || process.env.WAN_API_URL) &&
+       (process.env.ANIMATION_API_KEY || process.env.WAN_API_TOKEN)
+        ? 'free-storyboard+paid-animation-api-configured'
+        : 'free-storyboard+paid-animation-api-key-nahi')
+    : 'free-storyboard+paid-animation-api-band'
   checks.payment = process.env.RAZORPAY_KEY_ID ? 'configured' : 'not-configured'
   checks.chatbot = process.env.EMERGENT_LLM_KEY ? 'configured' : 'not-configured'
   const degraded = checks.supabase !== 'ok'

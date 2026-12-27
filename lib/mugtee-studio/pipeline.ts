@@ -1,6 +1,8 @@
 // Mugtee Director pipeline — deterministic, koi paid API nahi.
 // Ek line -> script -> scene breakdown -> storyboard prompt -> timeline.
 import { writeScript } from './script-engine'
+export { VIDEO_CREDIT_COST } from './render-plan'
+export type { RenderMode, PlanId } from './render-plan'
 export type Mode = 'video' | 'series' | 'ad' | 'trend'
 export interface CharacterLock { name: string; look: string; voice: string; lookEn?: string }
 export interface Scene {
@@ -15,7 +17,6 @@ export interface Plan {
 }
 // Video ka hisaab saaf hai (27 Dec 2026 costing): 1 video = lagbhag 35 second.
 // Animation video = 270 credit, storyboard-motion video = 35 credit.
-export const VIDEO_CREDIT_COST = { animation: 270, storyboardMotion: 35 } as const
 export const PLANS = [
   { id: 'free', name: 'Free', price: 0, credits: 35, tagline: 'Pehla video free, watermark ke saath',
     total: 'Kul 1 video', mix: '1 storyboard-motion video · Animation video: 0', alt: 'Sirf pehla video free hai',

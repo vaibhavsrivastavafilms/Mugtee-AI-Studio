@@ -1,11 +1,15 @@
 import 'server-only'
 import { animateWithWan, wanBridgeEnabled } from './wan-hf-bridge.server'
+import type { RenderMode } from './render-plan'
 
 // Animated scene render — mugtee.in khud banata hai, caption-motion nahi:
 //   1. Storyboard image: free Pollinations route (bina key), ya
 //      STORYBOARD_IMAGE_API_URL bridge agar env mein ho.
-//   2. Animation: free Wan HF Spaces bridge (wan-hf-bridge.server.ts),
-//      ya WAN_API_URL custom bridge agar env mein ho.
+//   2. Render plan (27 Dec 2026): Free = storyboard-motion, paid API
+//      kabhi nahi. Creator ₹499 / Studio = credit se animation —
+//      pehle paid API adapter (sirf PAID_ANIMATION_API_ENABLED=1 aur
+//      secure server env key ho tab, warna paisa zero), warna free
+//      Wan HF Spaces bridge (quota).
 // Character Lock prompt har scene mein jaata hai — character har frame same.
 // Scene fail ho to caller us scene ka caption fallback chalata hai aur
 // reason user ko saaf dikhta hai, jhootha animated nahi bolte.
@@ -18,10 +22,20 @@ export interface AnimatedSceneInput {
   durationSec: number
   aspect: '9:16' | '16:9'
   character: { name: string; look: string; voice?: string; lookEn?: string }
+  /** Free par hamesha storyboard-motion; animation sirf paid plan par. */
+  mode?: RenderMode
+}
+
+/** Paid animation API taiyaar hai kya — key kabhi bahar nahi dikhti. */
+export function paidAnimationApiStatus(): 'band' | 'key-nahi' | 'configured' {
+  if (process.env.PAID_ANIMATION_API_ENABLED !== '1') return 'band'
+  const url = process.env.ANIMATION_API_URL?.trim() || process.env.WAN_API_URL?.trim()
+  const key = process.env.ANIMATION_API_KEY?.trim() || process.env.WAN_API_TOKEN?.trim()
+  return url && key ? 'configured' : 'key-nahi'
 }
 
 export function animatedRenderConfigured(): boolean {
-  return Boolean(process.env.WAN_API_URL) || wanBridgeEnabled()
+  return paidAnimationApiStatus() === 'configured' || wanBridgeEnabled()
 }
 
 export function buildScenePrompt(s: AnimatedSceneInput): string {
@@ -190,47 +204,76 @@ export async function storyboardImage(prompt: string, aspect: '9:16' | '16:9', s
   }
 }
 
-export interface AnimatedResult { buffer: Buffer | null; reason: string; storyboard: Buffer | null; imageRoute: string }
+export interface AnimatedResult {
+  buffer: Buffer | null; reason: string; storyboard: Buffer | null; imageRoute: string
+  provider: 'storyboard-motion' | 'paid-animation-api' | 'free-wan' | 'none'
+  paidApiUsed: boolean
+}
 
-// Ek scene ka animated MP4 bytes + sachchai wala reason.
+// Ek scene ka MP4 bytes + sachchai wala reason.
+// mode storyboard-motion: animation API/Wan chalega hi nahi, caller
+// storyboard tasveer se Ken Burns motion clip banayega (free route).
+// mode animation: paid API sirf enable+secure key ho tab; warna free
+// Wan quota try hoga. Dono fail = storyboard-motion fallback, aur
+// caller credit ka farak (270-35) wapas karega — jhootha animated nahi.
 export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promise<AnimatedResult> {
   const timeoutMs = Math.max(30000, Number(process.env.ANIMATED_RENDER_TIMEOUT_MS) || 240000)
   const prompt = buildScenePrompt(s)
   const img = await storyboardImage(prompt, s.aspect, characterSeed(s.character.name))
-  if (!img) return { buffer: null, reason: 'storyboard image nahi bani (sab free image route down)', storyboard: null, imageRoute: 'none' }
+  if (!img) return { buffer: null, reason: 'storyboard image nahi bani (sab free image route down)', storyboard: null, imageRoute: 'none', provider: 'none', paidApiUsed: false }
   const image = img.buffer
+  const mode: RenderMode = s.mode === 'animation' ? 'animation' : 'storyboard-motion'
+  if (mode === 'storyboard-motion') {
+    return {
+      buffer: null,
+      reason: 'storyboard-motion plan — animation API nahi chala, koi paisa nahi laga',
+      storyboard: image, imageRoute: img.route,
+      provider: 'storyboard-motion', paidApiUsed: false,
+    }
+  }
 
-  const custom = process.env.WAN_API_URL?.trim()
-  if (custom) {
+  // Paid animation API adapter (MITO jaisa pay-per-use). Key sirf
+  // server env se aati hai (Vercel Sensitive), chat/code/frontend
+  // mein kabhi nahi. Enable flag band ho to ye call hoga hi nahi.
+  const paidStatus = paidAnimationApiStatus()
+  if (paidStatus === 'configured') {
+    const url = (process.env.ANIMATION_API_URL?.trim() || process.env.WAN_API_URL?.trim()) as string
+    const key = (process.env.ANIMATION_API_KEY?.trim() || process.env.WAN_API_TOKEN?.trim()) as string
     try {
-      const r = await fetchT(custom, {
+      const r = await fetchT(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(process.env.WAN_API_TOKEN ? { Authorization: `Bearer ${process.env.WAN_API_TOKEN}` } : {}),
-        },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
         body: JSON.stringify({
           prompt, imageBase64: image.toString('base64'),
           durationSec: s.durationSec, aspect: s.aspect,
           characterLock: `${s.character.name}: ${s.character.look}`,
         }),
       }, timeoutMs)
-      if (!r.ok) return { buffer: null, reason: `custom Wan bridge ${r.status}`, storyboard: image, imageRoute: img.route }
-      const out = await r.json() as any
-      if (out?.videoBase64) return { buffer: Buffer.from(String(out.videoBase64), 'base64'), reason: 'animated: custom bridge', storyboard: image, imageRoute: img.route }
-      const videoUrl = out?.videoUrl || out?.url
-      if (videoUrl) {
-        const dl = await fetchT(String(videoUrl), {}, 120000)
-        if (dl.ok) return { buffer: Buffer.from(await dl.arrayBuffer()), reason: 'animated: custom bridge', storyboard: image, imageRoute: img.route }
+      if (r.ok) {
+        const out = await r.json().catch(() => null) as any
+        if (out?.videoBase64) return { buffer: Buffer.from(String(out.videoBase64), 'base64'), reason: 'animated: paid animation API', storyboard: image, imageRoute: img.route, provider: 'paid-animation-api', paidApiUsed: true }
+        const videoUrl = out?.videoUrl || out?.url
+        if (videoUrl) {
+          const dl = await fetchT(String(videoUrl), {}, 120000)
+          if (dl.ok) return { buffer: Buffer.from(await dl.arrayBuffer()), reason: 'animated: paid animation API', storyboard: image, imageRoute: img.route, provider: 'paid-animation-api', paidApiUsed: true }
+        }
       }
-      return { buffer: null, reason: 'custom Wan bridge se video nahi mila', storyboard: image, imageRoute: img.route }
+      return { buffer: null, reason: `paid animation API se video nahi mila (${r.status}) — storyboard-motion fallback, credit farak wapas`, storyboard: image, imageRoute: img.route, provider: 'storyboard-motion', paidApiUsed: false }
     } catch (e: any) {
-      return { buffer: null, reason: 'custom Wan bridge fail: ' + String(e?.message || e).slice(0, 120), storyboard: image, imageRoute: img.route }
+      return { buffer: null, reason: 'paid animation API fail: ' + String(e?.message || e).slice(0, 120) + ' — storyboard-motion fallback', storyboard: image, imageRoute: img.route, provider: 'storyboard-motion', paidApiUsed: false }
     }
   }
 
+  // Paid API band/key nahi: free Wan quota se animation try karo.
   const wan = await animateWithWan(image, prompt, s.durationSec, timeoutMs)
-  return { ...wan, storyboard: image, imageRoute: img.route }
+  return {
+    ...wan,
+    reason: wan.buffer
+      ? `${wan.reason} (paid API ${paidStatus}, paisa zero)`
+      : `${wan.reason} (paid API ${paidStatus}) — storyboard-motion fallback, credit farak wapas`,
+    storyboard: image, imageRoute: img.route,
+    provider: wan.buffer ? 'free-wan' : 'storyboard-motion', paidApiUsed: false,
+  }
 }
 
 export async function renderAnimatedScene(s: AnimatedSceneInput): Promise<Buffer | null> {

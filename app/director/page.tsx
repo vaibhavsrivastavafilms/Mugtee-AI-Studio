@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { PLANS, toSrt, type Mode, type Plan } from '@/lib/mugtee-studio/pipeline'
+import { PLANS, toSrt, VIDEO_CREDIT_COST, type Mode, type Plan, type RenderMode } from '@/lib/mugtee-studio/pipeline'
 const gold = '#d4af37'
 export default function DirectorPage() {
   const [idea, setIdea] = useState('')
@@ -14,6 +14,11 @@ export default function DirectorPage() {
   const [msg, setMsg] = useState('Namaste! Ek line mein idea likho, main poori film ka plan banata hoon.')
   const [videoUrl, setVideoUrl] = useState('')
   const [videoBlob, setVideoBlob] = useState<Blob | null>(null)
+  // Render plan: Free = storyboard-motion (35 credit), Creator ₹499
+  // = credit se animation (270 credit). Server asal plan check karta
+  // hai — paid plan na ho to animation storyboard-motion banega aur
+  // credit ka farak wapas milega.
+  const [renderMode, setRenderMode] = useState<RenderMode>('storyboard-motion')
   useEffect(() => {
     const c = localStorage.getItem('mugtee-credits'); if (c) setCredits(+c)
     const p = localStorage.getItem('mugtee-plan'); if (p) setPlan(JSON.parse(p))
@@ -40,6 +45,10 @@ export default function DirectorPage() {
   }
   async function renderMp4() {
     if (!plan) return
+    const cost = renderMode === 'animation' ? VIDEO_CREDIT_COST.animation : VIDEO_CREDIT_COST.storyboardMotion
+    if (credits < cost) { setMsg(`Credits kam hain — is video ke ${cost} credit chahiye. Plan page se bada pack lo.`); return }
+    const afterReserve = credits - cost
+    setCredits(afterReserve); localStorage.setItem('mugtee-credits', String(afterReserve))
     // Job queue: har scene alag render (storyboard -> animate -> caption+voice),
     // phir assemble. Progress asli hai, timeout poori film ko nahi maarta.
     const clips: Blob[] = []
@@ -51,9 +60,14 @@ export default function DirectorPage() {
         setProgress(Math.round((i / plan.scenes.length) * 85))
         const r = await fetch('/api/director/render-scene', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ scene: plan.scenes[i], planName: 'free', aspect, character: char }),
+          body: JSON.stringify({ scene: plan.scenes[i], renderMode, aspect, character: char }),
         })
-        if (!r.ok) { const d = await r.json().catch(() => ({})); setMsg(d.error || 'Scene render fail hua.'); return }
+        if (!r.ok) {
+          const d = await r.json().catch(() => ({}))
+          setCredits(credits); localStorage.setItem('mugtee-credits', String(credits))
+          setMsg((d.error || 'Scene render fail hua.') + ' Credit wapas mil gaye.')
+          return
+        }
         if (r.headers.get('X-Mugtee-Animated') === 'yes') animated++
         else reason = decodeURIComponent(r.headers.get('X-Mugtee-Reason') || '')
         clips.push(await r.blob())
@@ -72,11 +86,20 @@ export default function DirectorPage() {
       const a = document.createElement('a')
       a.href = url; a.download = 'mugtee-video.mp4'; document.body.appendChild(a); a.click(); a.remove()
       setProgress(100)
+      if (renderMode === 'animation' && animated === 0) {
+        // Animation nahi bana to sirf storyboard-motion ka credit kata,
+        // farak (270-35=235) wapas.
+        const refunded = afterReserve + (VIDEO_CREDIT_COST.animation - VIDEO_CREDIT_COST.storyboardMotion)
+        setCredits(refunded); localStorage.setItem('mugtee-credits', String(refunded))
+      }
       setMsg(animated > 0
-        ? `MP4 taiyaar — ${animated}/${plan.scenes.length} scene animated, download ho gaya.`
-        : `MP4 taiyaar hai, neeche se download karo. Animated nahi bana. Wajah: ${reason || 'free animation quota khatm'} — thodi der baad dobara try karo.`)
+        ? `MP4 taiyaar — ${animated}/${plan.scenes.length} scene animated (${cost} credit), download ho gaya.`
+        : renderMode === 'animation'
+          ? `MP4 taiyaar hai storyboard-motion mein, neeche se download karo. Animation nahi bana isliye sirf ${VIDEO_CREDIT_COST.storyboardMotion} credit kate, baaki wapas. Wajah: ${reason || 'animation quota/API band hai'}`
+          : `MP4 taiyaar hai storyboard-motion mein (${cost} credit), neeche se download karo.`)
     } catch {
-      setMsg('Render mein dikkat aayi. Dobara try karo.')
+      setCredits(credits); localStorage.setItem('mugtee-credits', String(credits))
+      setMsg('Render mein dikkat aayi. Credit wapas mil gaye, dobara try karo.')
     }
   }
   function download(name: string, text: string) {
@@ -132,10 +155,22 @@ export default function DirectorPage() {
           <h2>Timeline — {plan.totalSec} second</h2>
           <div style={{ display: 'flex', gap: 4 }}>{plan.scenes.map(s => <div key={s.id} style={{ flex: s.durationSec, background: gold, color: '#111', borderRadius: 6, padding: 6, fontSize: 12, fontWeight: 700 }}>{s.id}</div>)}</div>
           <p>{plan.caption}<br />{plan.hashtags.join(' ')}</p>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '8px 0' }}>
+            <button onClick={() => setRenderMode('storyboard-motion')} style={{ padding: '10px 14px', borderRadius: 999, border: `1px solid ${gold}`, background: renderMode === 'storyboard-motion' ? gold : 'transparent', color: renderMode === 'storyboard-motion' ? '#111' : gold, fontWeight: 700 }}>
+              Storyboard-motion · {VIDEO_CREDIT_COST.storyboardMotion} credit · Free
+            </button>
+            <button onClick={() => setRenderMode('animation')} style={{ padding: '10px 14px', borderRadius: 999, border: `1px solid ${gold}`, background: renderMode === 'animation' ? gold : 'transparent', color: renderMode === 'animation' ? '#111' : gold, fontWeight: 700 }}>
+              Animation · {VIDEO_CREDIT_COST.animation} credit · Creator ₹499
+            </button>
+          </div>
+          <p style={{ color: '#bbb', marginTop: 0 }}>
+            Free plan mein storyboard-motion video banta hai. Animation Creator ₹499 plan ke credit se banta hai —
+            animation na bane to sirf {VIDEO_CREDIT_COST.storyboardMotion} credit katega, baaki wapas.
+          </p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button style={{ ...btn, width: 'auto' }} onClick={() => download('mugtee-plan.json', JSON.stringify(plan, null, 2))}>Plan download</button>
             <button style={{ ...btn, width: 'auto' }} onClick={() => download('captions.srt', toSrt(plan))}>Captions download</button>
-            <button style={{ ...btn, width: 'auto' }} onClick={renderMp4}>MP4 video banao</button>
+            <button style={{ ...btn, width: 'auto' }} onClick={renderMp4}>MP4 video banao — {renderMode === 'animation' ? VIDEO_CREDIT_COST.animation : VIDEO_CREDIT_COST.storyboardMotion} credit</button>
           </div>
           {videoUrl && (
             <div style={{ marginTop: 16 }}>
