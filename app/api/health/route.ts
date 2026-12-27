@@ -27,12 +27,20 @@ export async function GET() {
     : hfCount ? `wan-spaces+${hfCount}-token` : 'wan-spaces-anonymous-quota'
   // Render plan: free storyboard-motion, paid credit animation.
   // Paid API band ho to paisa zero — status mein secret kabhi nahi.
+  const happyWanSelected =
+    process.env.ANIMATION_PROVIDER?.trim().toLowerCase() === 'happywan'
+  const paidConfigured = happyWanSelected
+    ? Boolean(process.env.HAPPYWAN_API_KEY && process.env.HAPPYWAN_API_URL)
+    : Boolean(
+        process.env.WAN_API_KEY || process.env.WAN_VIDEO_API_KEY ||
+        process.env.DASHSCOPE_API_KEY ||
+        ((process.env.ANIMATION_API_URL || process.env.WAN_API_URL) &&
+         (process.env.ANIMATION_API_KEY || process.env.WAN_API_TOKEN)))
   checks.renderPlan = process.env.PAID_ANIMATION_API_ENABLED === '1'
-    ? ((process.env.ANIMATION_API_URL || process.env.WAN_API_URL) &&
-       (process.env.ANIMATION_API_KEY || process.env.WAN_API_TOKEN)
-        ? 'free-storyboard+paid-animation-api-configured'
-        : 'free-storyboard+paid-animation-api-key-nahi')
-    : 'free-storyboard+paid-animation-api-band'
+    ? (paidConfigured
+        ? `free-storyboard+paid-animation-api-configured${happyWanSelected ? '-happywan' : ''}`
+        : `free-storyboard+paid-animation-api-key-nahi${happyWanSelected ? '-happywan' : ''}`)
+    : `free-storyboard+paid-animation-api-band${happyWanSelected ? '-happywan-chuna' : ''}`
   checks.payment = process.env.RAZORPAY_KEY_ID ? 'configured' : 'not-configured'
   checks.chatbot = process.env.EMERGENT_LLM_KEY ? 'configured' : 'not-configured'
   const degraded = checks.supabase !== 'ok'

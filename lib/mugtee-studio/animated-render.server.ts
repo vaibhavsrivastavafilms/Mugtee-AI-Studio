@@ -1,6 +1,9 @@
 import 'server-only'
 import { animateWithWan, wanBridgeEnabled } from './wan-hf-bridge.server'
 import { generateWanSceneVideo, hasWanVideoApiKey } from '@/lib/video-providers/wan-video-client'
+import {
+  generateHappyWanSceneVideo, happyWanConfigured, happyWanSelected,
+} from './happywan.server'
 import type { RenderMode } from './render-plan'
 
 // Animated scene render — mugtee.in khud banata hai, caption-motion nahi:
@@ -34,6 +37,9 @@ export interface AnimatedSceneInput {
  *  ANIMATION_API_URL + ANIMATION_API_KEY chahiye. */
 export function paidAnimationApiStatus(): 'band' | 'key-nahi' | 'configured' {
   if (process.env.PAID_ANIMATION_API_ENABLED !== '1') return 'band'
+  // HappyWan chuna ho to usi ki key/URL pakki honi chahiye — doosre
+  // provider ki key se HappyWan configured nahi bolenge.
+  if (happyWanSelected()) return happyWanConfigured() ? 'configured' : 'key-nahi'
   if (hasWanVideoApiKey()) return 'configured'
   const url = process.env.ANIMATION_API_URL?.trim() || process.env.WAN_API_URL?.trim()
   const key = process.env.ANIMATION_API_KEY?.trim() || process.env.WAN_API_TOKEN?.trim()
@@ -242,6 +248,24 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
   // server env se aati hai (Vercel Sensitive), chat/code/frontend
   // mein kabhi nahi. Enable flag band ho to ye call hoga hi nahi.
   const paidStatus = paidAnimationApiStatus()
+  if (paidStatus === 'configured' && happyWanSelected()) {
+    // HappyWan — Vaibhav ne 28 Dec 2026 link karne ko kaha. Key aur
+    // official API URL env se aate hain, enable flag ke bina ye
+    // call hoga hi nahi, paisa bina exact OK nahi lagega. Fail ho
+    // to storyboard-motion fallback aur credit farak wapas.
+    const hw = await generateHappyWanSceneVideo({
+      prompt: `Animate this exact frame with natural full-body motion. ${s.character.name}: ${s.character.look}. Same face, hairstyle and outfit throughout, slow cinematic push-in, background moves gently, no text, no watermark, no new characters. Scene: ${s.visual || s.title}`,
+      image,
+      durationSec: s.durationSec,
+      aspect: s.aspect,
+      characterLock: `${s.character.name}: ${s.character.look}`,
+      timeoutMs,
+    })
+    if (hw.ok) {
+      return { buffer: hw.buffer, reason: hw.reason, storyboard: image, imageRoute: img.route, provider: 'paid-animation-api', paidApiUsed: true }
+    }
+    return { buffer: null, reason: `${hw.reason} — storyboard-motion fallback, credit farak wapas`, storyboard: image, imageRoute: img.route, provider: 'storyboard-motion', paidApiUsed: false }
+  }
   if (paidStatus === 'configured' && hasWanVideoApiKey()) {
     // Wan API (Alibaba DashScope) native image-to-video — Vaibhav ka
     // chuna provider, 28 Dec 2026. Storyboard tasveer first frame,

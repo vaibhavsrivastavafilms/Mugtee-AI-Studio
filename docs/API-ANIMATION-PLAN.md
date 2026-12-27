@@ -31,8 +31,10 @@ katega, 235 credit farak wapas — jhootha animated nahi bolenge.
   `X-Mugtee-Provider`, `X-Mugtee-Paid-Api-Used`, `X-Mugtee-Plan`.
 - Health: `checks.renderPlan` — secret kabhi nahi dikhta.
 
-HappyWan hardcode nahi kiya gaya (Vaibhav: abhi sirf evaluate).
-Provider jo bhi chuna jaye, adapter wahi generic raasta lega:
+HappyWan pehle sirf evaluate tha; 28 Dec 2026 Vaibhav ne kaha
+"Kar do link" — ab `lib/mugtee-studio/happywan.server.ts` adapter
+juda hai, par default band hai (neeche HappyWan wala hissa dekho).
+Generic adapter ka contract wahi hai:
 `POST {prompt, imageBase64, durationSec, aspect, characterLock}`
 → `{videoBase64}` ya `{videoUrl}`, `Authorization: Bearer <key>`.
 
@@ -72,3 +74,37 @@ wan2.2-i2v-flash 720p $0.036/sec — 5 sec scene ~$0.18 (~₹17),
 bhi ghata nahi, par pehla paid test Vaibhav ke exact kharcha OK
 ke baad hi hoga. Key na ho / fail ho to storyboard-motion fallback
 aur credit farak wapas — jhootha animated nahi.
+
+## HappyWan link — 28 Dec 2026 (Vaibhav: "Kar do link")
+
+Director animation ab HappyWan se bhi juda hai:
+`lib/mugtee-studio/happywan.server.ts`. Storyboard tasveer first
+frame banti hai, character lock prompt saath jaata hai. Fail ho to
+storyboard-motion fallback aur credit farak (270-35) wapas —
+jhootha animated nahi.
+
+**Default band hai, paisa zero.** Chalu karne ke liye Vercel dono
+projects (`mugtee-ai-studio-6k87`, `mugtee-ai-studio`) mein
+Sensitive env, Production+Preview:
+
+- `ANIMATION_PROVIDER=happywan`
+- `HAPPYWAN_API_KEY` — official HappyWan account se, secure route
+  se, chat mein kabhi nahi
+- `HAPPYWAN_API_URL` — official dashboard/docs se verified
+  endpoint, sirf HTTPS. Code mein hardcode nahi hai, taaki
+  lookalike site par key/paisa na jaye
+- `HAPPYWAN_MODEL` — khaali chhod sakte ho
+- `PAID_ANIMATION_API_ENABLED=1` — sabse aakhir mein, key lagne
+  aur exact kharcha OK ke baad hi
+
+Kharcha (27 Dec 2026 official site check): Standard $12/mahina
+(~₹1,114), 880 credit/mahina, ek 5-sec 720p video ~30 credit
+(~₹38), 35-sec video (7 scene) ~210 credit — mahine mein ~4 aise
+video. Isliye ₹499 Creator mein animation credit-gated hi rahega
+(270 credit/video), free kabhi nahi. Paid membership bina API
+nahi chalega; membership khareedna aur pehla paid test Vaibhav ke
+exact kharcha OK ke baad hi hoga.
+
+Health mein haalat dikhegi: `paid-animation-api-band-happywan-chuna`
+(band), `...-key-nahi-happywan` (key/URL baaki),
+`...-configured-happywan` (chalu) — secret kabhi nahi dikhta.
