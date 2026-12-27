@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { modelRegistrySummary } from '@/lib/mugtee-studio/model-adapters.server'
+import { toolsSummary } from '@/lib/mugtee-studio/tools/registry'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -45,6 +46,7 @@ export async function GET() {
   // MITO-class model registry: kitne model key ke saath taiyaar —
   // naam aur ginti hi, secret kabhi nahi.
   checks.models = modelRegistrySummary()
+  checks.tools = toolsSummary()
   checks.payment = process.env.RAZORPAY_KEY_ID ? 'configured' : 'not-configured'
   checks.chatbot = process.env.EMERGENT_LLM_KEY ? 'configured' : 'not-configured'
   const degraded = checks.supabase !== 'ok'
