@@ -25,6 +25,7 @@ const nextConfig = {
     // Next 14.2: keep native/heavy packages out of webpack bundles (avoids BSON OOM at build).
     serverComponentsExternalPackages: [
       'ffmpeg-static',
+      '@resvg/resvg-js',
       'mongodb',
       '@remotion/renderer',
       '@remotion/bundler',
@@ -34,10 +35,21 @@ const nextConfig = {
     // Remotion bundle() reads composition sources from disk at runtime; NFT must ship them
     // including @/lib/motion and sibling remotion modules (NFT does not follow @/ inside those files).
     outputFileTracingIncludes: {
-      '/api/director/render-scene': ['./node_modules/ffmpeg-static/**/*'],
-      '/api/director/render': ['./node_modules/ffmpeg-static/**/*'],
+      // Caption PNG ke liye resvg native binary + bundled font bhi chahiye;
+      // live FFmpeg mein drawtext nahi hai, isliye text PNG overlay hota hai.
+      '/api/director/render-scene': [
+        './node_modules/ffmpeg-static/**/*',
+        './node_modules/@resvg/**/*',
+      ],
+      '/api/director/render': [
+        './node_modules/ffmpeg-static/**/*',
+        './node_modules/@resvg/**/*',
+      ],
       '/api/director/assemble': ['./node_modules/ffmpeg-static/**/*'],
-      '/api/highlight': ['./node_modules/ffmpeg-static/**/*'],
+      '/api/highlight': [
+        './node_modules/ffmpeg-static/**/*',
+        './node_modules/@resvg/**/*',
+      ],
     },
   },
 

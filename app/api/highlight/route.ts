@@ -3,6 +3,7 @@ import fs from 'fs/promises'; import os from 'os'; import path from 'path'
 import { spawn } from 'child_process'
 import { resolveFfmpegPath } from '@/lib/video/ffmpeg-path.server'
 import { pickMoments } from '@/lib/mugtee-studio/highlight'
+import { renderCaptionPng } from '@/lib/mugtee-studio/caption-overlay.server'
 export const maxDuration = 300
 function run(bin: string, args: string[]): Promise<string> {
   return new Promise((resolve) => {
@@ -43,11 +44,19 @@ export async function POST(req: Request) {
     const filters = moments.map((m, i) =>
       `[0:v]trim=${m.start}:${m.start + clip},setpts=PTS-STARTPTS,crop='min(iw,ih*9/16)':ih,scale=720:1280[v${i}];[0:a]atrim=${m.start}:${m.start + clip},asetpts=PTS-STARTPTS[a${i}]`).join(';')
     const concat = moments.map((_, i) => `[v${i}][a${i}]`).join('') + `concat=n=${moments.length}:v=1:a=1[v][a]`
-    const burn = `[v]drawtext=text='${captionText}':fontsize=42:fontcolor=white:borderw=3:x=(w-text_w)/2:y=h-180` +
-      (plan === 'free' ? `,drawtext=text='mugtee.in':fontsize=30:fontcolor=white@0.8:x=w-text_w-24:y=24` : '') + '[out]'
-    await run(ffmpeg, ['-y', '-i', input, '-filter_complex', `${filters};${concat};${burn}`,
-      '-map', '[out]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'veryfast', '-c:a', 'aac', '-shortest', output])
-    // Live ffmpeg mein drawtext nahi hai — caption fail ho to bina caption banao.
+    // Caption drawtext se nahi — live FFmpeg mein woh filter hi nahi hai.
+    // Caption PNG bankar overlay hoti hai; free plan par watermark bhi.
+    const captionPng = renderCaptionPng({
+      width: 720, height: 1280, line: captionText, watermark: plan === 'free',
+    })
+    if (captionPng) {
+      const capPath = path.join(dir, 'caption.png')
+      await fs.writeFile(capPath, captionPng)
+      await run(ffmpeg, ['-y', '-i', input, '-loop', '1', '-i', capPath,
+        '-filter_complex', `${filters};${concat};[v][1:v]overlay=0:0[out]`,
+        '-map', '[out]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'veryfast', '-c:a', 'aac', '-shortest', output])
+    }
+    // Caption fail ho to bina caption banao, video rukna nahi chahiye.
     if (!(await fs.stat(output).catch(() => null))?.size) {
       await run(ffmpeg, ['-y', '-i', input, '-filter_complex', `${filters};${concat}`,
         '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'veryfast', '-c:a', 'aac', '-shortest', output])

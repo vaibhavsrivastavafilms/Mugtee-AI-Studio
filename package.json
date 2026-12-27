@@ -94,6 +94,7 @@
     "@remotion/cli": "^4.0.490",
     "@remotion/player": "^4.0.490",
     "@remotion/renderer": "^4.0.490",
+    "@resvg/resvg-js": "^2.6.2",
     "@sentry/nextjs": "^10.69.0",
     "@sparticuz/chromium": "^149.0.0",
     "@supabase/ssr": "^0.10.3",
