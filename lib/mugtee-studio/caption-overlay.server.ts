@@ -1,3 +1,6 @@
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
 import { CAPTION_FONT_BUFFERS } from './caption-fonts'
 
 // Live server (ffmpeg-static) ke FFmpeg mein drawtext filter nahi hai
@@ -9,8 +12,26 @@ import { CAPTION_FONT_BUFFERS } from './caption-fonts'
 // mile, caption hamesha dikhe. Kuch bhi fail ho to null — caller bina
 // caption ke video bana dega, video rukega nahi.
 
-function loadFonts(): Buffer[] {
-  return CAPTION_FONT_BUFFERS
+let fontFilesCache: string[] | null = null
+
+// Font /tmp mein file bankar resvg ko fontFiles se diya jata hai —
+// fontBuffers wala raasta live server par text nahi bana raha tha
+// (dabba banta tha, akshar nahi), fontFiles documented raasta hai.
+function fontFiles(): string[] {
+  if (fontFilesCache) return fontFilesCache
+  const dir = path.join(os.tmpdir(), 'mugtee-caption-fonts')
+  const names = ['DejaVuSans-Bold.ttf', 'NotoSansDevanagari-Bold.ttf']
+  try {
+    fs.mkdirSync(dir, { recursive: true })
+    fontFilesCache = CAPTION_FONT_BUFFERS.map((buf, i) => {
+      const p = path.join(dir, names[i] || `font-${i}.ttf`)
+      if (!fs.existsSync(p) || fs.statSync(p).size !== buf.length) fs.writeFileSync(p, buf)
+      return p
+    })
+  } catch {
+    fontFilesCache = []
+  }
+  return fontFilesCache
 }
 
 const escXml = (s: string) =>
@@ -97,16 +118,19 @@ export function renderCaptionPng(input: CaptionOverlayInput): Buffer | null {
       `viewBox="0 0 ${W} ${H}">${parts.join('')}</svg>`
     // Dynamic require: native module hai, webpack bundle se bahar rakha hai.
     const { Resvg } = require('@resvg/resvg-js')
-    const fonts = loadFonts()
+    const files = fontFiles()
     const resvg = new Resvg(svg, {
       font: {
-        fontBuffers: fonts,
-        loadSystemFonts: fonts.length === 0,
+        fontFiles: files,
+        fontBuffers: CAPTION_FONT_BUFFERS,
+        loadSystemFonts: files.length === 0,
         defaultFontFamily: 'DejaVu Sans',
+        sansSerifFamily: 'DejaVu Sans',
       },
     })
     return Buffer.from(resvg.render().asPng())
-  } catch {
+  } catch (e) {
+    console.warn('[caption-overlay] PNG nahi bani:', (e as Error)?.message || e)
     return null
   }
 }
