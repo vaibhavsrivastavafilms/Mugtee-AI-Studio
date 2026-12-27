@@ -55,13 +55,14 @@ interface World {
   actions: string[]
   hashtags: string[]
   captions: string[]
+  sceneEn: string
 }
 const WORLDS: World[] = [
   {
-    id: 'geeta',
+    id: 'geeta', sceneEn: 'Kurukshetra battlefield at golden sunrise, chariot and flags behind, epic sky',
     match: /geeta|gita|krishna|arjun|shlok|mahabharat|kurukshetra/i,
     characters: [
-      { name: 'Shri Krishna aur Arjun', look: 'Krishna mor-mukut, peeli dhoti, bansuri kamar par, shaant muskurahat; Arjun dhanush liye, dhyaan se sunta hua — dono ka chehra har scene wahi', voice: 'Krishna ki gehri shaant awaaz, Arjun sunne wala' },
+      { name: 'Shri Krishna aur Arjun', look: 'Krishna mor-mukut, peeli dhoti, bansuri kamar par, shaant muskurahat; Arjun dhanush liye, dhyaan se sunta hua — dono ka chehra har scene wahi', lookEn: 'Lord Krishna with blue skin, peacock feather crown, yellow dhoti, calm smile, standing beside warrior Arjun holding a bow and listening', voice: 'Krishna ki gehri shaant awaaz, Arjun sunne wala' },
     ],
     settings: ['Kurukshetra ka maidan, subah ki sunehri dhoop, peeche rath aur jhande', 'rath ke paas khade Krishna-Arjun, hawa mein dhwaj lehrata hua', 'yuddh-bhoomi ke kinare, door shankh ki goonj, aasmaan kesariya'],
     hooks: [
@@ -92,10 +93,10 @@ const WORLDS: World[] = [
     captions: ['{topic} — Krishna ki seekh, Arjun ke sawal ke saath.', 'Mann ka darr aur Krishna ka jawab. {topic}'],
   },
   {
-    id: 'kids',
+    id: 'kids', sceneEn: 'colorful Indian courtyard, marigold flowers, butterflies, sunny day',
     match: /pui pui|bachch|bacch|kids|rhyme|nursery|khilona|cartoon kahani/i,
     characters: [
-      { name: 'Pui Pui', look: 'side ponytail, ek laal bow, peeli phoolon wali dress, chhoti bindi — chehra har scene wahi', voice: 'meethi bacchon wali gaati awaaz' },
+      { name: 'Pui Pui', look: 'side ponytail, ek laal bow, peeli phoolon wali dress, chhoti bindi — chehra har scene wahi', lookEn: 'cute 3D animated baby girl toddler, side ponytail with one big red bow, yellow floral dress, small bindi, big happy eyes', voice: 'meethi bacchon wali gaati awaaz' },
     ],
     settings: ['rang-biranga aangan, genda phool aur titliyan', 'ped ke neeche chaarpai, dhoop chhaon khelti hui', 'gaon ki gali, mitti ke ghar, aasmaan mein patang'],
     hooks: [
@@ -122,11 +123,11 @@ const WORLDS: World[] = [
     captions: ['{topic} — Pui Pui ke saath masti bhara gaana!', 'Bacchon ke liye {topic}, Pui Pui style mein.'],
   },
   {
-    id: 'money',
+    id: 'money', sceneEn: 'cozy Indian home, table with diary and calculator, warm window light',
     match: /paisa|paise|money|bachat|invest|share|stock|loan|emi|bank|salary|kamai|budget/i,
     characters: [
-      { name: 'Ramesh Uncle', look: '60 saal ke uncle, safed kurta, chashma, haath mein hisaab wali diary — chehra har scene wahi', voice: 'samjhane wali buzurg awaaz' },
-      { name: 'Priya', look: '30 saal ki mahila, neeli saree, haath mein phone aur calculator — chehra har scene wahi', voice: 'saaf, bharose wali mahila awaaz' },
+      { name: 'Ramesh Uncle', look: '60 saal ke uncle, safed kurta, chashma, haath mein hisaab wali diary — chehra har scene wahi', lookEn: 'kind 60 year old Indian uncle, white kurta, glasses, holding a diary', voice: 'samjhane wali buzurg awaaz' },
+      { name: 'Priya', look: '30 saal ki mahila, neeli saree, haath mein phone aur calculator — chehra har scene wahi', lookEn: '30 year old Indian woman, blue saree, holding phone and calculator', voice: 'saaf, bharose wali mahila awaaz' },
     ],
     settings: ['ghar ki mez par hisaab ki diary, chai ka cup paas mein', 'bank ke bahar ki bench, subah ki bheed', 'dukaan ke counter par galla aur register'],
     hooks: [
@@ -153,10 +154,10 @@ const WORLDS: World[] = [
     captions: ['{topic} — seedhi baat, kaam ki baat.', '{topic} mein ye galti mat karna.'],
   },
   {
-    id: 'tech',
+    id: 'tech', sceneEn: 'modern editing desk with glowing screens, cozy studio, neon gold light',
     match: /phone|mobile|app|ai\b|computer|laptop|internet|whatsapp|youtube|instagram|tech|software/i,
     characters: [
-      { name: 'Mugtee', look: 'black-gold hooded robot, gold cat ears, funny, kabhi gussa nahi — chehra har scene wahi', voice: 'Agastya, mazedaar dost wali awaaz' },
+      { name: 'Mugtee', look: 'black-gold hooded robot, gold cat ears, funny, kabhi gussa nahi — chehra har scene wahi', lookEn: 'cute black and gold hooded robot mascot with gold cat ears, friendly funny face', voice: 'Agastya, mazedaar dost wali awaaz' },
     ],
     settings: ['asal editing setup, monitor par timeline, kamre ki garam roshni', 'mez par phone aur laptop, peeche shelf par camera', 'neon halki roshni wala studio kone'],
     hooks: [
@@ -182,10 +183,10 @@ const WORLDS: World[] = [
     captions: ['{topic} ka asaan jugaad, Mugtee ke saath.', '{topic} — ye tareeka try karo.'],
   },
   {
-    id: 'food',
+    id: 'food', sceneEn: 'warm Indian kitchen, steam rising from a pan, spices in bowls',
     match: /khana|recipe|chai|nashta|roti|sabzi|mithaas|kheer|bhojan|swad/i,
     characters: [
-      { name: 'Kamla Aunty', look: '55 saal ki aunty, hari saree, baal jude mein, haath mein belan — chehra har scene wahi', voice: 'ghar jaisi garam awaaz' },
+      { name: 'Kamla Aunty', look: '55 saal ki aunty, hari saree, baal jude mein, haath mein belan — chehra har scene wahi', lookEn: '55 year old Indian aunty, green saree, hair in bun, holding a rolling pin', voice: 'ghar jaisi garam awaaz' },
     ],
     settings: ['ghar ki rasoi, khidki se dhoop, masalon ke dabbe', 'aangan mein chulha aur mitti ki handi', 'mez par thaali sajti hui, bhaap uthti hui'],
     hooks: [
@@ -209,10 +210,10 @@ const WORLDS: World[] = [
     captions: ['{topic} — ghar wala swad, asaan vidhi.', '{topic} aise banao, sab khush.'],
   },
   {
-    id: 'business',
+    id: 'business', sceneEn: 'small Indian shop counter with shelves full of goods, morning light',
     match: /dukaan|business|customer|grahak|bechna|marketing|brand|shop|startup/i,
     characters: [
-      { name: 'Suresh Bhaiya', look: '40 saal ke dukaan-daar, check shirt, gale mein gamchha — chehra har scene wahi', voice: 'bazaar wali seedhi awaaz' },
+      { name: 'Suresh Bhaiya', look: '40 saal ke dukaan-daar, check shirt, gale mein gamchha — chehra har scene wahi', lookEn: '40 year old Indian shopkeeper, check shirt, towel on shoulder, standing in his shop', voice: 'bazaar wali seedhi awaaz' },
     ],
     settings: ['chhoti dukaan ka counter, peeche samaan ki shelf', 'bazaar ki gali, subah dukaan khulti hui', 'dukaan ke bahar board lagta hua'],
     hooks: [
@@ -236,10 +237,10 @@ const WORLDS: World[] = [
     captions: ['{topic} — dukaan ki seedhi seekh.', '{topic} mein ye badlaav karo.'],
   },
   {
-    id: 'health',
+    id: 'health', sceneEn: 'bright clean clinic room, green plant, soft daylight',
     match: /sehat|health|bimaari|dawai|exercise|yoga|neend|thakaan|dard/i,
     characters: [
-      { name: 'Dr. Meena', look: '45 saal ki doctor, safed coat, gale mein stethoscope, shaant muskurahat — chehra har scene wahi', voice: 'shaant, samjhane wali awaaz' },
+      { name: 'Dr. Meena', look: '45 saal ki doctor, safed coat, gale mein stethoscope, shaant muskurahat — chehra har scene wahi', lookEn: '45 year old Indian woman doctor, white coat, stethoscope, calm smile', voice: 'shaant, samjhane wali awaaz' },
     ],
     settings: ['saaf clinic ka kamra, khidki se hariyali', 'subah ka park, log tahalte hue', 'ghar ki balcony, paudhe aur chai'],
     hooks: [
@@ -263,10 +264,10 @@ const WORLDS: World[] = [
     captions: ['{topic} — doctor ki seedhi salah.', '{topic} mein ye dhyaan rakho.'],
   },
   {
-    id: 'devotional',
+    id: 'devotional', sceneEn: 'home temple corner with diya lamps, flowers and incense smoke, golden glow',
     match: /bhajan|mantra|pooja|puja|mandir|aarti|devi|ganesh|shiv|hanuman|ram\b/i,
     characters: [
-      { name: 'Bhakt parivaar', look: 'parivaar paramparik kapdon mein, haath jode, chehre par shanti — har scene wahi parivaar', voice: 'bhajan wali meethi awaaz, gaaya hua' },
+      { name: 'Bhakt parivaar', look: 'parivaar paramparik kapdon mein, haath jode, chehre par shanti — har scene wahi parivaar', lookEn: 'Indian family in traditional clothes, hands folded in prayer, peaceful faces, diya lamp glow', voice: 'bhajan wali meethi awaaz, gaaya hua' },
     ],
     settings: ['mandir mein diye ki roshni, phool aur ghanti', 'ghar ke pooja sthan par aarti hoti hui', 'subah nadi kinare suraj ugta hua'],
     hooks: [
@@ -290,12 +291,12 @@ const WORLDS: World[] = [
   },
 ]
 const GENERIC: World = {
-  id: 'generic',
+  id: 'generic', sceneEn: 'Indian home balcony at evening, warm golden light',
   match: /$^/,
   characters: [
-    { name: 'Aman', look: '28 saal ka naujawan, neeli shirt, dost jaisi muskurahat — chehra har scene wahi', voice: 'dost jaisi Hindi awaaz' },
-    { name: 'Sunita Didi', look: '35 saal ki mahila, peeli kurti, baal khule — chehra har scene wahi', voice: 'saaf mahila awaaz' },
-    { name: 'Mugtee', look: 'black-gold hooded robot, gold cat ears, funny — chehra har scene wahi', voice: 'Agastya, mazedaar awaaz' },
+    { name: 'Aman', look: '28 saal ka naujawan, neeli shirt, dost jaisi muskurahat — chehra har scene wahi', lookEn: '28 year old Indian young man, blue shirt, friendly smile', voice: 'dost jaisi Hindi awaaz' },
+    { name: 'Sunita Didi', look: '35 saal ki mahila, peeli kurti, baal khule — chehra har scene wahi', lookEn: '35 year old Indian woman, yellow kurti, open hair, warm smile', voice: 'saaf mahila awaaz' },
+    { name: 'Mugtee', look: 'black-gold hooded robot, gold cat ears, funny — chehra har scene wahi', lookEn: 'cute black and gold hooded robot mascot with gold cat ears, friendly funny face', voice: 'Agastya, mazedaar awaaz' },
   ],
   settings: ['ghar ki balcony, shaam ki roshni', 'gali ke nukkad par chai ki dukaan', 'kamre ki mez, khidki se dhoop', 'park ki bench, ped ki chhaon'],
   hooks: [
@@ -323,6 +324,7 @@ const GENERIC: World = {
   captions: ['{topic} — seedhi baat, kaam ki baat.', '{topic} par ye suno.'],
 }
 const ANGLES = ['sawal se shuruaat', 'kahani wala andaaz', 'galti pakdo', 'sachchai kholo', 'challenge do', 'pehle-baad dikhao', 'dost ko samjhao']
+const SHOTS_EN = ['close-up face', 'wide shot full scene', 'over-the-shoulder shot', 'side profile shot', 'low angle hero shot', 'slow zoom-in shot']
 const SHOTS = ['close-up chehra', 'wide shot poora mahaul', 'over-the-shoulder shot', 'side profile shot', 'neeche se upar wala shot', 'dheere zoom-in hota shot']
 const BEAT_TITLES = ['Shuruaat', 'Baat aage', 'Asal pal', 'Seekh', 'Badlaav', 'Gehrai', 'Aakhri baat']
 
@@ -370,7 +372,9 @@ export function writeScript(ideaRaw: string, mode: Mode, opts: ScriptOptions = {
       id: i + 1,
       title: i === 0 ? 'Hook' : i === lines.length - 1 ? 'Ant' : BEAT_TITLES[i % BEAT_TITLES.length],
       voiceLine, visual, durationSec: perScene, status: 'ready' as const,
-      imagePrompt: `3D Pixar style, ${visual}, ${aspect === '9:16' ? 'vertical 9:16' : 'landscape 16:9'}, cinematic light, no text, same character face and clothes every scene, character lock`,
+      // Image prompt English mein, character pehle, chhota — Hinglish lamba
+      // prompt free image model ko bhatka deta tha, character galat banta tha.
+      imagePrompt: `3D Pixar animation still, ${character.lookEn || character.name}, ${world.sceneEn}, ${SHOTS_EN[i % SHOTS_EN.length]}, ${aspect === '9:16' ? 'vertical composition' : 'landscape composition'}, cinematic light, same character face and clothes, no text, no watermark`,
     }
   })
 

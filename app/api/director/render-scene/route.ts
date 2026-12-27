@@ -21,8 +21,11 @@ export async function POST(req: NextRequest) {
       aspect: body?.aspect === '16:9' ? '16:9' : '9:16',
       planName: String(body?.planName || 'free').toLowerCase(),
       character: {
-        name: String(body?.character?.name || 'Mugtee').slice(0, 40),
-        look: String(body?.character?.look || 'black-gold hooded robot, gold cat ears').slice(0, 160),
+        // Default Mugtee robot mat ghusao — character na aaye to scene
+        // ka apna character bane, billi wala robot har video mein nahi.
+        name: String(body?.character?.name || 'Main character').slice(0, 40),
+        look: String(body?.character?.look || '').slice(0, 160),
+        lookEn: body?.character?.lookEn ? String(body.character.lookEn).slice(0, 220) : undefined,
         voice: String(body?.character?.voice || '').slice(0, 80),
       },
     })
@@ -32,6 +35,7 @@ export async function POST(req: NextRequest) {
         'X-Mugtee-Animated': clip.animated ? 'yes' : 'no',
         'X-Mugtee-Reason': encodeURIComponent(clip.reason.slice(0, 300)),
         'X-Mugtee-Voice-Route': clip.voiceRoute,
+        'X-Mugtee-Music': clip.music ? 'yes' : 'no',
         'X-Mugtee-Caption': clip.caption ? `yes-${clip.captionPngBytes}` : 'no',
       },
     })

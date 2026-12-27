@@ -17,7 +17,7 @@ export interface AnimatedSceneInput {
   imagePrompt?: string
   durationSec: number
   aspect: '9:16' | '16:9'
-  character: { name: string; look: string; voice?: string }
+  character: { name: string; look: string; voice?: string; lookEn?: string }
 }
 
 export function animatedRenderConfigured(): boolean {
@@ -25,14 +25,19 @@ export function animatedRenderConfigured(): boolean {
 }
 
 export function buildScenePrompt(s: AnimatedSceneInput): string {
-  const lock = `CHARACTER LOCK: ${s.character.name}, ${s.character.look}. Same face, same clothes, same character in every frame, never changes.`
-  const base = s.imagePrompt || s.visual || s.title
-  return [
-    lock,
-    base,
-    `Animate this scene: full-body natural motion, real environment, camera moves slowly, ${s.aspect} vertical composition, cinematic light, no text, no watermark, no logo.`,
-    s.voiceLine ? `Mood of the moment: ${s.voiceLine}` : '',
-  ].filter(Boolean).join(' ')
+  // Chhota English prompt, character pehle. Lamba Hinglish prompt free
+  // image model ko bhatka deta tha — Krishna ki jagah billi superhero
+  // ban gaya tha (live test 27 Dec). Voice line prompt mein nahi jaati.
+  if (s.imagePrompt) return s.imagePrompt.slice(0, 420)
+  const look = s.character.lookEn || s.character.name
+  return `3D Pixar animation still, ${look}, ${s.aspect === '9:16' ? 'vertical' : 'landscape'} composition, cinematic light, same character face and clothes, no text, no watermark`.slice(0, 420)
+}
+
+// Character seed fix: har scene wahi seed, taaki chehra/kapde na badlein.
+export function characterSeed(name: string): number {
+  let h = 2166136261
+  for (let i = 0; i < name.length; i++) { h ^= name.charCodeAt(i); h = Math.imul(h, 16777619) }
+  return (h >>> 0) % 100000
 }
 
 async function fetchT(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
@@ -46,7 +51,7 @@ async function fetchT(url: string, init: RequestInit, timeoutMs: number): Promis
 }
 
 // Storyboard image bytes — pehle custom bridge, warna free Pollinations.
-export async function storyboardImage(prompt: string, aspect: '9:16' | '16:9'): Promise<Buffer | null> {
+export async function storyboardImage(prompt: string, aspect: '9:16' | '16:9', seedIn?: number): Promise<Buffer | null> {
   const bridge = process.env.STORYBOARD_IMAGE_API_URL?.trim()
   try {
     if (bridge) {
@@ -69,8 +74,8 @@ export async function storyboardImage(prompt: string, aspect: '9:16' | '16:9'): 
     // milta hai aur video kaala banta hai — isliye chhota size, bina
     // nologo, aur 402/429 par Retry-After padhkar max 2 retry.
     const [w, h] = aspect === '9:16' ? [432, 768] : [768, 432]
-    const seed = Math.floor(Math.random() * 100000)
-    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0, 500))}?width=${w}&height=${h}&seed=${seed}`
+    const seed = seedIn ?? Math.floor(Math.random() * 100000)
+    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0, 420))}?width=${w}&height=${h}&seed=${seed}&model=flux`
     for (let attempt = 0; attempt <= 2; attempt++) {
       const r = await fetchT(url, {}, 90000)
       if (r.ok) {
@@ -98,7 +103,7 @@ export interface AnimatedResult { buffer: Buffer | null; reason: string; storybo
 export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promise<AnimatedResult> {
   const timeoutMs = Math.max(30000, Number(process.env.ANIMATED_RENDER_TIMEOUT_MS) || 240000)
   const prompt = buildScenePrompt(s)
-  const image = await storyboardImage(prompt, s.aspect)
+  const image = await storyboardImage(prompt, s.aspect, characterSeed(s.character.name))
   if (!image) return { buffer: null, reason: 'storyboard image nahi bani (free image route down)', storyboard: null }
 
   const custom = process.env.WAN_API_URL?.trim()

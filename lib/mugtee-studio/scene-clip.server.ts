@@ -7,6 +7,7 @@ import { resolveFfmpegPath } from '@/lib/video/ffmpeg-path.server'
 import { renderAnimatedSceneDetailed } from './animated-render.server'
 import { renderCaptionPng } from './caption-overlay.server'
 import { synthesizeVoiceStudioTts, synthesizeKokoroTts } from '@/lib/voice/local-tts.server'
+import { synthesizeHindiTts } from './hindi-tts.server'
 
 // Ek scene ka final clip: animated (Wan) ya caption fallback + caption burn
 // + voice. Voice rule lock: VoiceStudio SIRF free plan, paid par kabhi nahi
@@ -20,7 +21,7 @@ export interface SceneClipInput {
   durationSec: number
   aspect: '9:16' | '16:9'
   planName: string
-  character: { name: string; look: string; voice?: string }
+  character: { name: string; look: string; voice?: string; lookEn?: string }
 }
 
 export interface SceneClipResult {
@@ -28,6 +29,7 @@ export interface SceneClipResult {
   animated: boolean
   reason: string
   voiceRoute: string
+  music: boolean
   caption: boolean
   captionPngBytes: number
 }
@@ -47,12 +49,16 @@ async function sceneVoice(text: string, planName: string): Promise<{ buffer: Buf
       if (vs) return { buffer: vs, route: 'voicestudio' }
       const ko = await synthesizeKokoroTts(text).catch(() => null)
       if (ko) return { buffer: ko, route: 'kokoro' }
-      return { buffer: null, route: 'caption-only' }
+    } else {
+      // Paid plan: VoiceStudio bilkul nahi.
+      const ko = await synthesizeKokoroTts(text).catch(() => null)
+      if (ko) return { buffer: ko, route: 'kokoro' }
     }
-    // Paid plan: VoiceStudio bilkul nahi.
-    const ko = await synthesizeKokoroTts(text).catch(() => null)
-    if (ko) return { buffer: ko, route: 'kokoro' }
-    return { buffer: null, route: process.env.ELEVENLABS_API_KEY ? 'elevenlabs-pending' : 'caption-only' }
+    // Free Hindi voice fallback — env route na ho to video silent
+    // nahi banega (live dikkat 27 Dec: voice aa hi nahi rahi thi).
+    const hi = await synthesizeHindiTts(text).catch(() => null)
+    if (hi) return { buffer: hi, route: 'hindi-tts-free' }
+    return { buffer: null, route: 'caption-only' }
   } catch {
     return { buffer: null, route: 'caption-only' }
   }
@@ -61,7 +67,7 @@ async function sceneVoice(text: string, planName: string): Promise<{ buffer: Buf
 export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult> {
   const W = s.aspect === '16:9' ? 1280 : 720
   const H = s.aspect === '16:9' ? 720 : 1280
-  const dur = Math.min(15, Math.max(2, s.durationSec || 5))
+  let dur = Math.min(15, Math.max(2, s.durationSec || 5))
   const ffmpeg = resolveFfmpegPath() || 'ffmpeg'
   const dir = await mkdtemp(join(tmpdir(), 'mugtee-scene-'))
   try {
@@ -80,14 +86,42 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
     ])
 
     const out = join(dir, 'scene.mp4')
-    const audioArgs: string[] = []
-    if (voice.buffer) {
-      const audioPath = join(dir, 'voice.mp3')
-      await writeFile(audioPath, voice.buffer)
-      audioArgs.push('-i', audioPath)
-    } else {
-      audioArgs.push('-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100')
-    }
+    // Audio pehle ek file mein: Hindi voice + halka background music bed
+    // (procedural pad, koi licence nahi, koi paisa nahi). Pehle music
+    // tha hi nahi aur voice env na hone se video silent banta tha.
+    let music = false
+    const audioPath = join(dir, 'audio.wav')
+    try {
+      const hash = [...(s.title + s.character.name)].reduce((a, c) => a + c.charCodeAt(0), 0)
+      const root = [261.63, 293.66, 329.63, 349.23][hash % 4]
+      const chord = [1, 1.26, 1.5, 2].map((r, i) =>
+        `${[0.14, 0.11, 0.11, 0.07][i]}*sin(2*PI*${(root * r).toFixed(2)}*t)`).join('+')
+      const musicIn = ['-f', 'lavfi', '-i', `aevalsrc='${chord}':s=44100`]
+      if (voice.buffer) {
+        const voicePath = join(dir, 'voice.mp3')
+        await writeFile(voicePath, voice.buffer)
+        // Voice scene se lambi ho to scene badhao, shabd katne nahi chahiye.
+        const vDur = await new Promise<number>((resolve) => {
+          execFile(ffmpeg, ['-i', voicePath], { timeout: 30000 }, (_e, _o, stderr) => {
+            const m = String(stderr).match(/Duration: (\d+):(\d+):([\d.]+)/)
+            resolve(m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0)
+          })
+        })
+        if (vDur > 0) dur = Math.min(15, Math.max(dur, vDur + 0.4))
+        await run(ffmpeg, ['-y', '-i', voicePath, ...musicIn, '-filter_complex',
+          `[1:a]volume=0.32,tremolo=f=0.5:d=0.4,afade=t=in:d=0.8,afade=t=out:st=${Math.max(0.5, dur - 0.8).toFixed(2)}:d=0.8[mus];` +
+          `[0:a]aresample=44100,volume=1.0[vox];[vox][mus]amix=inputs=2:duration=first:dropout_transition=0,apad[a]`,
+          '-map', '[a]', '-t', String(dur), audioPath])
+      } else {
+        await run(ffmpeg, ['-y', ...musicIn, '-af',
+          `volume=0.5,tremolo=f=0.5:d=0.4,afade=t=in:d=0.8,afade=t=out:st=${Math.max(0.5, dur - 0.8).toFixed(2)}:d=0.8`,
+          '-t', String(dur), audioPath])
+      }
+      music = true
+    } catch { music = false }
+    const audioArgs: string[] = music
+      ? ['-i', audioPath]
+      : ['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100']
 
     const fadeVf = `fade=t=in:st=0:d=0.4,fade=t=out:st=${Math.max(0.1, dur - 0.4)}:d=0.4`
     const encodePlain = (inputArgs: string[], vf: string) => run(ffmpeg, ['-y', ...inputArgs,
@@ -160,6 +194,7 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
       animated: Boolean(animated.buffer),
       reason,
       voiceRoute: voice.route,
+      music,
       caption: Boolean(captionPng),
       captionPngBytes: captionPng?.length || 0,
     }

@@ -28,8 +28,9 @@ export async function POST(req: NextRequest) {
   const planName = String(body?.planName || 'free').toLowerCase()
   const aspect: '9:16' | '16:9' = body?.aspect === '16:9' ? '16:9' : '9:16'
   const character = {
-    name: String(body?.character?.name || 'Mugtee').slice(0, 40),
-    look: String(body?.character?.look || 'black-gold hooded robot, gold cat ears').slice(0, 160),
+    name: String(body?.character?.name || 'Main character').slice(0, 40),
+    look: String(body?.character?.look || '').slice(0, 160),
+    lookEn: body?.character?.lookEn ? String(body.character.lookEn).slice(0, 220) : undefined,
     voice: String(body?.character?.voice || '').slice(0, 80),
   }
   const ffmpeg = resolveFfmpegPath() || 'ffmpeg'

@@ -2,7 +2,7 @@
 // Ek line -> script -> scene breakdown -> storyboard prompt -> timeline.
 import { writeScript } from './script-engine'
 export type Mode = 'video' | 'series' | 'ad' | 'trend'
-export interface CharacterLock { name: string; look: string; voice: string }
+export interface CharacterLock { name: string; look: string; voice: string; lookEn?: string }
 export interface Scene {
   id: number; title: string; voiceLine: string; visual: string
   imagePrompt: string; durationSec: number; status: 'ready' | 'redo'
