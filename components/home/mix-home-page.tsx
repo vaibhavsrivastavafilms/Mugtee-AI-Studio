@@ -53,7 +53,7 @@ export default function MixHomePage() {
             <button key={c} onClick={() => setIdea(c)} style={{ background: '#1e1e1e', color: '#f5f0e1', border: '1px solid #444', borderRadius: 999, padding: '10px 14px', fontWeight: 700 }}>{c}</button>
           ))}
         </div>
-        <p style={{ color: '#9a937e', fontSize: 14 }}>500 free credit · watermark ke saath · card nahi chahiye</p>
+        <p style={{ color: '#9a937e', fontSize: 14 }}>Pehla 1 storyboard-motion video free · watermark ke saath · card nahi chahiye</p>
       </section>
 
       <section style={{ maxWidth: 1100, margin: '0 auto', padding: '24px 20px' }}>
@@ -93,9 +93,9 @@ export default function MixHomePage() {
         <h2 style={{ color: gold }}>Daam saaf hai</h2>
         <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))' }}>
           {[
-            ['Free', '₹0', '500 credit, pehla video watermark ke saath'],
-            ['Creator', '₹499/mahina', 'Roz video, credit rollover, bina watermark'],
-            ['Studio', '₹1,499/mahina', 'Series mode, pehle number par render'],
+            ['Free', '₹0', 'Kul 1 video: 1 storyboard-motion, animation 0, watermark ke saath'],
+            ['Creator', '₹499/mahina', 'Kul 4 video/mahina: 1 animation + 3 storyboard-motion (sirf storyboard-motion lo to kul 11), bina watermark'],
+            ['Studio', '₹1,499/mahina', 'Kul 14 video/mahina: 3 animation + 11 storyboard-motion (sirf storyboard-motion lo to kul 34), pehle number par render'],
           ].map(([n, p, d]) => (
             <div key={n} style={{ ...card, borderColor: n === 'Creator' ? gold : '#2a2a2a' }}>
               <h3 style={{ marginTop: 0 }}>{n}</h3>
