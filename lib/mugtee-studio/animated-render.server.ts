@@ -1,5 +1,6 @@
 import 'server-only'
 import { animateWithWan, wanBridgeEnabled } from './wan-hf-bridge.server'
+import { generateWanSceneVideo, hasWanVideoApiKey } from '@/lib/video-providers/wan-video-client'
 import type { RenderMode } from './render-plan'
 
 // Animated scene render — mugtee.in khud banata hai, caption-motion nahi:
@@ -26,9 +27,14 @@ export interface AnimatedSceneInput {
   mode?: RenderMode
 }
 
-/** Paid animation API taiyaar hai kya — key kabhi bahar nahi dikhti. */
+/** Paid animation API taiyaar hai kya — key kabhi bahar nahi dikhti.
+ *  Wan native (DashScope): WAN_API_KEY / WAN_VIDEO_API_KEY /
+ *  DASHSCOPE_API_KEY server env mein ho to URL ki zaroorat nahi,
+ *  default dashscope-intl endpoint chalega. Generic adapter ke liye
+ *  ANIMATION_API_URL + ANIMATION_API_KEY chahiye. */
 export function paidAnimationApiStatus(): 'band' | 'key-nahi' | 'configured' {
   if (process.env.PAID_ANIMATION_API_ENABLED !== '1') return 'band'
+  if (hasWanVideoApiKey()) return 'configured'
   const url = process.env.ANIMATION_API_URL?.trim() || process.env.WAN_API_URL?.trim()
   const key = process.env.ANIMATION_API_KEY?.trim() || process.env.WAN_API_TOKEN?.trim()
   return url && key ? 'configured' : 'key-nahi'
@@ -236,6 +242,35 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
   // server env se aati hai (Vercel Sensitive), chat/code/frontend
   // mein kabhi nahi. Enable flag band ho to ye call hoga hi nahi.
   const paidStatus = paidAnimationApiStatus()
+  if (paidStatus === 'configured' && hasWanVideoApiKey()) {
+    // Wan API (Alibaba DashScope) native image-to-video — Vaibhav ka
+    // chuna provider, 28 Dec 2026. Storyboard tasveer first frame,
+    // base64 data URI (DashScope img_url dono leta hai). Key sirf
+    // server env se; fail ho to storyboard-motion fallback aur
+    // credit farak wapas, jhootha animated nahi.
+    try {
+      const mime = image[0] === 0x89 ? 'image/png' : 'image/jpeg'
+      const [width, height] = s.aspect === '9:16' ? [720, 1280] : [1280, 720]
+      const result = await generateWanSceneVideo({
+        prompt: `Animate this exact frame with natural full-body motion. ${s.character.name}: ${s.character.look}. Same face, hairstyle and outfit throughout, slow cinematic push-in, background moves gently, no text, no watermark, no new characters. Scene: ${s.visual || s.title}`.slice(0, 800),
+        negativePrompt: 'text, watermark, logo, face change, outfit change, extra fingers, distorted hands, flicker, static image',
+        imageUrl: `data:${mime};base64,${image.toString('base64')}`,
+        durationSec: s.durationSec,
+        width, height,
+        productionId: 'mugtee-director',
+        sceneNumber: 1,
+      })
+      const dl = await fetchT(result.videoUrl, {}, 120000)
+      if (dl.ok) {
+        const buf = Buffer.from(await dl.arrayBuffer())
+        if (buf.length > 10000) return { buffer: buf, reason: `animated: Wan API (${result.model})`, storyboard: image, imageRoute: img.route, provider: 'paid-animation-api', paidApiUsed: true }
+      }
+      return { buffer: null, reason: 'Wan API video download nahi hua — storyboard-motion fallback, credit farak wapas', storyboard: image, imageRoute: img.route, provider: 'storyboard-motion', paidApiUsed: false }
+    } catch (e: any) {
+      const code = e?.code ? String(e.code) : 'WAN_FAIL'
+      return { buffer: null, reason: `Wan API fail (${code}) — storyboard-motion fallback, credit farak wapas`, storyboard: image, imageRoute: img.route, provider: 'storyboard-motion', paidApiUsed: false }
+    }
+  }
   if (paidStatus === 'configured') {
     const url = (process.env.ANIMATION_API_URL?.trim() || process.env.WAN_API_URL?.trim()) as string
     const key = (process.env.ANIMATION_API_KEY?.trim() || process.env.WAN_API_TOKEN?.trim()) as string

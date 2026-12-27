@@ -51,3 +51,24 @@ Provider jo bhi chuna jaye, adapter wahi generic raasta lega:
 
 Tab tak `PAID_ANIMATION_API_ENABLED=0` rahega aur animation free
 Wan quota se try hoga; quota khatm ho to storyboard-motion fallback.
+
+## Wan API link — 28 Dec 2026 (Vaibhav: "Wan acha hai link karo")
+
+Director animation ab Wan native (Alibaba DashScope) se juda hai:
+`lib/mugtee-studio/animated-render.server.ts` storyboard tasveer ko
+first frame banakar `generateWanSceneVideo` chalata hai. Chalu karne
+ke liye Vercel dono projects mein Sensitive env, Production+Preview:
+
+- `WAN_API_KEY` — DashScope key, secure route se, chat mein kabhi nahi
+- `PAID_ANIMATION_API_ENABLED=1` — sirf key lagne ke baad
+- `WAN_VIDEO_MODEL=wan2.2-i2v-flash` — sasta model pakka karne ke liye
+  (khaali chhoda to entitled model khud chunega, mehenga pad sakta hai)
+
+Kharcha (Model Studio international list, 28 Dec 2026 check):
+wan2.2-i2v-flash 720p $0.036/sec — 5 sec scene ~$0.18 (~₹17),
+35 sec video (7 scene) ~$1.26 (~₹117). 480p $0.015/sec par
+35 sec ~$0.53 (~₹49), par Director abhi 720x1280 maangta hai.
+₹499 Creator mein 1 animation video (270 credit) is kharche par
+bhi ghata nahi, par pehla paid test Vaibhav ke exact kharcha OK
+ke baad hi hoga. Key na ho / fail ho to storyboard-motion fallback
+aur credit farak wapas — jhootha animated nahi.
