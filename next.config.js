@@ -33,7 +33,12 @@ const nextConfig = {
     ],
     // Remotion bundle() reads composition sources from disk at runtime; NFT must ship them
     // including @/lib/motion and sibling remotion modules (NFT does not follow @/ inside those files).
-    outputFileTracingIncludes: {},
+    outputFileTracingIncludes: {
+      '/api/director/render-scene': ['./node_modules/ffmpeg-static/**/*'],
+      '/api/director/render': ['./node_modules/ffmpeg-static/**/*'],
+      '/api/director/assemble': ['./node_modules/ffmpeg-static/**/*'],
+      '/api/highlight': ['./node_modules/ffmpeg-static/**/*'],
+    },
   },
 
   images: {

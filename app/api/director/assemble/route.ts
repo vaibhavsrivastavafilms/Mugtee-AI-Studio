@@ -12,7 +12,7 @@ export const maxDuration = 120
 function run(bin: string, args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
     execFile(bin, args, { timeout: 110000 }, (err, _out, stderr) =>
-      err ? reject(new Error(String(stderr).slice(-500))) : resolve())
+      err ? reject(new Error((err.message + ' ' + String(stderr)).slice(-500))) : resolve())
   })
 }
 
@@ -33,12 +33,16 @@ export async function POST(req: NextRequest) {
     const list = join(dir, 'list.txt')
     await writeFile(list, parts.map(p => `file '${p}'`).join('\n'))
     const final = join(dir, 'mugtee-video.mp4')
-    await run(ffmpeg, ['-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', final])
+    try {
+      await run(ffmpeg, ['-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', final])
+    } catch {
+      await run(ffmpeg, ['-y', '-f', 'concat', '-safe', '0', '-i', list, '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-movflags', '+faststart', final])
+    }
     const buf = await readFile(final)
     return new NextResponse(buf as any, {
       headers: {
         'Content-Type': 'video/mp4',
-        'Content-Disposition': 'attachment; filename="mugtee-video.mp4"',
+        'Content-Disposition': 'attachment; filename="mugtee-video.mp4"', 'Content-Length': String(buf.length), 'Cache-Control': 'no-store',
         'X-Mugtee-Scenes': String(files.length),
       },
     })

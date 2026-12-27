@@ -32,7 +32,7 @@ export interface SceneClipResult {
 function run(bin: string, args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
     execFile(bin, args, { timeout: 240000 }, (err, _out, stderr) =>
-      err ? reject(new Error(String(stderr).slice(-500))) : resolve())
+      err ? reject(new Error((err.message + ' ' + String(stderr)).slice(-500))) : resolve())
   })
 }
 const esc = (s: string) => s.replace(/\\/g, '').replace(/:/g, ' ').replace(/'/g, '').replace(/%/g, '').slice(0, 90)

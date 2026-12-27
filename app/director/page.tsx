@@ -11,6 +11,8 @@ export default function DirectorPage() {
   const [credits, setCredits] = useState(500)
   const [progress, setProgress] = useState<number | null>(null)
   const [msg, setMsg] = useState('Namaste! Ek line mein idea likho, main poori film ka plan banata hoon.')
+  const [videoUrl, setVideoUrl] = useState('')
+  const [videoBlob, setVideoBlob] = useState<Blob | null>(null)
   useEffect(() => {
     const c = localStorage.getItem('mugtee-credits'); if (c) setCredits(+c)
     const p = localStorage.getItem('mugtee-plan'); if (p) setPlan(JSON.parse(p))
@@ -59,12 +61,18 @@ export default function DirectorPage() {
       clips.forEach((c, i) => form.append('clips', c, `scene-${i}.mp4`))
       const r = await fetch('/api/director/assemble', { method: 'POST', body: form })
       if (!r.ok) { const d = await r.json().catch(() => ({})); setMsg(d.error || 'Jod fail hua.'); return }
-      const blob = await r.blob(); const a = document.createElement('a')
-      a.href = URL.createObjectURL(blob); a.download = 'mugtee-video.mp4'; a.click()
+      const blob = await r.blob()
+      if (!blob.size || !blob.type.includes('video')) { setMsg('Video file khaali aayi. Dobara try karo.'); return }
+      const url = URL.createObjectURL(blob)
+      setVideoBlob(blob); setVideoUrl(url)
+      // iPhone Safari async auto-download rok deta hai, isliye neeche bada
+      // download button + video preview dikhta hai. Desktop par auto bhi chalega.
+      const a = document.createElement('a')
+      a.href = url; a.download = 'mugtee-video.mp4'; document.body.appendChild(a); a.click(); a.remove()
       setProgress(100)
       setMsg(animated > 0
         ? `MP4 taiyaar — ${animated}/${plan.scenes.length} scene animated, download ho gaya.`
-        : `MP4 download ho gaya, par animated nahi bana. Wajah: ${reason || 'free animation quota khatm'} — thodi der baad dobara try karo.`)
+        : `MP4 taiyaar hai, neeche se download karo. Animated nahi bana. Wajah: ${reason || 'free animation quota khatm'} — thodi der baad dobara try karo.`)
     } catch {
       setMsg('Render mein dikkat aayi. Dobara try karo.')
     }
@@ -125,8 +133,23 @@ export default function DirectorPage() {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button style={{ ...btn, width: 'auto' }} onClick={() => download('mugtee-plan.json', JSON.stringify(plan, null, 2))}>Plan download</button>
             <button style={{ ...btn, width: 'auto' }} onClick={() => download('captions.srt', toSrt(plan))}>Captions download</button>
-            <button style={{ ...btn, width: 'auto' }} onClick={renderMp4}>MP4 video banao + download</button>
+            <button style={{ ...btn, width: 'auto' }} onClick={renderMp4}>MP4 video banao</button>
           </div>
+          {videoUrl && (
+            <div style={{ marginTop: 16 }}>
+              <video src={videoUrl} controls playsInline style={{ width: '100%', maxWidth: 360, borderRadius: 12, display: 'block' }} />
+              <a href={videoUrl} download="mugtee-video.mp4" style={{ ...btn, display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: 12, boxSizing: 'border-box' }}>
+                Video download karo
+              </a>
+              <button style={{ ...btn, marginTop: 8, background: '#222', color: gold, border: `1px solid ${gold}` }} onClick={async () => {
+                if (!videoBlob) return
+                const file = new File([videoBlob], 'mugtee-video.mp4', { type: 'video/mp4' })
+                if ((navigator as any).canShare?.({ files: [file] })) await (navigator as any).share({ files: [file], title: 'Mugtee video' }).catch(() => {})
+                else setMsg('Share nahi khula. Upar wale download button ko dabao, ya video ko dabakar rakho aur Save Video chuno.')
+              }}>Phone mein save / share karo</button>
+              <p style={{ color: '#bbb' }}>iPhone par download na ho to video ko dabakar rakho, phir Save Video chuno.</p>
+            </div>
+          )}
         </section>)}
       <footer style={{ maxWidth: 1200, margin: '16px auto', color: '#999' }}>
         Plans: {PLANS.map(p => `${p.name} ₹${p.price}`).join(' · ')} — pehla video free.
