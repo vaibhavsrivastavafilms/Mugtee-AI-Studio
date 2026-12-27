@@ -8,6 +8,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Only public/marketing + legal routes. Authed app routes stay out per robots.
   return [
     { url: `${SITE_URL}/`,        lastModified: now, changeFrequency: 'weekly',  priority: 1   },
+    { url: `${SITE_URL}/director`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${SITE_URL}/plans`, lastModified: now, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${SITE_URL}/highlight`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${SITE_URL}/studio`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${SITE_URL}/pricing`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${SITE_URL}/about`,   lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/blog`,    lastModified: now, changeFrequency: 'weekly',  priority: 0.7 },
@@ -17,6 +21,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/privacy`, lastModified: now, changeFrequency: 'yearly',  priority: 0.4 },
     { url: `${SITE_URL}/terms`,   lastModified: now, changeFrequency: 'yearly',  priority: 0.4 },
     { url: `${SITE_URL}/contact`, lastModified: now, changeFrequency: 'yearly',  priority: 0.4 },
-    { url: `${SITE_URL}/login`,   lastModified: now, changeFrequency: 'monthly', priority: 0.4 },
   ]
 }

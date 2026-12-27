@@ -11,9 +11,9 @@ import { getCanonicalSiteUrl } from '@/lib/url'
 
 const SITE_URL = getCanonicalSiteUrl()
 const SITE_NAME = 'Mugtee'
-const SITE_TAGLINE = 'Your Creative Companion'
+const SITE_TAGLINE = 'Ek Line, Poori Film Taiyaar'
 const SITE_DESCRIPTION =
-  'The imaginary friend every creator wishes they had — a creative companion for stories, images, scripts, research, memories, and sharing.'
+  'Ek line likho, Mugtee poori film bana deta hai — script, storyboard, Character Lock, Hindi voice, music, caption aur MP4 download. Mugtee video nahi, channel banata hai.'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
-    locale: 'en_US',
+    locale: 'hi_IN',
     url: SITE_URL,
     siteName: SITE_NAME,
     title: `${SITE_NAME} \u00b7 ${SITE_TAGLINE}`,

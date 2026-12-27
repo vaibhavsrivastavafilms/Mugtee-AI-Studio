@@ -20,6 +20,17 @@ const EMERGENT_URL = 'https://integrations.emergentagent.com/llm/chat/completion
 const MODEL = 'gpt-4o-mini'
 const MAX_HISTORY_TURNS = 10   // hard cap to keep tokens predictable
 
+// In-memory rate limit (per server instance) — guest abuse rokne ke liye.
+const rateBuckets = new Map<string, number[]>()
+function guestRateOk(key: string, limit: number): boolean {
+  const now = Date.now()
+  const hits = (rateBuckets.get(key) || []).filter(t => now - t < 3600_000)
+  if (hits.length >= limit) { rateBuckets.set(key, hits); return false }
+  hits.push(now); rateBuckets.set(key, hits)
+  if (rateBuckets.size > 5000) rateBuckets.clear()
+  return true
+}
+
 interface ClientMessage { role: 'user' | 'assistant'; content: string }
 interface MugteeRequest {
   messages?: ClientMessage[]
@@ -35,10 +46,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'EMERGENT_LLM_KEY not configured' }, { status: 500 })
   }
 
-  // Light auth gate — only signed-in users may use the assistant (prevents anon abuse).
+  // Guest ke liye bhi khula (Gate 2 B3): homepage "bina login shuru
+  // karo" bolta hai, chatbot par sign-in diwaar conversion maarti thi.
+  // Abuse rokne ke liye IP rate-limit: guest 12/hour, signed-in 60/hour.
   const supabase = await createSupabaseServerClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  const { data: { user } } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }))
+  const ip = (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim()
+  if (!guestRateOk(user ? `u:${user.id}` : `ip:${ip}`, user ? 60 : 12)) {
+    return NextResponse.json(
+      { error: 'Thodi der ruko, bahut sawaal ho gaye. Ek ghante mein phir try karo, ya login karke zyada baat karo.' },
+      { status: 429 })
+  }
 
   let body: MugteeRequest
   try { body = await req.json() } catch { return NextResponse.json({ error: 'invalid_json' }, { status: 400 }) }

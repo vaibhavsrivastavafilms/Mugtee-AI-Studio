@@ -32,6 +32,7 @@ export interface SceneClipResult {
   music: boolean
   caption: boolean
   captionPngBytes: number
+  imageRoute: string
 }
 
 function run(bin: string, args: string[]): Promise<void> {
@@ -178,16 +179,10 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
       await encode(['-i', imgPath], kb)
       reason = `storyboard-motion (Wan fail: ${animated.reason})`
     } else {
-      // Tasveer bhi na mile to designed gradient frame + caption,
-      // khaali kaala kabhi nahi.
-      const gradIn = ['-f', 'lavfi', '-i',
-        `gradients=s=${W}x${H}:c0=0x3a2a0a:c1=0x141414:c2=0x241a08:c3=0x0d0d0d:r=30:d=${dur}`]
-      try {
-        await encode(gradIn, '')
-      } catch {
-        await encode(['-f', 'lavfi', '-i', `color=c=0x241a08:s=${W}x${H}:r=30:d=${dur}`], '')
-      }
-      reason = `gradient-caption (${animated.reason})`
+      // Tasveer na mile to gradient/khaali video final kabhi nahi
+      // (Gate 2 lock, 27 Dec QC B1). Saaf error do taaki user dobara
+      // try kare; is route par credit kata hi nahi, error mein saaf hai.
+      throw new Error('IMAGE_ROUTE_DOWN: Tasveer abhi nahi ban pa rahi, free image route down hai. Thodi der mein dobara try karo — is try ka koi credit nahi kata.')
     }
     return {
       buffer: await readFile(out),
@@ -197,6 +192,7 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
       music,
       caption: Boolean(captionPng),
       captionPngBytes: captionPng?.length || 0,
+      imageRoute: animated.imageRoute,
     }
   } finally {
     rm(dir, { recursive: true, force: true }).catch(() => {})

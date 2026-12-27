@@ -64,10 +64,17 @@ export async function POST(req: NextRequest) {
         'X-Mugtee-Animated-Scenes': String(animatedCount),
         'X-Mugtee-Animated-Configured': animatedRenderConfigured() ? 'yes' : 'no',
         'X-Mugtee-Reason': encodeURIComponent(clips.map(c => c.reason).join(' ;; ').slice(0, 400)),
+        'X-Mugtee-Image-Route': clips.map(c => c.imageRoute).join(','),
       },
     })
   } catch (e: any) {
-    return NextResponse.json({ error: 'Render fail hua: ' + (e?.message || 'unknown') }, { status: 500 })
+    const msg = String(e?.message || 'unknown')
+    if (msg.startsWith('IMAGE_ROUTE_DOWN')) {
+      return NextResponse.json(
+        { error: msg.replace('IMAGE_ROUTE_DOWN: ', ''), code: 'IMAGE_ROUTE_DOWN', creditCharged: false },
+        { status: 502 })
+    }
+    return NextResponse.json({ error: 'Render fail hua: ' + msg }, { status: 500 })
   } finally {
     rm(dir, { recursive: true, force: true }).catch(() => {})
   }

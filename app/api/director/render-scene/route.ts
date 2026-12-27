@@ -37,9 +37,16 @@ export async function POST(req: NextRequest) {
         'X-Mugtee-Voice-Route': clip.voiceRoute,
         'X-Mugtee-Music': clip.music ? 'yes' : 'no',
         'X-Mugtee-Caption': clip.caption ? `yes-${clip.captionPngBytes}` : 'no',
+        'X-Mugtee-Image-Route': clip.imageRoute,
       },
     })
   } catch (e: any) {
-    return NextResponse.json({ error: 'Scene render fail: ' + (e?.message || 'unknown') }, { status: 500 })
+    const msg = String(e?.message || 'unknown')
+    if (msg.startsWith('IMAGE_ROUTE_DOWN')) {
+      return NextResponse.json(
+        { error: msg.replace('IMAGE_ROUTE_DOWN: ', ''), code: 'IMAGE_ROUTE_DOWN', creditCharged: false },
+        { status: 502 })
+    }
+    return NextResponse.json({ error: 'Scene render fail: ' + msg }, { status: 500 })
   }
 }

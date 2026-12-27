@@ -24,13 +24,39 @@ export async function POST(req: Request) {
   try {
     const input = path.join(dir, 'in.mp4'); const output = path.join(dir, 'highlight.mp4')
     await fs.writeFile(input, Buffer.from(await file.arrayBuffer()))
-    const probe = await run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', input])
-    const duration = parseFloat(probe) || 60
+    // Duration ffmpeg se hi naapo — Vercel par ffprobe hota hi nahi,
+    // pehle duration 60 maan liya jaata tha aur 8 sec video mein 42 sec
+    // ke nakli moments bante the (QC B4).
+    const probeLog = await run(ffmpeg, ['-i', input])
+    const dm = probeLog.match(/Duration: (\d+):(\d+):([\d.]+)/)
+    const duration = dm ? Number(dm[1]) * 3600 + Number(dm[2]) * 60 + Number(dm[3]) : 0
+    if (!duration) return NextResponse.json({ error: 'Video padh nahi paaye. Doosra video try karo.' }, { status: 400 })
     // Scene change + zor ki awaaz (silence ke beech wale hisse) pakdo
     const sceneLog = await run(ffmpeg, ['-i', input, '-vf', "select='gt(scene,0.4)',metadata=print", '-f', 'null', '-'])
     const silenceLog = await run(ffmpeg, ['-i', input, '-af', 'silencedetect=noise=-35dB:d=0.6', '-f', 'null', '-'])
     const loud = times(silenceLog, /silence_end: ([\d.]+)/g)
-    const moments = pickMoments(duration, times(sceneLog, /pts_time:([\d.]+)/g), loud)
+    // Asal moment: har second ki awaaz energy (RMS) naapo, sabse tez
+    // hisse chuno. Scene-change aur silence-end sirf bonus score hain.
+    const energyLog = await run(ffmpeg, ['-i', input, '-af',
+      'aresample=8000,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level', '-f', 'null', '-'])
+    const perSec = new Map<number, number>()
+    let curT = -1
+    for (const line of energyLog.split('\n')) {
+      const tm = line.match(/pts_time:([\d.]+)/); if (tm) curT = Math.floor(parseFloat(tm[1]))
+      const rm = line.match(/RMS_level=(-?[\d.]+|-inf)/)
+      if (rm && curT >= 0) {
+        const v = rm[1] === '-inf' ? -90 : parseFloat(rm[1])
+        perSec.set(curT, Math.max(perSec.get(curT) ?? -90, v))
+      }
+    }
+    const clipLen = Math.min(6, Math.max(1, Math.floor(duration)))
+    const energyTop = [...perSec.entries()]
+      .filter(([t]) => t + clipLen <= duration)
+      .sort((a, b) => b[1] - a[1]).slice(0, 24).map(([t]) => t)
+    const shortVideo = duration <= 15
+    const moments = shortVideo
+      ? [{ start: 0, score: 1, reason: 'poora-video-chhota-hai' }]
+      : pickMoments(duration, times(sceneLog, /pts_time:([\d.]+)/g), [...energyTop, ...loud])
     // Transcribe: WHISPER_API_URL ho to captions wahan se, warna user caption
     let captionText = caption
     if (process.env.WHISPER_API_URL) {
@@ -40,7 +66,7 @@ export async function POST(req: Request) {
         if (r.ok) captionText = String((await r.json()).text || caption).slice(0, 120).replace(/[':]/g, '')
       } catch { /* caption fallback */ }
     }
-    const clip = 6
+    const clip = shortVideo ? Math.floor(duration) : Math.min(6, Math.max(1, Math.floor(duration)))
     const filters = moments.map((m, i) =>
       `[0:v]trim=${m.start}:${m.start + clip},setpts=PTS-STARTPTS,crop='min(iw,ih*9/16)':ih,scale=720:1280[v${i}];[0:a]atrim=${m.start}:${m.start + clip},asetpts=PTS-STARTPTS[a${i}]`).join(';')
     const concat = moments.map((_, i) => `[v${i}][a${i}]`).join('') + `concat=n=${moments.length}:v=1:a=1[v][a]`
@@ -66,6 +92,8 @@ export async function POST(req: Request) {
     return new NextResponse(new Uint8Array(data), { headers: {
       'Content-Type': 'video/mp4', 'Content-Disposition': 'attachment; filename="mugtee-highlight.mp4"',
       'X-Mugtee-Moments': moments.map(m => `${m.start}s:${m.reason}`).join(','),
+      'X-Mugtee-Duration': String(Math.round(duration)),
+      ...(shortVideo ? { 'X-Mugtee-Note': encodeURIComponent('Video chhota hai, isliye poora video vertical highlight bana diya.') } : {}),
     } })
   } finally { await fs.rm(dir, { recursive: true, force: true }).catch(() => undefined) }
 }
