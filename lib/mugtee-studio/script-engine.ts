@@ -1,0 +1,388 @@
+// Mugtee Script Engine — director jaise soche, har baar alag script.
+// Idea samjho -> topic pehchano -> angle chuno -> character topic ke hisaab se
+// -> scene-wise asli voice line aur alag visual. Koi paid API nahi, free route.
+// Same idea dobara chalao to naya hook, naya angle, nayi script milegi.
+import type { CharacterLock, Mode, Plan, Scene } from './pipeline'
+import { CREDIT_COST } from './pipeline'
+
+// ---------- RNG: seed se chalta hai, har call par naya seed = nayi script ----------
+function hash(s: string): number {
+  let h = 2166136261
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) }
+  return h >>> 0
+}
+function rng(seed: number) {
+  let a = seed >>> 0
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+type Rand = () => number
+const pick = <T,>(r: Rand, arr: readonly T[]): T => arr[Math.floor(r() * arr.length)]
+function pickMany<T>(r: Rand, arr: readonly T[], n: number): T[] {
+  const copy = [...arr]
+  for (let i = copy.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1));[copy[i], copy[j]] = [copy[j], copy[i]] }
+  return copy.slice(0, Math.min(n, copy.length))
+}
+
+// ---------- Idea samjho: topic, samay, saaf shabd ----------
+const STOP = new Set(('create make video videos second seconds sec minute minutes min reel reels short shorts ' +
+  'banao banana banaye karo karna chahiye please ek ka ki ke ko mein me par se aur hai hain ho wala wali ' +
+  'the a an of for on in to with and or my mera meri apna apni do de doon chahiye want need give').split(' '))
+export function extractTopic(idea: string): string {
+  const words = idea.toLowerCase().replace(/[^a-z0-9\u0900-\u097f\s-]/g, ' ').split(/\s+/)
+    .filter(w => w && !STOP.has(w) && !/^\d+$/.test(w))
+  return (words.join(' ') || idea.trim()).slice(0, 80)
+}
+export function parseDurationSec(idea: string, mode: Mode): number {
+  const m = idea.toLowerCase().match(/(\d+)\s*(second|sec|minute|min)/)
+  if (m) { const n = +m[1]; return Math.min(120, Math.max(5, m[2].startsWith('min') ? n * 60 : n)) }
+  return mode === 'ad' ? 15 : 35
+}
+
+// ---------- Topic ki duniya: character, jagah, hook, beech, ant, visual ----------
+interface World {
+  id: string
+  match: RegExp
+  characters: CharacterLock[]
+  settings: string[]
+  hooks: string[]
+  middles: string[]
+  closings: string[]
+  actions: string[]
+  hashtags: string[]
+  captions: string[]
+}
+const WORLDS: World[] = [
+  {
+    id: 'geeta',
+    match: /geeta|gita|krishna|arjun|shlok|mahabharat|kurukshetra/i,
+    characters: [
+      { name: 'Shri Krishna aur Arjun', look: 'Krishna mor-mukut, peeli dhoti, bansuri kamar par, shaant muskurahat; Arjun dhanush liye, dhyaan se sunta hua — dono ka chehra har scene wahi', voice: 'Krishna ki gehri shaant awaaz, Arjun sunne wala' },
+    ],
+    settings: ['Kurukshetra ka maidan, subah ki sunehri dhoop, peeche rath aur jhande', 'rath ke paas khade Krishna-Arjun, hawa mein dhwaj lehrata hua', 'yuddh-bhoomi ke kinare, door shankh ki goonj, aasmaan kesariya'],
+    hooks: [
+      'Arjun ke haath kaanp rahe the, dhanush girne ko tha. Tab Krishna ne ek baat kahi jo aaj bhi kaam ki hai.',
+      'Sochho, saamne apne hi khade hon aur ladna pade — Arjun wahi khada tha. Krishna ka jawab suno.',
+      'Mann jab haar maan le, to Krishna ki ye seekh yaad karna.',
+      'Ek sawal ne poora yuddh badal diya. Arjun ne poochha, Krishna ne samjhaya.',
+      'Darr sabko lagta hai, Arjun ko bhi laga tha. Phir Krishna bole.',
+    ],
+    middles: [
+      'Krishna bole — karm karo, phal ki chinta chhodo. Phal tumhare haath mein hai hi nahi.',
+      'Jo ho gaya, uska shok mat karo. Jo hoga, uski chinta mat karo. Bas aaj ka karm karo.',
+      'Mann hi dost hai, mann hi dushman. Jo mann ko jeet le, woh khud ko jeet leta hai.',
+      'Aatma na marti hai, na maari jaati hai. Shareer badalta hai, sach nahi badalta.',
+      'Sukh-dukh, jeet-haar — dono mein mann ek jaisa rakho, yahi asli taakat hai.',
+      'Apna kaam chhota lage to bhi apna hai. Doosre ke raaste par chal kar sukh nahi milta.',
+      'Jo mila hai, woh chhootega bhi. Isliye pakad kar mat baitho, aage badho.',
+      'Gyaan se bada koi hathiyaar nahi, aur shanti se badi koi jeet nahi.',
+    ],
+    closings: [
+      'Arjun ne dhanush uthaya. Tum bhi apna darr chhodo, aaj ka karm shuru karo.',
+      'Kal agla shlok, agla arth. Series se jude raho.',
+      'Ye baat ghar walon ko bhi sunao, kisi ka mann halka ho jayega.',
+      'Mann shaant, raasta saaf. Jai Shri Krishna.',
+    ],
+    actions: ['Krishna Arjun ke kandhe par haath rakhte hue', 'Arjun sawal bhari nazar se Krishna ko dekhta hua', 'Krishna aasmaan ki taraf ishara karte hue', 'rath ke ghode bechain, hawa tez', 'Arjun dhanush thaame khada, mann shaant hota hua', 'Krishna ki muskurahat close-up mein'],
+    hashtags: ['#BhagavadGita', '#ShriKrishna', '#DevpushP'],
+    captions: ['{topic} — Krishna ki seekh, Arjun ke sawal ke saath.', 'Mann ka darr aur Krishna ka jawab. {topic}'],
+  },
+  {
+    id: 'kids',
+    match: /pui pui|bachch|bacch|kids|rhyme|nursery|khilona|cartoon kahani/i,
+    characters: [
+      { name: 'Pui Pui', look: 'side ponytail, ek laal bow, peeli phoolon wali dress, chhoti bindi — chehra har scene wahi', voice: 'meethi bacchon wali gaati awaaz' },
+    ],
+    settings: ['rang-biranga aangan, genda phool aur titliyan', 'ped ke neeche chaarpai, dhoop chhaon khelti hui', 'gaon ki gali, mitti ke ghar, aasmaan mein patang'],
+    hooks: [
+      'Pui Pui aayi, taali bajao! Aaj {topic} ki masti hogi.',
+      'Ghoom ghoom Pui Pui naache, dekho kya hota hai!',
+      'Chhoti si Pui Pui, badi si masti — shuru karein?',
+      'Mummy Papa dekho, Pui Pui kya kar rahi hai!',
+    ],
+    middles: [
+      'Ek do teen, Pui Pui hanse. Chaar paanch chhe, sab saath naache.',
+      'Titli udi, Pui Pui bhaagi. Hansi goonji, gali jaagi.',
+      'Dadi ne bulaya, Dada ne hasaya. Pui Pui ne sabko nachaya.',
+      'Chhota kadam, badi khushi. Pui Pui ki yahi duniya.',
+      'Mor naacha, hiran kooda. Pui Pui ka dil khila.',
+      'Nani ki godi, Bua ki hansi. Pui Pui sabki pyaari.',
+    ],
+    closings: [
+      'Pui Pui ko pyaar do, kal phir khelenge!',
+      'Taali bajao, gaana khatm. Pui Pui phir aayegi!',
+      'Sabki pyaari Pui Pui, bye bye!',
+    ],
+    actions: ['Pui Pui gol ghoom kar naachti hui', 'taali bajati, hansti hui', 'titli ke peeche bhaagti hui', 'parivaar ke beech mein koodti hui', 'haath hila kar bye karti hui'],
+    hashtags: ['#PuiPuiRhymes', '#KidsSong', '#NurseryRhyme'],
+    captions: ['{topic} — Pui Pui ke saath masti bhara gaana!', 'Bacchon ke liye {topic}, Pui Pui style mein.'],
+  },
+  {
+    id: 'money',
+    match: /paisa|paise|money|bachat|invest|share|stock|loan|emi|bank|salary|kamai|budget/i,
+    characters: [
+      { name: 'Ramesh Uncle', look: '60 saal ke uncle, safed kurta, chashma, haath mein hisaab wali diary — chehra har scene wahi', voice: 'samjhane wali buzurg awaaz' },
+      { name: 'Priya', look: '30 saal ki mahila, neeli saree, haath mein phone aur calculator — chehra har scene wahi', voice: 'saaf, bharose wali mahila awaaz' },
+    ],
+    settings: ['ghar ki mez par hisaab ki diary, chai ka cup paas mein', 'bank ke bahar ki bench, subah ki bheed', 'dukaan ke counter par galla aur register'],
+    hooks: [
+      '{topic} mein sabse badi galti yahi hoti hai, aur pata bhi nahi chalta.',
+      'Mahine ke ant mein paisa kahan gaya? Jawab {topic} mein chhupa hai.',
+      'Ek chhoti aadat badlo, {topic} ka hisaab badal jayega.',
+      'Log mehnat karte hain, phir bhi bachat nahi hoti. Wajah suno.',
+    ],
+    middles: [
+      'Pehle kharcha likho, phir kaato. Bina likhe bachat hoti hi nahi.',
+      'Chhoti rakam roz bachaoge to saal mein badi rakam banegi, hisaab karke dekho.',
+      'Udhar ka paisa meetha lagta hai, byaaj kadwa hota hai.',
+      'Jo cheez zaroorat nahi, woh sasti mile to bhi mehngi hai.',
+      'Pehle apne liye bachao, bache hue se kharcha karo. Ulta karoge to bachega hi nahi.',
+      'Ek galti dohraoge to nuksaan bhi dohra hoga.',
+    ],
+    closings: [
+      'Aaj se hisaab likhna shuru karo, kal se bachat dikhegi.',
+      'Ye baat ghar mein sabko batao, paisa sabka bachega.',
+      'Agli baar {topic} ka doosra pehlu, jude raho.',
+    ],
+    actions: ['diary mein hisaab likhta hua', 'calculator par rakam jodta hua', 'chai peete hue sochta hua', 'galle mein sikke daalta hua', 'phone par bank balance dekhta hua'],
+    hashtags: ['#Paisa', '#Bachat', '#HindiCreator'],
+    captions: ['{topic} — seedhi baat, kaam ki baat.', '{topic} mein ye galti mat karna.'],
+  },
+  {
+    id: 'tech',
+    match: /phone|mobile|app|ai\b|computer|laptop|internet|whatsapp|youtube|instagram|tech|software/i,
+    characters: [
+      { name: 'Mugtee', look: 'black-gold hooded robot, gold cat ears, funny, kabhi gussa nahi — chehra har scene wahi', voice: 'Agastya, mazedaar dost wali awaaz' },
+    ],
+    settings: ['asal editing setup, monitor par timeline, kamre ki garam roshni', 'mez par phone aur laptop, peeche shelf par camera', 'neon halki roshni wala studio kone'],
+    hooks: [
+      '{topic} ka ye jugaad tumne pehle kyun nahi dekha?',
+      'Ruko, {topic} mein time barbaad karna band karo. Ye tareeka dekho.',
+      'Main Mugtee, aur aaj {topic} ka asaan raasta dikhata hoon.',
+      'Ye setting badli aur {topic} ka kaam aadha ho gaya.',
+    ],
+    middles: [
+      'Pehle ye kholo, phir ye dabao. Bas, kaam shuru.',
+      'Zyada tar log yahi galti karte hain, isliye atakte hain.',
+      'Chhota sa badlaav, bada farak. Khud karke dekho.',
+      'Ye wala option chhupa hota hai, isliye kisi ko milta nahi.',
+      'Ek baar set kar do, roz ka jhanjhat khatm.',
+    ],
+    closings: [
+      'Try karke batao kaisa laga, Mugtee kal phir aayega.',
+      'Dost ko bhejo jiska {topic} mein time jaata hai.',
+      'Aise jugaad roz chahiye to jude raho.',
+    ],
+    actions: ['monitor ki taraf ishara karta hua', 'phone utha kar dikhata hua', 'keyboard par tez type karta hua', 'camera ki taraf dekh kar hansta hua', 'screen par bada button dabata hua'],
+    hashtags: ['#MugteeAI', '#TechJugaad', '#HindiCreator'],
+    captions: ['{topic} ka asaan jugaad, Mugtee ke saath.', '{topic} — ye tareeka try karo.'],
+  },
+  {
+    id: 'food',
+    match: /khana|recipe|chai|nashta|roti|sabzi|mithaas|kheer|bhojan|swad/i,
+    characters: [
+      { name: 'Kamla Aunty', look: '55 saal ki aunty, hari saree, baal jude mein, haath mein belan — chehra har scene wahi', voice: 'ghar jaisi garam awaaz' },
+    ],
+    settings: ['ghar ki rasoi, khidki se dhoop, masalon ke dabbe', 'aangan mein chulha aur mitti ki handi', 'mez par thaali sajti hui, bhaap uthti hui'],
+    hooks: [
+      '{topic} aisa banao ki khushboo se padosi aa jaye.',
+      'Meri maa {topic} mein ek cheez daalti thi, wahi swad ka raaz hai.',
+      'Hotel wala swad ghar par, {topic} ki asaan vidhi suno.',
+    ],
+    middles: [
+      'Pehle aanch dheemi rakho, jaldi karoge to swad bigdega.',
+      'Namak ant mein, masala beech mein — yahi kram hai.',
+      'Thoda sa ghee, thoda sa sabr. Bas yahi chahiye.',
+      'Bhaap uthe to samjho khana bol raha hai, main taiyaar hoon.',
+      'Chakh kar dekho, phir apne hisaab se badlo.',
+    ],
+    closings: [
+      'Bana kar batao kaisa bana, Kamla Aunty khush hogi.',
+      'Recipe save kar lo, tyohar par kaam aayegi.',
+    ],
+    actions: ['handi mein chamcha ghumati hui', 'thaali sajati hui', 'masala soongh kar muskurati hui', 'roti belti hui', 'bhaap wali thaali camera ko dikhati hui'],
+    hashtags: ['#GharKaKhana', '#Recipe', '#HindiCreator'],
+    captions: ['{topic} — ghar wala swad, asaan vidhi.', '{topic} aise banao, sab khush.'],
+  },
+  {
+    id: 'business',
+    match: /dukaan|business|customer|grahak|bechna|marketing|brand|shop|startup/i,
+    characters: [
+      { name: 'Suresh Bhaiya', look: '40 saal ke dukaan-daar, check shirt, gale mein gamchha — chehra har scene wahi', voice: 'bazaar wali seedhi awaaz' },
+    ],
+    settings: ['chhoti dukaan ka counter, peeche samaan ki shelf', 'bazaar ki gali, subah dukaan khulti hui', 'dukaan ke bahar board lagta hua'],
+    hooks: [
+      '{topic} mein grahak nahi aata? Galti samaan mein nahi, tareeke mein hai.',
+      'Meri dukaan khaali rehti thi, phir {topic} mein ek badlaav kiya.',
+      'Badi dukaan jeet-ti hai aisa nahi hai. {topic} ka khel samjho.',
+    ],
+    middles: [
+      'Grahak pehle bharosa khareedta hai, samaan baad mein.',
+      'Daam kam karne se pehle wajah batao, grahak rukega.',
+      'Jo grahak ek baar khush gaya, woh das ko laata hai.',
+      'Dukaan saaf, board saaf, baat saaf — aadha kaam ho gaya.',
+      'Roz ek grahak ka naam yaad karo, rishta banta hai.',
+    ],
+    closings: [
+      'Kal se ek badlaav karo, hafte mein farak dikhega.',
+      'Dukaan wale dost ko ye video bhejo.',
+    ],
+    actions: ['counter par grahak se baat karta hua', 'shelf par samaan sajata hua', 'board par daam likhta hua', 'grahak ko chai pilata hua', 'shutter kholta hua subah'],
+    hashtags: ['#Business', '#Dukaan', '#HindiCreator'],
+    captions: ['{topic} — dukaan ki seedhi seekh.', '{topic} mein ye badlaav karo.'],
+  },
+  {
+    id: 'health',
+    match: /sehat|health|bimaari|dawai|exercise|yoga|neend|thakaan|dard/i,
+    characters: [
+      { name: 'Dr. Meena', look: '45 saal ki doctor, safed coat, gale mein stethoscope, shaant muskurahat — chehra har scene wahi', voice: 'shaant, samjhane wali awaaz' },
+    ],
+    settings: ['saaf clinic ka kamra, khidki se hariyali', 'subah ka park, log tahalte hue', 'ghar ki balcony, paudhe aur chai'],
+    hooks: [
+      '{topic} ko halke mein lena sabse badi bhool hai.',
+      'Shareer pehle ishara deta hai, {topic} mein wahi ishara samjho.',
+      'Dawai se pehle aadat dekho, {topic} ki jad wahi hai.',
+    ],
+    middles: [
+      'Neend poori nahi to din bhar shareer ladta rehta hai.',
+      'Roz thoda chalo, shareer khud shukriya bolega.',
+      'Paani kam peene se aadhi thakaan wahi se aati hai.',
+      'Dard badhe ya lambe samay rahe to doctor ko dikhao, andaza mat lagao.',
+      'Khana samay par, aaram samay par — yahi asal dawai hai.',
+    ],
+    closings: [
+      'Aaj ek aadat badlo, shareer saath dega.',
+      'Ghar ke badon ko ye baat zaroor batao.',
+    ],
+    actions: ['report dekh kar samjhati hui', 'park mein tahalti hui', 'paani ka glass peeti hui', 'mareez ki nabz dekhti hui', 'khidki ke paas gehri saans leti hui'],
+    hashtags: ['#Sehat', '#HealthTips', '#HindiCreator'],
+    captions: ['{topic} — doctor ki seedhi salah.', '{topic} mein ye dhyaan rakho.'],
+  },
+  {
+    id: 'devotional',
+    match: /bhajan|mantra|pooja|puja|mandir|aarti|devi|ganesh|shiv|hanuman|ram\b/i,
+    characters: [
+      { name: 'Bhakt parivaar', look: 'parivaar paramparik kapdon mein, haath jode, chehre par shanti — har scene wahi parivaar', voice: 'bhajan wali meethi awaaz, gaaya hua' },
+    ],
+    settings: ['mandir mein diye ki roshni, phool aur ghanti', 'ghar ke pooja sthan par aarti hoti hui', 'subah nadi kinare suraj ugta hua'],
+    hooks: [
+      'Mann ashant hai to {topic} suno, shanti khud aayegi.',
+      'Subah ki pehli ghanti aur {topic} ka swar.',
+      'Diya jalao, aankhein band karo, {topic} shuru karo.',
+    ],
+    middles: [
+      'Naam lete lete mann thaharta hai, saans dheemi hoti hai.',
+      'Bhakti mein dikhawa nahi, sirf sachcha mann chahiye.',
+      'Har shabd ke saath bojh halka hota jaata hai.',
+      'Ghar mein goonjti awaaz, dil mein utarti shanti.',
+    ],
+    closings: [
+      'Roz subah suno, din shaant guzrega.',
+      'Parivaar ke saath baith kar suno, yahi asli sukh hai.',
+    ],
+    actions: ['aarti ki thaali ghumata parivaar', 'diya jalati hui', 'haath jod kar aankhein band kiye', 'ghanti bajti hui close-up mein', 'phool chadhata hua'],
+    hashtags: ['#Bhajan', '#Shanti', '#DevpushP'],
+    captions: ['{topic} — mann ki shanti ke liye.', '{topic} suno, din ban jayega.'],
+  },
+]
+const GENERIC: World = {
+  id: 'generic',
+  match: /$^/,
+  characters: [
+    { name: 'Aman', look: '28 saal ka naujawan, neeli shirt, dost jaisi muskurahat — chehra har scene wahi', voice: 'dost jaisi Hindi awaaz' },
+    { name: 'Sunita Didi', look: '35 saal ki mahila, peeli kurti, baal khule — chehra har scene wahi', voice: 'saaf mahila awaaz' },
+    { name: 'Mugtee', look: 'black-gold hooded robot, gold cat ears, funny — chehra har scene wahi', voice: 'Agastya, mazedaar awaaz' },
+  ],
+  settings: ['ghar ki balcony, shaam ki roshni', 'gali ke nukkad par chai ki dukaan', 'kamre ki mez, khidki se dhoop', 'park ki bench, ped ki chhaon'],
+  hooks: [
+    '{topic} — ye baat sun kar tum ruk jaoge.',
+    'Sochha tha {topic} asaan hai, phir asal baat samajh aayi.',
+    '{topic} par sab bolte hain, sach koi nahi batata. Main batata hoon.',
+    'Ek din {topic} ne mujhe bada sabak sikhaya.',
+    '{topic} shuru karne se pehle ye jaan lo.',
+  ],
+  middles: [
+    'Pehla kadam chhota rakho, rukna mat.',
+    'Galti yahi hoti hai ki log beech mein chhod dete hain.',
+    'Roz thoda karoge to mahine mein bada farak dikhega.',
+    'Doosron se tulna band karo, apni raftaar pakdo.',
+    'Jo seekha hai woh kisi ko sikhao, tab pakka hota hai.',
+    'Mushkil aaye to raasta badlo, manzil nahi.',
+  ],
+  closings: [
+    'Aaj se shuru karo, kal khud ko shukriya bologe.',
+    'Ye baat us dost ko bhejo jise iski zaroorat hai.',
+    'Kal iska agla hissa, jude raho.',
+  ],
+  actions: ['camera ki taraf dekh kar baat karta hua', 'chai ka cup utha kar sochta hua', 'notebook mein likhta hua', 'khidki se bahar dekhta hua', 'dost ke kandhe par haath rakhta hua', 'seedhiyan chadhta hua'],
+  hashtags: ['#Mugtee', '#HindiCreator', '#Shorts'],
+  captions: ['{topic} — seedhi baat, kaam ki baat.', '{topic} par ye suno.'],
+}
+const ANGLES = ['sawal se shuruaat', 'kahani wala andaaz', 'galti pakdo', 'sachchai kholo', 'challenge do', 'pehle-baad dikhao', 'dost ko samjhao']
+const SHOTS = ['close-up chehra', 'wide shot poora mahaul', 'over-the-shoulder shot', 'side profile shot', 'neeche se upar wala shot', 'dheere zoom-in hota shot']
+const BEAT_TITLES = ['Shuruaat', 'Baat aage', 'Asal pal', 'Seekh', 'Badlaav', 'Gehrai', 'Aakhri baat']
+
+const fill = (line: string, topic: string, idea: string) =>
+  line.replaceAll('{topic}', topic).replaceAll('{idea}', idea)
+
+export interface ScriptOptions {
+  seed?: number
+  character?: CharacterLock | null
+  aspect?: '9:16' | '16:9'
+}
+
+/** Director brain: idea -> har baar alag, topic ke hisaab ki script. */
+export function writeScript(ideaRaw: string, mode: Mode, opts: ScriptOptions = {}): Plan {
+  const idea = (ideaRaw || 'Meri kahani').trim().slice(0, 140)
+  const seed = (opts.seed ?? (Date.now() ^ Math.floor(Math.random() * 1e9))) >>> 0
+  const r = rng(hash(idea.toLowerCase()) ^ seed)
+  const topic = extractTopic(idea)
+  const world = WORLDS.find(w => w.match.test(idea)) ?? GENERIC
+  const angle = pick(r, ANGLES)
+
+  // Character: user ne khud chuna ho to wahi, warna topic ke hisaab se.
+  const userChar = opts.character && opts.character.name && opts.character.name !== 'Mugtee' ? opts.character : null
+  const character = userChar ?? (world.id === 'generic' || world.characters.length > 1 ? pick(r, world.characters) : world.characters[0])
+
+  const totalSec = parseDurationSec(idea, mode)
+  const sceneCount = Math.max(2, Math.min(12, Math.round(totalSec / 5)))
+  const perScene = Math.round((totalSec / sceneCount) * 10) / 10
+
+  const hook = fill(pick(r, world.hooks), topic, idea)
+  const middles = pickMany(r, world.middles, Math.max(0, sceneCount - 2))
+  const closing = fill(pick(r, world.closings), topic, idea)
+  const lines = [hook, ...middles.map(m => fill(m, topic, idea)), closing].slice(0, sceneCount)
+  const actions = pickMany(r, world.actions, sceneCount)
+  const settings = pickMany(r, world.settings, sceneCount)
+  const shots = pickMany(r, SHOTS, sceneCount)
+  const aspect = opts.aspect ?? '9:16'
+
+  const scenes: Scene[] = lines.map((voiceLine, i) => {
+    const action = actions[i % actions.length]
+    const setting = settings[i % settings.length]
+    const shot = shots[i % shots.length]
+    const visual = `${character.name} (${character.look}) — ${action}, ${setting}, ${shot}, full body motion, real environment`
+    return {
+      id: i + 1,
+      title: i === 0 ? 'Hook' : i === lines.length - 1 ? 'Ant' : BEAT_TITLES[i % BEAT_TITLES.length],
+      voiceLine, visual, durationSec: perScene, status: 'ready' as const,
+      imagePrompt: `3D Pixar style, ${visual}, ${aspect === '9:16' ? 'vertical 9:16' : 'landscape 16:9'}, cinematic light, no text, same character face and clothes every scene, character lock`,
+    }
+  })
+
+  const credits = scenes.length * (CREDIT_COST.sceneImage + CREDIT_COST.sceneVideo + CREDIT_COST.voicePerScene) + CREDIT_COST.music
+  const seriesDays = mode === 'series'
+    ? pickMany(r, world.middles, 7).map((m, d) => `Din ${d + 1}: ${fill(m, topic, idea)}`)
+    : undefined
+  return {
+    mode, title: idea, hook, scenes, totalSec: Math.round(perScene * scenes.length),
+    credits, character, seriesDays,
+    caption: fill(pick(r, world.captions), topic, idea),
+    hashtags: world.hashtags,
+    angle, topic, seed,
+  }
+}

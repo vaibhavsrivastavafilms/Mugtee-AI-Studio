@@ -6,6 +6,7 @@ export default function DirectorPage() {
   const [idea, setIdea] = useState('')
   const [mode, setMode] = useState<Mode>('video')
   const [aspect, setAspect] = useState<'9:16' | '16:9'>('9:16')
+  const [charCustom, setCharCustom] = useState(false)
   const [char, setChar] = useState({ name: 'Mugtee', look: 'black-gold hooded robot, gold cat ears, funny', voice: 'Hindi, dost jaisi' })
   const [plan, setPlan] = useState<Plan | null>(null)
   const [credits, setCredits] = useState(500)
@@ -20,10 +21,11 @@ export default function DirectorPage() {
   }, [])
   async function make() {
     setMsg('Plan ban raha hai…')
-    const r = await fetch('/api/director/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idea, mode, aspect, character: char }) })
+    const r = await fetch('/api/director/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idea, mode, aspect, character: char, characterCustom: charCustom }) })
     const d = await r.json()
     if (!r.ok) { setMsg(d.error || 'Kuch gadbad hui.'); return }
-    setPlan(d.plan); localStorage.setItem('mugtee-plan', JSON.stringify(d.plan)); localStorage.setItem('mugtee-character', JSON.stringify(char))
+    setPlan(d.plan); localStorage.setItem('mugtee-plan', JSON.stringify(d.plan))
+    if (d.plan.character) { setChar(d.plan.character); setCharCustom(false); localStorage.setItem('mugtee-character', JSON.stringify(d.plan.character)) }
     setMsg(`Plan taiyaar: ${d.plan.scenes.length} scene, ${d.plan.totalSec} second, ${d.plan.credits} credits lagenge. OK ho to Generate dabao.`)
   }
   function generate() {
@@ -103,9 +105,9 @@ export default function DirectorPage() {
             <option value="9:16">Vertical 9:16 (Shorts/Reel)</option><option value="16:9">Landscape 16:9 (YouTube)</option>
           </select>
           <h3>Character Lock</h3>
-          <input style={inp} value={char.name} onChange={e => setChar({ ...char, name: e.target.value })} placeholder="Character naam" />
-          <input style={inp} value={char.look} onChange={e => setChar({ ...char, look: e.target.value })} placeholder="Dikhna kaisa hai" />
-          <input style={inp} value={char.voice} onChange={e => setChar({ ...char, voice: e.target.value })} placeholder="Awaaz" />
+          <input style={inp} value={char.name} onChange={e => { setChar({ ...char, name: e.target.value }); setCharCustom(true) }} placeholder="Character naam" />
+          <input style={inp} value={char.look} onChange={e => { setChar({ ...char, look: e.target.value }); setCharCustom(true) }} placeholder="Dikhna kaisa hai" />
+          <input style={inp} value={char.voice} onChange={e => { setChar({ ...char, voice: e.target.value }); setCharCustom(true) }} placeholder="Awaaz" />
           <button style={btn} onClick={make}>Plan banao (free)</button>
           {plan && <button style={{ ...btn, marginTop: 8 }} onClick={generate}>Generate — {plan.credits} credits</button>}
           {progress !== null && <div style={{ marginTop: 12, background: '#222', borderRadius: 8 }}><div style={{ width: `${progress}%`, background: gold, height: 12, borderRadius: 8 }} /></div>}
