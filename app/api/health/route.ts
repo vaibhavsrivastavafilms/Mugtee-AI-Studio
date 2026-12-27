@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { modelRegistrySummary } from '@/lib/mugtee-studio/model-adapters.server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -38,9 +39,12 @@ export async function GET() {
          (process.env.ANIMATION_API_KEY || process.env.WAN_API_TOKEN)))
   checks.renderPlan = process.env.PAID_ANIMATION_API_ENABLED === '1'
     ? (paidConfigured
-        ? `free-storyboard+paid-animation-api-configured${happyWanSelected ? '-happywan' : ''}`
-        : `free-storyboard+paid-animation-api-key-nahi${happyWanSelected ? '-happywan' : ''}`)
-    : `free-storyboard+paid-animation-api-band${happyWanSelected ? '-happywan-chuna' : ''}`
+        ? `free-wan-animation+paid-animation-api-configured${happyWanSelected ? '-happywan' : ''}`
+        : `free-wan-animation+paid-animation-api-key-nahi${happyWanSelected ? '-happywan' : ''}`)
+    : `free-wan-animation+paid-animation-api-band${happyWanSelected ? '-happywan-chuna' : ''}`
+  // MITO-class model registry: kitne model key ke saath taiyaar —
+  // naam aur ginti hi, secret kabhi nahi.
+  checks.models = modelRegistrySummary()
   checks.payment = process.env.RAZORPAY_KEY_ID ? 'configured' : 'not-configured'
   checks.chatbot = process.env.EMERGENT_LLM_KEY ? 'configured' : 'not-configured'
   const degraded = checks.supabase !== 'ok'

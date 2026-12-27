@@ -4,6 +4,7 @@ import { generateWanSceneVideo, hasWanVideoApiKey } from '@/lib/video-providers/
 import {
   generateHappyWanSceneVideo, happyWanConfigured, happyWanSelected,
 } from './happywan.server'
+import { animateWithModel, anyVideoModelConfigured } from './model-adapters.server'
 import type { RenderMode } from './render-plan'
 
 // Animated scene render — mugtee.in khud banata hai, caption-motion nahi:
@@ -28,6 +29,12 @@ export interface AnimatedSceneInput {
   character: { name: string; look: string; voice?: string; lookEn?: string }
   /** Free par hamesha storyboard-motion; animation sirf paid plan par. */
   mode?: RenderMode
+  /** MITO-class model id (model-registry.ts) — jaise 'kling', 'veo'.
+   *  Na bhejo to MUGTEE_DEFAULT_VIDEO_MODEL env, woh bhi na ho to
+   *  purana raasta (Wan native / generic / free Wan quota). */
+  modelId?: string
+  /** Free plan par false — paid API kabhi nahi, sirf free Wan HF. */
+  allowPaidApi?: boolean
 }
 
 /** Paid animation API taiyaar hai kya — key kabhi bahar nahi dikhti.
@@ -41,6 +48,7 @@ export function paidAnimationApiStatus(): 'band' | 'key-nahi' | 'configured' {
   // provider ki key se HappyWan configured nahi bolenge.
   if (happyWanSelected()) return happyWanConfigured() ? 'configured' : 'key-nahi'
   if (hasWanVideoApiKey()) return 'configured'
+  if (anyVideoModelConfigured()) return 'configured'
   const url = process.env.ANIMATION_API_URL?.trim() || process.env.WAN_API_URL?.trim()
   const key = process.env.ANIMATION_API_KEY?.trim() || process.env.WAN_API_TOKEN?.trim()
   return url && key ? 'configured' : 'key-nahi'
@@ -247,7 +255,26 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
   // Paid animation API adapter (MITO jaisa pay-per-use). Key sirf
   // server env se aati hai (Vercel Sensitive), chat/code/frontend
   // mein kabhi nahi. Enable flag band ho to ye call hoga hi nahi.
-  const paidStatus = paidAnimationApiStatus()
+  const paidStatus = s.allowPaidApi === false ? 'band' as const : paidAnimationApiStatus()
+  // MITO-class model chuna gaya ho (ya default env set ho) to wahi
+  // model chalega — Wan/HappyWan ke native raaste neeche hain, baaki
+  // sab (Kling/Veo/Seedance/Runway/Luma/Pika/Hailuo/Higgsfield)
+  // registry adapter se. Key/flag na ho to paisa zero, saaf reason,
+  // storyboard-motion fallback — chupke se doosra paid model nahi.
+  const chosenModel = (s.modelId || process.env.MUGTEE_DEFAULT_VIDEO_MODEL || '').trim().toLowerCase()
+  if (s.allowPaidApi !== false && chosenModel && chosenModel !== 'wan' && chosenModel !== 'happywan') {
+    const res = await animateWithModel(chosenModel, {
+      prompt: `Animate this exact frame with natural full-body motion. ${s.character.name}: ${s.character.look}. Same face, hairstyle and outfit throughout, slow cinematic push-in, background moves gently, no text, no watermark, no new characters. Scene: ${s.visual || s.title}`,
+      image,
+      durationSec: s.durationSec,
+      aspect: s.aspect,
+      characterLock: `${s.character.name}: ${s.character.look}`,
+    }, timeoutMs)
+    if (res.buffer) {
+      return { buffer: res.buffer, reason: res.reason, storyboard: image, imageRoute: img.route, provider: 'paid-animation-api', paidApiUsed: true }
+    }
+    return { buffer: null, reason: res.reason, storyboard: image, imageRoute: img.route, provider: 'storyboard-motion', paidApiUsed: false }
+  }
   if (paidStatus === 'configured' && happyWanSelected()) {
     // HappyWan — Vaibhav ne 28 Dec 2026 link karne ko kaha. Key aur
     // official API URL env se aate hain, enable flag ke bina ye

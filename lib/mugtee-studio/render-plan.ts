@@ -1,5 +1,5 @@
 // Mugtee render plan (Vaibhav, 27 Dec 2026) — MITO jaisa API model:
-//   Free plan        -> storyboard-motion video (koi paid API nahi)
+//   Free plan        -> Wan HF animation (quota; paid API kabhi nahi)
 //   Creator ₹499     -> credit se animation video
 //   Studio ₹1,499    -> credit se animation video
 // 1 video = lagbhag 35 second. Animation = 270 credit,
@@ -46,18 +46,11 @@ export function resolveRenderPlan(input: {
 }): ResolvedRenderPlan {
   const planId = normalizePlanId(input.planName)
   const requestedMode = normalizeRenderMode(input.requestedMode)
-  const animationAllowed = planId !== 'free'
-  if (requestedMode === 'animation' && !animationAllowed) {
-    return {
-      planId,
-      requestedMode,
-      mode: 'storyboard-motion',
-      creditCost: VIDEO_CREDIT_COST.storyboardMotion,
-      animationAllowed,
-      downgraded: true,
-      reason: 'Free plan mein animation nahi milta — storyboard-motion video banega. Animation ke liye Creator ₹499 plan chahiye (270 credit/video).',
-    }
-  }
+  const animationAllowed = true
+  // Vaibhav 28 Dec 2026: animation chalu karo, HF se maro. Free par
+  // sirf free Wan HF Spaces quota chalega; paid API free par kabhi
+  // nahi (animated-render mein allowPaidApi se band). Quota khatm ho
+  // to storyboard-motion fallback aur credit farak wapas.
   return {
     planId,
     requestedMode,
@@ -66,7 +59,7 @@ export function resolveRenderPlan(input: {
     animationAllowed,
     downgraded: false,
     reason: requestedMode === 'animation'
-      ? 'Animation video — 270 credit'
+      ? (planId === 'free' ? 'Animation video — Wan HF quota, 270 credit' : 'Animation video — 270 credit')
       : 'Storyboard-motion video — 35 credit',
   }
 }

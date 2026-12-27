@@ -20,7 +20,7 @@ export interface Plan {
 export const PLANS = [
   { id: 'free', name: 'Free', price: 0, credits: 35, tagline: 'Pehla video free, watermark ke saath',
     total: 'Kul 1 video', mix: '1 storyboard-motion video · Animation video: 0', alt: 'Sirf pehla video free hai',
-    features: ['Kul 1 video (pehla video free)', '1 storyboard-motion video, animation 0', '720p export, watermark ke saath', 'Hindi voice'] },
+    features: ['Kul 1 video (pehla video free)', '1 animation video (Wan quota; fallback storyboard-motion)', '720p export, watermark ke saath', 'Hindi voice'] },
   { id: 'creator', name: 'Creator', price: 499, credits: 400, tagline: 'Animation ke saath kul 4 video / mahina, bina watermark',
     total: 'Kul 4 video / mahina', mix: '1 animation video + 3 storyboard-motion video', alt: 'Sirf storyboard-motion lo to kul 11 video / mahina',
     features: ['400 credits / mahina', 'Kul 4 video: 1 animation + 3 storyboard-motion', 'Sirf storyboard-motion lo to kul 11 video', 'Credits rollover, barbaad nahi', '720p, bina watermark', 'Character Lock (3 character)', 'Series mode'] },

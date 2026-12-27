@@ -28,6 +28,8 @@ export interface SceneClipInput {
   planName: string
   /** Server se resolve hua mode — free par storyboard-motion pakka. */
   renderMode?: RenderMode
+  /** MITO-class video model id (model-registry.ts), animation mode mein. */
+  modelId?: string
   character: { name: string; look: string; voice?: string; lookEn?: string }
 }
 
@@ -95,6 +97,8 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
         title: s.title, voiceLine: s.voiceLine, visual: s.visual,
         imagePrompt: s.imagePrompt, durationSec: dur, aspect: s.aspect, character: s.character,
         mode: s.renderMode === 'animation' ? 'animation' : 'storyboard-motion',
+        modelId: s.modelId,
+        allowPaidApi: s.planName !== 'free',
       }),
       sceneVoice(s.voiceLine, s.planName),
     ])

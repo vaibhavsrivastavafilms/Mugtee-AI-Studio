@@ -18,7 +18,7 @@ export default function DirectorPage() {
   // = credit se animation (270 credit). Server asal plan check karta
   // hai — paid plan na ho to animation storyboard-motion banega aur
   // credit ka farak wapas milega.
-  const [renderMode, setRenderMode] = useState<RenderMode>('storyboard-motion')
+  const [renderMode, setRenderMode] = useState<RenderMode>('animation')
   useEffect(() => {
     const c = localStorage.getItem('mugtee-credits'); if (c) setCredits(+c)
     const p = localStorage.getItem('mugtee-plan'); if (p) setPlan(JSON.parse(p))
@@ -193,12 +193,12 @@ export default function DirectorPage() {
               Storyboard-motion · {VIDEO_CREDIT_COST.storyboardMotion} credit · Free
             </button>
             <button onClick={() => setRenderMode('animation')} style={{ padding: '10px 14px', borderRadius: 999, border: `1px solid ${gold}`, background: renderMode === 'animation' ? gold : 'transparent', color: renderMode === 'animation' ? '#111' : gold, fontWeight: 700 }}>
-              Animation · {VIDEO_CREDIT_COST.animation} credit · Creator ₹499
+              Animation · Wan HF · {VIDEO_CREDIT_COST.animation} credit
             </button>
           </div>
           <p style={{ color: '#bbb', marginTop: 0 }}>
-            Free plan mein storyboard-motion video banta hai. Animation Creator ₹499 plan ke credit se banta hai —
-            animation na bane to sirf {VIDEO_CREDIT_COST.storyboardMotion} credit katega, baaki wapas.
+            Animation Wan (Hugging Face) se banta hai — asal motion video. Quota khatm ho to storyboard-motion fallback banega
+            aur sirf {VIDEO_CREDIT_COST.storyboardMotion} credit katega, baaki wapas.
           </p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button style={{ ...btn, width: 'auto' }} onClick={() => download('mugtee-plan.json', JSON.stringify(plan, null, 2))}>Plan download</button>

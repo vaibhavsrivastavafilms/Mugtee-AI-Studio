@@ -37,6 +37,9 @@ export async function POST(req: NextRequest) {
       aspect: body?.aspect === '16:9' ? '16:9' : '9:16',
       planName: entitlement.planId,
       renderMode: renderPlan.mode,
+      // MITO-class model chunav — server registry mein na ho/key na
+      // ho to paid call hoga hi nahi, storyboard fallback milega.
+      modelId: typeof body?.model === 'string' ? body.model.slice(0, 40) : undefined,
       character: {
         // Default Mugtee robot mat ghusao — character na aaye to scene
         // ka apna character bane, billi wala robot har video mein nahi.
