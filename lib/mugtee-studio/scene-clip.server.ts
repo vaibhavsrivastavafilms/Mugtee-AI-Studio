@@ -45,6 +45,7 @@ export interface SceneClipResult {
   renderMode: RenderMode
   provider: string
   paidApiUsed: boolean
+  promptQc: string
 }
 
 function run(bin: string, args: string[]): Promise<void> {
@@ -248,6 +249,7 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
       renderMode: animated.buffer ? 'animation' : 'storyboard-motion',
       provider: animated.provider,
       paidApiUsed: animated.paidApiUsed,
+      promptQc: animated.promptQc,
     }
   } finally {
     rm(dir, { recursive: true, force: true }).catch(() => {})

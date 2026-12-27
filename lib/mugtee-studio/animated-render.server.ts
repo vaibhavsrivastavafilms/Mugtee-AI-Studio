@@ -6,6 +6,7 @@ import {
 } from './happywan.server'
 import { animateWithModel, anyVideoModelConfigured } from './model-adapters.server'
 import type { RenderMode } from './render-plan'
+import { qcImagePrompt, qcAnimationPrompt, QC_NEGATIVE_PROMPT } from './prompt-qc'
 
 // Animated scene render — mugtee.in khud banata hai, caption-motion nahi:
 //   1. Storyboard image: free Pollinations route (bina key), ya
@@ -59,12 +60,21 @@ export function animatedRenderConfigured(): boolean {
 }
 
 export function buildScenePrompt(s: AnimatedSceneInput): string {
-  // Chhota English prompt, character pehle. Lamba Hinglish prompt free
-  // image model ko bhatka deta tha — Krishna ki jagah billi superhero
-  // ban gaya tha (live test 27 Dec). Voice line prompt mein nahi jaati.
-  if (s.imagePrompt) return s.imagePrompt.slice(0, 420)
+  // Prompt QC (Vaibhav lock 28 Dec): generation se pehle har prompt
+  // jaancha aur sudhara jaata hai — ginti pakki (exactly two people),
+  // ek sar ek chehra (Shlok 79 do-sar galti), framing wahi, pehchan
+  // kabhi nahi kat-ti. QC pass prompt hi generation mein jaata hai.
   const look = s.character.lookEn || s.character.name
-  return `3D Pixar animation still, ${look}, all locked characters together fully in frame, medium shot waist up facing camera, ${s.aspect === '9:16' ? 'vertical' : 'landscape'} composition, cinematic light, identical face hairstyle and outfit in every scene, no text, no watermark`.slice(0, 420)
+  const raw = s.imagePrompt
+    || `3D Pixar animation still, ${look}, all locked characters together fully in frame, medium shot waist up facing camera, ${s.aspect === '9:16' ? 'vertical' : 'landscape'} composition, cinematic light, identical face hairstyle and outfit in every scene, no text, no watermark`
+  return qcImagePrompt(raw, s.character, s.aspect).prompt
+}
+
+/** Animation prompt bhi QC se guzarta hai — harkat mein chehra/sar
+ *  na badle, naya character na ghuse. Sab provider yahi use karte hain. */
+export function buildAnimationPrompt(s: AnimatedSceneInput): string {
+  const raw = `Animate this exact frame with natural full-body motion. ${s.character.name}: ${s.character.lookEn || s.character.look}. Same face, hairstyle and outfit throughout, slow cinematic push-in, background moves gently, no text, no watermark, no new characters. Scene: ${s.visual || s.title}`
+  return qcAnimationPrompt(raw, s.character).prompt
 }
 
 // Character seed fix: har scene wahi seed, taaki chehra/kapde na badlein.
@@ -228,6 +238,8 @@ export interface AnimatedResult {
   buffer: Buffer | null; reason: string; storyboard: Buffer | null; imageRoute: string
   provider: 'storyboard-motion' | 'paid-animation-api' | 'free-wan' | 'none'
   paidApiUsed: boolean
+  /** Prompt QC report — score + kya sudhara, generation se pehle. */
+  promptQc: string
 }
 
 // Ek scene ka MP4 bytes + sachchai wala reason.
@@ -239,8 +251,10 @@ export interface AnimatedResult {
 export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promise<AnimatedResult> {
   const timeoutMs = Math.max(30000, Number(process.env.ANIMATED_RENDER_TIMEOUT_MS) || 240000)
   const prompt = buildScenePrompt(s)
+  const qc = qcImagePrompt(s.imagePrompt || prompt, s.character, s.aspect)
+  const promptQc = `score-${qc.score}${qc.fixes.length ? ' fixes-' + qc.fixes.length : ''}`
   const img = await storyboardImage(prompt, s.aspect, characterSeed(s.character.name))
-  if (!img) return { buffer: null, reason: 'storyboard image nahi bani (sab free image route down)', storyboard: null, imageRoute: 'none', provider: 'none', paidApiUsed: false }
+  if (!img) return { buffer: null, reason: 'storyboard image nahi bani (sab free image route down)', storyboard: null, imageRoute: 'none', provider: 'none', paidApiUsed: false, promptQc }
   const image = img.buffer
   const mode: RenderMode = s.mode === 'animation' ? 'animation' : 'storyboard-motion'
   if (mode === 'storyboard-motion') {
@@ -248,7 +262,7 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
       buffer: null,
       reason: 'storyboard-motion plan — animation API nahi chala, koi paisa nahi laga',
       storyboard: image, imageRoute: img.route,
-      provider: 'storyboard-motion', paidApiUsed: false,
+      provider: 'storyboard-motion', paidApiUsed: false, promptQc,
     }
   }
 
@@ -264,16 +278,16 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
   const chosenModel = (s.modelId || process.env.MUGTEE_DEFAULT_VIDEO_MODEL || '').trim().toLowerCase()
   if (s.allowPaidApi !== false && chosenModel && chosenModel !== 'wan' && chosenModel !== 'happywan') {
     const res = await animateWithModel(chosenModel, {
-      prompt: `Animate this exact frame with natural full-body motion. ${s.character.name}: ${s.character.look}. Same face, hairstyle and outfit throughout, slow cinematic push-in, background moves gently, no text, no watermark, no new characters. Scene: ${s.visual || s.title}`,
+      prompt: buildAnimationPrompt(s),
       image,
       durationSec: s.durationSec,
       aspect: s.aspect,
       characterLock: `${s.character.name}: ${s.character.look}`,
     }, timeoutMs)
     if (res.buffer) {
-      return { buffer: res.buffer, reason: res.reason, storyboard: image, imageRoute: img.route, provider: 'paid-animation-api', paidApiUsed: true }
+      return { buffer: res.buffer, reason: res.reason, storyboard: image, imageRoute: img.route, provider: 'paid-animation-api', paidApiUsed: true, promptQc }
     }
-    return { buffer: null, reason: res.reason, storyboard: image, imageRoute: img.route, provider: 'storyboard-motion', paidApiUsed: false }
+    return { buffer: null, reason: res.reason, storyboard: image, imageRoute: img.route, provider: 'storyboard-motion', paidApiUsed: false, promptQc }
   }
   if (paidStatus === 'configured' && happyWanSelected()) {
     // HappyWan — Vaibhav ne 28 Dec 2026 link karne ko kaha. Key aur
@@ -281,7 +295,7 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
     // call hoga hi nahi, paisa bina exact OK nahi lagega. Fail ho
     // to storyboard-motion fallback aur credit farak wapas.
     const hw = await generateHappyWanSceneVideo({
-      prompt: `Animate this exact frame with natural full-body motion. ${s.character.name}: ${s.character.look}. Same face, hairstyle and outfit throughout, slow cinematic push-in, background moves gently, no text, no watermark, no new characters. Scene: ${s.visual || s.title}`,
+      prompt: buildAnimationPrompt(s),
       image,
       durationSec: s.durationSec,
       aspect: s.aspect,
@@ -289,9 +303,9 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
       timeoutMs,
     })
     if (hw.ok) {
-      return { buffer: hw.buffer, reason: hw.reason, storyboard: image, imageRoute: img.route, provider: 'paid-animation-api', paidApiUsed: true }
+      return { buffer: hw.buffer, reason: hw.reason, storyboard: image, imageRoute: img.route, provider: 'paid-animation-api', paidApiUsed: true, promptQc }
     }
-    return { buffer: null, reason: `${hw.reason} — storyboard-motion fallback, credit farak wapas`, storyboard: image, imageRoute: img.route, provider: 'storyboard-motion', paidApiUsed: false }
+    return { buffer: null, reason: `${hw.reason} — storyboard-motion fallback, credit farak wapas`, storyboard: image, imageRoute: img.route, provider: 'storyboard-motion', paidApiUsed: false, promptQc }
   }
   if (paidStatus === 'configured' && hasWanVideoApiKey()) {
     // Wan API (Alibaba DashScope) native image-to-video — Vaibhav ka
@@ -303,8 +317,8 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
       const mime = image[0] === 0x89 ? 'image/png' : 'image/jpeg'
       const [width, height] = s.aspect === '9:16' ? [720, 1280] : [1280, 720]
       const result = await generateWanSceneVideo({
-        prompt: `Animate this exact frame with natural full-body motion. ${s.character.name}: ${s.character.look}. Same face, hairstyle and outfit throughout, slow cinematic push-in, background moves gently, no text, no watermark, no new characters. Scene: ${s.visual || s.title}`.slice(0, 800),
-        negativePrompt: 'text, watermark, logo, face change, outfit change, extra fingers, distorted hands, flicker, static image',
+        prompt: buildAnimationPrompt(s),
+        negativePrompt: QC_NEGATIVE_PROMPT,
         imageUrl: `data:${mime};base64,${image.toString('base64')}`,
         durationSec: s.durationSec,
         width, height,
@@ -314,12 +328,12 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
       const dl = await fetchT(result.videoUrl, {}, 120000)
       if (dl.ok) {
         const buf = Buffer.from(await dl.arrayBuffer())
-        if (buf.length > 10000) return { buffer: buf, reason: `animated: Wan API (${result.model})`, storyboard: image, imageRoute: img.route, provider: 'paid-animation-api', paidApiUsed: true }
+        if (buf.length > 10000) return { buffer: buf, reason: `animated: Wan API (${result.model})`, storyboard: image, imageRoute: img.route, provider: 'paid-animation-api', paidApiUsed: true, promptQc }
       }
-      return { buffer: null, reason: 'Wan API video download nahi hua — storyboard-motion fallback, credit farak wapas', storyboard: image, imageRoute: img.route, provider: 'storyboard-motion', paidApiUsed: false }
+      return { buffer: null, reason: 'Wan API video download nahi hua — storyboard-motion fallback, credit farak wapas', storyboard: image, imageRoute: img.route, provider: 'storyboard-motion', paidApiUsed: false, promptQc }
     } catch (e: any) {
       const code = e?.code ? String(e.code) : 'WAN_FAIL'
-      return { buffer: null, reason: `Wan API fail (${code}) — storyboard-motion fallback, credit farak wapas`, storyboard: image, imageRoute: img.route, provider: 'storyboard-motion', paidApiUsed: false }
+      return { buffer: null, reason: `Wan API fail (${code}) — storyboard-motion fallback, credit farak wapas`, storyboard: image, imageRoute: img.route, provider: 'storyboard-motion', paidApiUsed: false, promptQc }
     }
   }
   if (paidStatus === 'configured') {
@@ -337,16 +351,16 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
       }, timeoutMs)
       if (r.ok) {
         const out = await r.json().catch(() => null) as any
-        if (out?.videoBase64) return { buffer: Buffer.from(String(out.videoBase64), 'base64'), reason: 'animated: paid animation API', storyboard: image, imageRoute: img.route, provider: 'paid-animation-api', paidApiUsed: true }
+        if (out?.videoBase64) return { buffer: Buffer.from(String(out.videoBase64), 'base64'), reason: 'animated: paid animation API', storyboard: image, imageRoute: img.route, provider: 'paid-animation-api', paidApiUsed: true, promptQc }
         const videoUrl = out?.videoUrl || out?.url
         if (videoUrl) {
           const dl = await fetchT(String(videoUrl), {}, 120000)
-          if (dl.ok) return { buffer: Buffer.from(await dl.arrayBuffer()), reason: 'animated: paid animation API', storyboard: image, imageRoute: img.route, provider: 'paid-animation-api', paidApiUsed: true }
+          if (dl.ok) return { buffer: Buffer.from(await dl.arrayBuffer()), reason: 'animated: paid animation API', storyboard: image, imageRoute: img.route, provider: 'paid-animation-api', paidApiUsed: true, promptQc }
         }
       }
-      return { buffer: null, reason: `paid animation API se video nahi mila (${r.status}) — storyboard-motion fallback, credit farak wapas`, storyboard: image, imageRoute: img.route, provider: 'storyboard-motion', paidApiUsed: false }
+      return { buffer: null, reason: `paid animation API se video nahi mila (${r.status}) — storyboard-motion fallback, credit farak wapas`, storyboard: image, imageRoute: img.route, provider: 'storyboard-motion', paidApiUsed: false, promptQc }
     } catch (e: any) {
-      return { buffer: null, reason: 'paid animation API fail: ' + String(e?.message || e).slice(0, 120) + ' — storyboard-motion fallback', storyboard: image, imageRoute: img.route, provider: 'storyboard-motion', paidApiUsed: false }
+      return { buffer: null, reason: 'paid animation API fail: ' + String(e?.message || e).slice(0, 120) + ' — storyboard-motion fallback', storyboard: image, imageRoute: img.route, provider: 'storyboard-motion', paidApiUsed: false, promptQc }
     }
   }
 
@@ -358,7 +372,7 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
       ? `${wan.reason} (paid API ${paidStatus}, paisa zero)`
       : `${wan.reason} (paid API ${paidStatus}) — storyboard-motion fallback, credit farak wapas`,
     storyboard: image, imageRoute: img.route,
-    provider: wan.buffer ? 'free-wan' : 'storyboard-motion', paidApiUsed: false,
+    provider: wan.buffer ? 'free-wan' : 'storyboard-motion', paidApiUsed: false, promptQc,
   }
 }
 

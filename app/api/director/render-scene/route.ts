@@ -64,6 +64,7 @@ export async function POST(req: NextRequest) {
         'X-Mugtee-Credit-Cost': String(renderPlan.creditCost),
         'X-Mugtee-Provider': clip.provider,
         'X-Mugtee-Paid-Api-Used': clip.paidApiUsed ? 'yes' : 'no',
+        'X-Mugtee-Prompt-QC': clip.promptQc,
         'X-Mugtee-Plan-Reason': encodeURIComponent(renderPlan.reason.slice(0, 300)),
       },
     })

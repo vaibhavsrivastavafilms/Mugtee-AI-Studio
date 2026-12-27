@@ -4,6 +4,7 @@
 // Same idea dobara chalao to naya hook, naya angle, nayi script milegi.
 import type { CharacterLock, Mode, Plan, Scene } from './pipeline'
 import { VIDEO_CREDIT_COST } from './render-plan'
+import { qcImagePrompt } from './prompt-qc'
 
 // ---------- RNG: seed se chalta hai, har call par naya seed = nayi script ----------
 function hash(s: string): number {
@@ -433,7 +434,11 @@ export function writeScript(ideaRaw: string, mode: Mode, opts: ScriptOptions = {
       voiceLine, visual, durationSec: perScene, status: 'ready' as const,
       // Image prompt English mein, character pehle, chhota — Hinglish lamba
       // prompt free image model ko bhatka deta tha, character galat banta tha.
-      imagePrompt: `3D Pixar still: ${character.lookEn || character.name}, looking at camera, ${world.sceneEn}, ${SHOT_EN}, ${BG_VARIATIONS[i % BG_VARIATIONS.length]}, ${aspect === '9:16' ? 'vertical' : 'landscape'}, identical face and outfit every scene, no text, no watermark`,
+      // Prompt QC script bante hi: ginti pakki, ek sar ek chehra,
+      // framing lock — generation waste na ho (Vaibhav, 28 Dec).
+      imagePrompt: qcImagePrompt(
+        `3D Pixar still: ${character.lookEn || character.name}, looking at camera, ${world.sceneEn}, ${SHOT_EN}, ${BG_VARIATIONS[i % BG_VARIATIONS.length]}, ${aspect === '9:16' ? 'vertical' : 'landscape'}, identical face and outfit every scene, no text, no watermark`,
+        character, aspect).prompt,
     }
   })
 
