@@ -16,6 +16,7 @@ const label: React.CSSProperties = { fontSize: 11, letterSpacing: 2, color: '#9a
 
 const modes = [
   { icon: '🎬', name: 'Director', desc: 'Ek line bolo, Mugtee script, scene aur storyboard banaye. Canvas par har scene dikhe, ek scene redo ho.', href: '/director' },
+  { icon: '🎥', name: 'Documentary · lamba video', desc: 'Ek line se 2–11 minute ki documentary: chapter-wise script, map, timeline, chart aur archival B-roll, research checklist ke saath. Landscape 16:9, chapter-wise render.', href: '/director?mode=documentary' },
   { icon: '🔒', name: 'Character Lock', desc: 'Har video mein wahi chehra, wahi kapde, har frame. Character badla to video reject — ye Mugtee ka sabse bada vaada hai.', href: '/director' },
   { icon: '📺', name: 'Series Mode', desc: '7 din ka channel plan. Roz ek video taiyaar, channel rukega nahi.', href: '/director' },
   { icon: '🛍️', name: 'Ad Mode', desc: 'Product photo do, 15 second ka ad taiyaar — bolne wala, camera style, sab saath.', href: '/director' },
@@ -36,7 +37,7 @@ export default function MixHomePage() {
   const [aspect, setAspect] = useState<'9:16' | '16:9'>('9:16')
   const [duration, setDuration] = useState(32)
   const [model, setModel] = useState<'animation' | 'storyboard-motion'>('animation')
-  const [voice, setVoice] = useState<'voicestudio' | 'elevenlabs'>('voicestudio')
+  const [voice, setVoice] = useState<'opensource' | 'elevenlabs' | 'gemini'>('opensource')
   const [listening, setListening] = useState(false)
   const [micMsg, setMicMsg] = useState('')
 
@@ -101,10 +102,11 @@ export default function MixHomePage() {
             <div>
               <div style={label}>AWAAZ</div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <button type="button" style={pill(voice === 'voicestudio')} onClick={() => setVoice('voicestudio')}>🎙️ VoiceStudio · Free</button>
+                <button type="button" style={pill(voice === 'opensource')} onClick={() => setVoice('opensource')}>🎙️ Open-source · Free</button>
                 <button type="button" style={pill(voice === 'elevenlabs')} onClick={() => setVoice('elevenlabs')}>✨ ElevenLabs</button>
+                <button type="button" style={pill(voice === 'gemini')} onClick={() => setVoice('gemini')}>♊ Gemini Awaaz</button>
               </div>
-              <p style={{ color: '#9a937e', fontSize: 12, margin: '8px 0 0' }}>{voice === 'voicestudio' ? 'Free plan ki awaaz' : 'Key ho to ElevenLabs, na ho to free awaaz'}</p>
+              <p style={{ color: '#9a937e', fontSize: 12, margin: '8px 0 0' }}>{voice === 'opensource' ? 'VoiceStudio / Kokoro / Piper, apna server bhi' : voice === 'gemini' ? 'Gemini ki natural Hindi awaaz, script bhi Gemini likhega' : 'Apni ya server key se ElevenLabs'}</p>
             </div>
           </div>
 
@@ -183,7 +185,7 @@ export default function MixHomePage() {
       <section style={{ maxWidth: 1100, margin: '0 auto', padding: '24px 20px 56px' }}>
         <h2 style={{ color: gold, marginBottom: 4 }}>Daam saaf hai</h2>
         <p style={{ color: '#cfc8b4', marginTop: 0, maxWidth: 760, lineHeight: 1.6 }}>
-          Har video <b>8, 16, 24 ya 32 second</b> ka, <b>Vertical 9:16</b> (Shorts/Reel) ya <b>Landscape 16:9</b> (YouTube) — Director mein chuno.
+          Chhota video <b>8, 16, 24 ya 32 second</b> ka, documentary <b>2, 5, 8 ya 11 minute</b> ki (Landscape, chapter-wise), <b>Vertical 9:16</b> (Shorts/Reel) ya <b>Landscape 16:9</b> (YouTube) — Director mein chuno.
           Animation video 270 credit, storyboard-motion video 35 credit.
         </p>
         <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))' }}>

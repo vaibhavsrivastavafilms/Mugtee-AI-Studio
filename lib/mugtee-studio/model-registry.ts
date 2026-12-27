@@ -73,7 +73,8 @@ export const MUGTEE_MODELS: MugteeModel[] = [
   // ---- Image (MITO ke 23 image model wali class) ----
   { id: 'nano-banana-pro', label: 'Nano Banana Pro', kind: 'image', provider: 'Google',
     envKeys: ['GEMINI_API_KEY', 'NANO_BANANA_API_KEY'], envUrl: 'NANO_BANANA_API_URL',
-    costNote: 'Flow par image 0 credit (27 Dec test)' },
+    nativeClient: 'lib/mugtee-studio/gemini.server.ts (gemini-2.5-flash-image)',
+    costNote: 'Storyboard fallback default; GEMINI_IMAGE_ENABLED=1 par pehle chalegi, paid-tier ~$0.039/image' },
   { id: 'flux', label: 'FLUX', kind: 'image', provider: 'Black Forest Labs',
     envKeys: ['FLUX_API_KEY', 'BFL_API_KEY'], envUrl: 'FLUX_API_URL',
     nativeClient: 'lib/image-providers/fluxapi.ts + HF free route',
@@ -89,6 +90,10 @@ export const MUGTEE_MODELS: MugteeModel[] = [
     costNote: 'pay-per-use' },
 
   // ---- Audio (MITO ke 11 audio model wali class) ----
+  { id: 'gemini-voice', label: 'Gemini Voice', kind: 'audio', provider: 'Google',
+    envKeys: ['GEMINI_API_KEY'],
+    nativeClient: 'lib/mugtee-studio/gemini.server.ts (gemini-2.5-flash-preview-tts)',
+    costNote: 'Free-tier friendly; Director awaaz option + free fallback' },
   { id: 'elevenlabs', label: 'ElevenLabs Voice', kind: 'audio', provider: 'ElevenLabs',
     envKeys: ['ELEVENLABS_API_KEY'],
     nativeClient: 'lib/ai/elevenlabs.ts',

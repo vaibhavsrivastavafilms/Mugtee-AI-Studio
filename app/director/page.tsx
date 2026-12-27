@@ -17,14 +17,14 @@ const pill = (on: boolean): React.CSSProperties => ({
 })
 const label: React.CSSProperties = { fontSize: 11, letterSpacing: 2, color: '#9a937e', fontWeight: 900, marginBottom: 8 }
 
-type VoiceProvider = 'voicestudio' | 'elevenlabs'
+type VoiceProvider = 'opensource' | 'elevenlabs' | 'gemini'
 
 export default function DirectorPage() {
   const [idea, setIdea] = useState('')
   const [mode, setMode] = useState<Mode>('video')
   const [aspect, setAspect] = useState<'9:16' | '16:9'>('9:16')
   const [duration, setDuration] = useState(32)
-  const [voiceProvider, setVoiceProvider] = useState<VoiceProvider>('voicestudio')
+  const [voiceProvider, setVoiceProvider] = useState<VoiceProvider>('opensource')
   const [charCustom, setCharCustom] = useState(false)
   const [char, setChar] = useState({ name: 'Mugtee', look: 'black-gold hooded robot, gold cat ears, funny', voice: 'Hindi, dost jaisi' })
   const [plan, setPlan] = useState<Plan | null>(null)
@@ -34,6 +34,16 @@ export default function DirectorPage() {
   const [videoUrl, setVideoUrl] = useState('')
   const [videoBlob, setVideoBlob] = useState<Blob | null>(null)
   const [renderMode, setRenderMode] = useState<RenderMode>('animation')
+  // BYOK: key sirf is page ki memory mein rehti hai — localStorage,
+  // server ya kahin save nahi hoti. Page band = key khatm.
+  const [elevenKey, setElevenKey] = useState('')
+  const [elevenVoiceId, setElevenVoiceId] = useState('')
+  const [osUrl, setOsUrl] = useState('')
+  const [osKey, setOsKey] = useState('')
+  const [osVoice, setOsVoice] = useState('')
+  const [docChapter, setDocChapter] = useState(1)
+  const isDoc = mode === 'documentary'
+  const docDurations = [120, 300, 480, 660]
 
   useEffect(() => {
     const c = localStorage.getItem('mugtee-credits'); if (c) setCredits(+c)
@@ -46,6 +56,8 @@ export default function DirectorPage() {
     const d = Number(q.get('duration')); if ([8, 16, 24, 32].includes(d)) setDuration(d)
     if (q.get('model') === 'storyboard-motion') setRenderMode('storyboard-motion')
     if (q.get('voice') === 'elevenlabs') setVoiceProvider('elevenlabs')
+    if (q.get('mode') === 'documentary') { setMode('documentary'); setAspect('16:9'); setDuration(660); setRenderMode('storyboard-motion') }
+    if (q.get('voice') === 'gemini') setVoiceProvider('gemini')
   }, [])
 
   async function make() {
@@ -60,12 +72,23 @@ export default function DirectorPage() {
     fetch('/api/director/project-save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: idea.slice(0, 120), prompt: idea, plan: d.plan }) })
       .then(r => r.json()).then(sv => { if (sv?.projectId) localStorage.setItem('mugtee-project-id', sv.projectId) }).catch(() => {})
     if (d.plan.character) { setChar(d.plan.character); setCharCustom(false); localStorage.setItem('mugtee-character', JSON.stringify(d.plan.character)) }
-    setMsg(`Plan taiyaar: ${d.plan.scenes.length} scene, ${d.plan.totalSec} second, ${aspect === '9:16' ? 'Vertical 9:16' : 'Landscape 16:9'}. OK ho to neeche MP4 banao.`)
+    setDocChapter(1)
+    setMsg(d.plan.documentary
+      ? `Documentary plan taiyaar: ${d.plan.documentary.chapters.length} chapter, ${d.plan.scenes.length} scene, ${Math.round(d.plan.totalSec / 60)} minute, Landscape 16:9. Pehle research checklist se tathya verify karo, phir chapter-wise MP4 banao.`
+      : `Plan taiyaar${d.plan.brain === 'gemini' ? ' (script Gemini ne likhi)' : ''}: ${d.plan.scenes.length} scene, ${d.plan.totalSec} second, ${aspect === '9:16' ? 'Vertical 9:16' : 'Landscape 16:9'}. OK ho to neeche MP4 banao.`)
   }
+
+  const docCh = plan?.documentary?.chapters.find(c => c.id === docChapter)
+  const renderScenes = plan && plan.documentary && docCh
+    ? plan.scenes.filter(sc => sc.id >= docCh.sceneFrom && sc.id <= docCh.sceneTo)
+    : plan?.scenes ?? []
+  const renderCost = plan?.documentary && docCh
+    ? Math.ceil(docCh.durationSec * (renderMode === 'animation' ? VIDEO_CREDIT_COST.animation / 35 : VIDEO_CREDIT_COST.storyboardMotion / 35))
+    : renderMode === 'animation' ? VIDEO_CREDIT_COST.animation : VIDEO_CREDIT_COST.storyboardMotion
 
   async function renderMp4() {
     if (!plan) return
-    const cost = renderMode === 'animation' ? VIDEO_CREDIT_COST.animation : VIDEO_CREDIT_COST.storyboardMotion
+    const cost = renderCost
     if (credits < cost) { setMsg(`Credits kam hain — is video ke ${cost} credit chahiye. Plan page se bada pack lo.`); return }
     const afterReserve = credits - cost
     setCredits(afterReserve); localStorage.setItem('mugtee-credits', String(afterReserve))
@@ -74,12 +97,21 @@ export default function DirectorPage() {
     let reason = ''
     let voiceRoute = ''
     try {
-      for (let i = 0; i < plan.scenes.length; i++) {
-        setMsg(`Scene ${i + 1}/${plan.scenes.length} ban raha hai — storyboard, ${renderMode === 'animation' ? 'animation' : 'motion'}, awaaz…`)
-        setProgress(Math.round((i / plan.scenes.length) * 85))
+      for (let i = 0; i < renderScenes.length; i++) {
+        setMsg(`Scene ${i + 1}/${renderScenes.length} ban raha hai — storyboard, ${renderMode === 'animation' ? 'animation' : 'motion'}, awaaz…`)
+        setProgress(Math.round((i / renderScenes.length) * 85))
         const r = await fetch('/api/director/render-scene', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ scene: plan.scenes[i], renderMode, aspect, character: char, totalSec: plan.totalSec, voiceProvider }),
+          body: JSON.stringify({
+            scene: renderScenes[i], renderMode, aspect: plan.documentary ? '16:9' : aspect, character: char, totalSec: plan.totalSec, voiceProvider,
+            voiceConfig: {
+              elevenLabsApiKey: elevenKey.trim() || undefined,
+              elevenLabsVoiceId: elevenVoiceId.trim() || undefined,
+              openSourceUrl: osUrl.trim() || undefined,
+              openSourceApiKey: osKey.trim() || undefined,
+              openSourceVoice: osVoice.trim() || undefined,
+            },
+          }),
         })
         if (!r.ok) {
           const d = await r.json().catch(() => ({}))
@@ -128,19 +160,23 @@ export default function DirectorPage() {
       const url = URL.createObjectURL(blob)
       setVideoBlob(blob); setVideoUrl(url)
       const a = document.createElement('a')
-      a.href = url; a.download = 'mugtee-video.mp4'; document.body.appendChild(a); a.click(); a.remove()
+      a.href = url; a.download = plan.documentary ? `mugtee-documentary-chapter-${docChapter}.mp4` : 'mugtee-video.mp4'; document.body.appendChild(a); a.click(); a.remove()
       setProgress(100)
       if (renderMode === 'animation' && animated === 0) {
-        const refunded = afterReserve + (VIDEO_CREDIT_COST.animation - VIDEO_CREDIT_COST.storyboardMotion)
+        const storyboardCost = plan.documentary && docCh ? Math.ceil(docCh.durationSec * VIDEO_CREDIT_COST.storyboardMotion / 35) : VIDEO_CREDIT_COST.storyboardMotion
+        const refunded = afterReserve + (cost - storyboardCost)
         setCredits(refunded); localStorage.setItem('mugtee-credits', String(refunded))
       }
-      const voiceNote = voiceProvider === 'elevenlabs'
-        ? (voiceRoute === 'elevenlabs' ? ' Awaaz ElevenLabs ki hai.' : ' ElevenLabs key nahi mili, awaaz free wali lagi hai.')
-        : ' Awaaz VoiceStudio (free) ki hai.'
+      const voiceNote = voiceRoute === 'gemini-tts' ? ' Awaaz Gemini ki hai.'
+        : voiceRoute.startsWith('elevenlabs') ? ' Awaaz ElevenLabs ki hai.'
+        : voiceRoute === 'opensource-user-server' ? ' Awaaz tumhare open-source server ki hai.'
+        : voiceRoute === 'voicestudio' || voiceRoute === 'kokoro' || voiceRoute === 'piper'
+          ? ` Awaaz open-source (${voiceRoute}) ki hai.`
+          : ' Awaaz free Hindi wali lagi hai (chuna raasta nahi chala).'
       setMsg((animated > 0
-        ? `MP4 taiyaar — ${animated}/${plan.scenes.length} scene animated (${cost} credit), download ho gaya.`
+        ? `MP4 taiyaar — ${animated}/${renderScenes.length} scene animated (${cost} credit), download ho gaya.`
         : renderMode === 'animation'
-          ? `MP4 taiyaar hai storyboard-motion mein, neeche se download karo. Animation nahi bana isliye sirf ${VIDEO_CREDIT_COST.storyboardMotion} credit kate, baaki wapas. Wajah: ${reason || 'animation quota/API band hai'}`
+          ? `MP4 taiyaar hai storyboard-motion mein, neeche se download karo. Animation nahi bana isliye sirf storyboard wala credit kata, baaki wapas. Wajah: ${reason || 'animation quota/API band hai'}`
           : `MP4 taiyaar hai storyboard-motion mein (${cost} credit), neeche se download karo.`) + voiceNote)
     } catch {
       setCredits(credits); localStorage.setItem('mugtee-credits', String(credits))
@@ -152,7 +188,7 @@ export default function DirectorPage() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name; a.click()
   }
 
-  const cost = renderMode === 'animation' ? VIDEO_CREDIT_COST.animation : VIDEO_CREDIT_COST.storyboardMotion
+  const cost = renderCost
 
   return (
     <main style={{ background: '#0a0a0a', color: '#f5f0e1', minHeight: '100vh', fontFamily: 'system-ui' }}>
@@ -171,12 +207,20 @@ export default function DirectorPage() {
         {/* COMPOSER */}
         <section style={{ ...card, borderColor: '#3a3220', boxShadow: '0 0 50px rgba(212,175,55,0.10)' }}>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
-            {(['video', 'series', 'ad', 'trend'] as Mode[]).map(m => (
-              <button key={m} onClick={() => setMode(m)} style={pill(mode === m)}>
-                {{ video: '🎬 Video', series: '📺 Series 7 din', ad: '🛍️ Ad', trend: '🔥 Trend topic' }[m]}
+            {(['video', 'documentary', 'series', 'ad', 'trend'] as Mode[]).map(m => (
+              <button key={m} onClick={() => {
+                setMode(m)
+                if (m === 'documentary') { setAspect('16:9'); setDuration(660); setRenderMode('storyboard-motion') }
+                else if (duration > 32) setDuration(32)
+              }} style={pill(mode === m)}>
+                {{ video: '🎬 Video', documentary: '🎥 Documentary · lamba', series: '📺 Series 7 din', ad: '🛍️ Ad', trend: '🔥 Trend topic' }[m]}
               </button>))}
+            {isDoc && <p style={{ color: '#cfc8b4', width: '100%', margin: '4px 0 0' }}>
+              Ek line do, Mugtee chapter-wise documentary script banayega — map, timeline, chart aur archival B-roll ke saath.
+              Hamesha Landscape 16:9. Tathya research checklist se verify karke hi bolna hai, invent nahi honge.
+            </p>}
           </div>
-          <textarea rows={3} placeholder="Ek line mein idea… jaise: Dadi ke haath ki chai, subah ki roshni mein"
+          <textarea rows={3} placeholder={isDoc ? "Documentary ka topic… jaise: Gujarat kaise business hub bana" : "Ek line mein idea… jaise: Dadi ke haath ki chai, subah ki roshni mein"}
             value={idea} onChange={e => setIdea(e.target.value)} aria-label="Video ka idea"
             style={{ width: '100%', boxSizing: 'border-box', background: '#0d0d0d', color: '#fff', border: '1px solid #333', borderRadius: 14, padding: 14, fontSize: 16, lineHeight: 1.5, resize: 'vertical', fontFamily: 'inherit' }} />
 
@@ -184,19 +228,21 @@ export default function DirectorPage() {
             <div>
               <div style={label}>FORMAT</div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <button style={pill(aspect === '9:16')} onClick={() => setAspect('9:16')}>📱 Vertical 9:16</button>
+                <button style={pill(aspect === '9:16')} onClick={() => { if (!isDoc) setAspect('9:16') }}>📱 Vertical 9:16</button>
                 <button style={pill(aspect === '16:9')} onClick={() => setAspect('16:9')}>🖥️ Landscape 16:9</button>
               </div>
-              <p style={{ color: '#9a937e', fontSize: 12, margin: '8px 0 0' }}>{aspect === '9:16' ? '720×1280 · Shorts / Reel' : '1280×720 · YouTube video'}</p>
+              <p style={{ color: '#9a937e', fontSize: 12, margin: '8px 0 0' }}>{isDoc ? 'Documentary hamesha Landscape 1280×720 · YouTube lamba video' : aspect === '9:16' ? '720×1280 · Shorts / Reel' : '1280×720 · YouTube video'}</p>
             </div>
             <div>
-              <div style={label}>SAMAY (SECOND)</div>
+              <div style={label}>{isDoc ? 'SAMAY (MINUTE)' : 'SAMAY (SECOND)'}</div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {[8, 16, 24, 32].map(d => (
-                  <button key={d} style={pill(duration === d)} onClick={() => setDuration(d)}>{d}s</button>
+                {(isDoc ? docDurations : [8, 16, 24, 32]).map(d => (
+                  <button key={d} style={pill(duration === d)} onClick={() => setDuration(d)}>{isDoc ? `${d / 60} min` : `${d}s`}</button>
                 ))}
               </div>
-              <p style={{ color: '#9a937e', fontSize: 12, margin: '8px 0 0' }}>{duration} second = {duration / 4} scene</p>
+              <p style={{ color: '#9a937e', fontSize: 12, margin: '8px 0 0' }}>
+                {isDoc ? `${duration / 60} minute = ${duration / 10} scene, chapter-wise render hoga` : `${duration} second = ${duration / 4} scene`}
+              </p>
             </div>
             <div>
               <div style={label}>MODEL</div>
@@ -213,12 +259,37 @@ export default function DirectorPage() {
             <div>
               <div style={label}>AWAAZ</div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <button style={pill(voiceProvider === 'voicestudio')} onClick={() => setVoiceProvider('voicestudio')}>🎙️ VoiceStudio · Free</button>
+                <button style={pill(voiceProvider === 'opensource')} onClick={() => setVoiceProvider('opensource')}>🎙️ Open-source · Free</button>
                 <button style={pill(voiceProvider === 'elevenlabs')} onClick={() => setVoiceProvider('elevenlabs')}>✨ ElevenLabs</button>
+                <button style={pill(voiceProvider === 'gemini')} onClick={() => setVoiceProvider('gemini')}>♊ Gemini Awaaz</button>
               </div>
               <p style={{ color: '#9a937e', fontSize: 12, margin: '8px 0 0' }}>
-                {voiceProvider === 'voicestudio' ? 'Free plan ki awaaz' : 'Server par key ho to ElevenLabs, na ho to free awaaz — jhootha label nahi'}
+                {voiceProvider === 'opensource'
+                  ? 'VoiceStudio / Kokoro / Piper — free, ya apna server jodo'
+                  : voiceProvider === 'gemini' ? 'Gemini ki natural Hindi awaaz, key na ho to free awaaz — jhootha label nahi'
+                  : 'Server key ya apni key — na chale to free awaaz, jhootha label nahi'}
               </p>
+              <details style={{ marginTop: 10 }}>
+                <summary style={{ cursor: 'pointer', fontWeight: 800, color: gold, fontSize: 13 }}>🔑 Apni API key / apna voice server</summary>
+                <div style={{ marginTop: 10 }}>
+                  {voiceProvider === 'elevenlabs' ? (<>
+                    <input style={inp} type="password" autoComplete="off" value={elevenKey}
+                      onChange={e => setElevenKey(e.target.value)} placeholder="ElevenLabs API key (optional)" aria-label="ElevenLabs API key" />
+                    <input style={inp} value={elevenVoiceId}
+                      onChange={e => setElevenVoiceId(e.target.value)} placeholder="Voice ID (optional)" aria-label="ElevenLabs Voice ID" />
+                  </>) : (<>
+                    <input style={inp} value={osUrl}
+                      onChange={e => setOsUrl(e.target.value)} placeholder="Apna TTS server URL — https://… (optional)" aria-label="Open-source TTS server URL" />
+                    <input style={inp} type="password" autoComplete="off" value={osKey}
+                      onChange={e => setOsKey(e.target.value)} placeholder="Us server ki API key (optional)" aria-label="Open-source server API key" />
+                    <input style={inp} value={osVoice}
+                      onChange={e => setOsVoice(e.target.value)} placeholder="Voice naam (optional)" aria-label="Open-source voice naam" />
+                  </>)}
+                  <p style={{ color: '#9a937e', fontSize: 12, margin: 0 }}>
+                    Key sirf is page par rehti hai, save nahi hoti. Khali chhodo to Mugtee ki free awaaz chalegi.
+                  </p>
+                </div>
+              </details>
             </div>
           </div>
 
@@ -233,7 +304,7 @@ export default function DirectorPage() {
           </details>
 
           <button style={{ ...btn, width: '100%', marginTop: 16 }} onClick={make}>
-            Plan banao (free) — {duration}s · {aspect === '9:16' ? 'Vertical' : 'Landscape'}
+            Plan banao (free) — {isDoc ? `${duration / 60} minute Documentary · Landscape` : `${duration}s · ${aspect === '9:16' ? 'Vertical' : 'Landscape'}`}
           </button>
           <p style={{ color: '#cfc8b4', marginBottom: 0 }}>{msg}</p>
           {progress !== null && (
@@ -248,8 +319,29 @@ export default function DirectorPage() {
           <h2 style={{ marginTop: 0 }}>Canvas — Storyboard {plan ? `· ${plan.scenes.length} scene · ${plan.totalSec} second` : ''}</h2>
           {!plan && <p style={{ color: '#9a937e' }}>Idea likho, scene yahan dikhenge. Har scene mein wahi locked character rahega.</p>}
           {plan?.seriesDays && <ul>{plan.seriesDays.map(d => <li key={d}>{d}</li>)}</ul>}
+          {plan?.documentary && (
+            <div style={{ marginBottom: 14 }}>
+              <p style={{ color: '#cfc8b4', marginTop: 0 }}>{plan.documentary.renderNote}</p>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {plan.documentary.chapters.map(c => (
+                  <button key={c.id} style={pill(docChapter === c.id)} onClick={() => setDocChapter(c.id)}>
+                    Chapter {c.id} · {c.title} · {Math.round(c.durationSec / 60 * 10) / 10} min
+                  </button>
+                ))}
+              </div>
+              {docCh && (
+                <div style={{ background: '#0d0d0d', border: '1px solid #3a3220', borderRadius: 12, padding: 12, marginTop: 10 }}>
+                  <b style={{ color: gold }}>Research checklist — Chapter {docCh.id}</b>
+                  <ul style={{ margin: '8px 0 0', paddingLeft: 18, color: '#cfc8b4' }}>
+                    {docCh.research.map(r => <li key={r}>{r}</li>)}
+                    {plan.documentary.researchChecklist.map(r => <li key={r}>{r}</li>)}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
           <div style={{ display: 'grid', gap: 12, gridTemplateColumns: `repeat(auto-fill,minmax(${aspect === '9:16' ? 170 : 260}px,1fr))` }}>
-            {plan?.scenes.map(s => (
+            {(plan?.documentary ? renderScenes : plan?.scenes ?? []).map(s => (
               <article key={s.id} style={{ background: '#0d0d0d', border: '1px solid #262626', borderRadius: 14, overflow: 'hidden' }}>
                 <div style={{
                   aspectRatio: aspect === '9:16' ? '9/12' : '16/9', display: 'flex', alignItems: 'flex-end', padding: 12,
@@ -261,7 +353,7 @@ export default function DirectorPage() {
                   <b>{s.title}</b>
                   <p style={{ margin: '6px 0' }}>🎙 {s.voiceLine}</p>
                   <p style={{ color: '#9a937e', fontSize: 13 }}>{s.visual}</p>
-                  <button onClick={() => setPlan({ ...plan, scenes: plan.scenes.map(x => x.id === s.id ? { ...x, status: 'redo' } : x) })}
+                  <button onClick={() => plan && setPlan({ ...plan, scenes: plan.scenes.map(x => x.id === s.id ? { ...x, status: 'redo' as const } : x) })}
                     style={{ background: '#1a1a1a', color: gold, border: `1px solid ${gold}`, borderRadius: 999, padding: '7px 12px', fontWeight: 800, cursor: 'pointer' }}>
                     Is scene ko redo karo
                   </button>
@@ -281,13 +373,32 @@ export default function DirectorPage() {
               ))}
             </div>
             <p style={{ color: '#cfc8b4' }}>{plan.caption}<br />{plan.hashtags.join(' ')}</p>
+            {plan.documentary && docCh && (
+              <p style={{ color: '#cfc8b4' }}>
+                Poori documentary credit: storyboard-motion <b style={{ color: gold }}>{plan.documentary.creditsStoryboard}</b>,
+                animation <b style={{ color: gold }}>{plan.documentary.creditsAnimation}</b> (35 second = 35 / 270 credit wala hisaab).
+                Abhi sirf Chapter {docCh.id} banege — {renderScenes.length} scene, {cost} credit. Baaki chapter ek-ek karke banao, phir jodo.
+              </p>
+            )}
             <p style={{ color: '#9a937e' }}>
               Chuna hua: <b style={{ color: '#f5f0e1' }}>{renderMode === 'animation' ? 'Animation · HF Wan' : 'Storyboard-motion · Free'}</b>
-              {' · '}<b style={{ color: '#f5f0e1' }}>{voiceProvider === 'elevenlabs' ? 'ElevenLabs awaaz' : 'VoiceStudio awaaz (free)'}</b>
+              {' · '}<b style={{ color: '#f5f0e1' }}>{voiceProvider === 'elevenlabs' ? 'ElevenLabs awaaz' : voiceProvider === 'gemini' ? 'Gemini awaaz' : 'Open-source awaaz (free)'}</b>
               {' · '}{cost} credit lagega. Storyboard free hai, credit sirf MP4 render par ek baar katega.
             </p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button style={{ ...btn, flex: '1 1 240px' }} onClick={renderMp4}>MP4 video banao — {cost} credit</button>
+              <button style={{ ...btn, flex: '1 1 240px' }} onClick={renderMp4}>
+                {plan.documentary ? `Chapter ${docChapter} ka MP4 banao — ${cost} credit` : `MP4 video banao — ${cost} credit`}
+              </button>
+              {plan.documentary && (
+                <button style={{ ...btn, background: '#1a1a1a', color: gold, border: `1px solid ${gold}` }} onClick={() => download('mugtee-documentary-script.txt',
+                  plan.documentary!.chapters.map(c =>
+                    `\n=== Chapter ${c.id}: ${c.title} (${c.durationSec} second) ===\n` +
+                    `Research: ${c.research.join(' | ')}\n` +
+                    plan.scenes.filter(sc => sc.id >= c.sceneFrom && sc.id <= c.sceneTo)
+                      .map(sc => `[Scene ${sc.id} · ${sc.visualType}] ${sc.voiceLine}\n  Visual: ${sc.visual}`).join('\n')
+                  ).join('\n') + `\n\nResearch checklist:\n- ${plan.documentary!.researchChecklist.join('\n- ')}\n`
+                )}>Poori script download</button>
+              )}
               <button style={{ ...btn, background: '#1a1a1a', color: gold, border: `1px solid ${gold}` }} onClick={() => download('mugtee-plan.json', JSON.stringify(plan, null, 2))}>Plan download</button>
               <button style={{ ...btn, background: '#1a1a1a', color: gold, border: `1px solid ${gold}` }} onClick={() => download('captions.srt', toSrt(plan))}>Captions download</button>
             </div>

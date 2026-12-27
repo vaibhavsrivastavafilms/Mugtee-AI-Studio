@@ -152,6 +152,52 @@ export function qcImagePrompt(
   return { prompt: finalPrompt, score: Math.max(0, score), pass: score >= 80, fixes, warnings }
 }
 
+/** Documentary B-roll prompt QC: map/timeline/chart/archival shot mein
+ *  character zabardasti nahi ghusana — wahan jagah aur tathya hero hai.
+ *  Niyam: landscape, no text/logo, log door-chhote (ek sar ek chehra),
+ *  padhne layak shabd nahi (galat text ban jaata hai). */
+export function qcBrollPrompt(
+  rawPrompt: string,
+  aspect: '9:16' | '16:9' = '16:9',
+): PromptQcResult {
+  const fixes: string[] = []
+  const warnings: string[] = []
+  let prompt = String(rawPrompt || '').replace(/\s+/g, ' ').trim()
+  if (/[^\x00-\x7F]/.test(prompt)) {
+    prompt = prompt.replace(/[^\x00-\x7F]+/g, ' ').replace(/\s+/g, ' ').trim()
+    fixes.push('Hindi akshar hataye (image model English samajhta hai)')
+  }
+  const required: Array<[RegExp, string, string]> = [
+    [/documentary/i, 'cinematic documentary still', 'documentary style joda'],
+    [aspect === '9:16' ? /vertical/i : /landscape/i, aspect === '9:16' ? 'vertical 9:16' : 'landscape 16:9', 'aspect joda'],
+    [/no text/i, 'no text, no watermark, no logo, no readable words', 'no text/logo joda (galat shabd nahi banenge)'],
+    [/distant|no people|empty/i, 'people distant and small, each one head one face, no duplicate', 'log door-chhote rakhe (do sar wali galti band)'],
+    [/photorealistic|realistic/i, 'photorealistic', 'asal jaisa mahaul joda'],
+  ]
+  const additions: string[] = []
+  for (const [re, clause, note] of required) {
+    if (!re.test(prompt)) { additions.push(clause); fixes.push(note) }
+  }
+  let parts = dedupeSegments(prompt.split(',').map(p => p.trim()).filter(Boolean))
+  const tail = additions.join(', ')
+  const budget = MAX_LEN - (tail ? tail.length + 2 : 0)
+  while (parts.join(', ').length > budget && parts.length > 2) {
+    parts.splice(2, 1)
+    if (!fixes.includes('lamba prompt chhota kiya (style bachakar)')) {
+      fixes.push('lamba prompt chhota kiya (style bachakar)')
+    }
+  }
+  let finalPrompt = [parts.join(', '), tail].filter(Boolean).join(', ')
+  if (finalPrompt.length > MAX_LEN) {
+    finalPrompt = finalPrompt.slice(0, MAX_LEN).replace(/\s+\S*$/, '')
+    warnings.push('prompt bahut lamba tha, seema par kata')
+  }
+  const checks = [/documentary/i, aspect === '9:16' ? /vertical/i : /landscape/i, /no text/i, /photorealistic/i]
+  const hit = checks.filter(re => re.test(finalPrompt)).length
+  const score = Math.round((hit / checks.length) * 100)
+  return { prompt: finalPrompt, score, pass: score >= 80, fixes, warnings }
+}
+
 /** Animation (image-to-video) prompt QC: harkat mein chehra na badle,
  *  naya sar/haath na bane, naya character na ghuse. */
 export function qcAnimationPrompt(rawPrompt: string, character: PromptQcCharacter): PromptQcResult {

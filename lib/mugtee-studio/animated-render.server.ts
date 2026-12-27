@@ -7,6 +7,7 @@ import {
 import { animateWithModel, anyVideoModelConfigured } from './model-adapters.server'
 import type { RenderMode } from './render-plan'
 import { qcImagePrompt, qcAnimationPrompt, QC_NEGATIVE_PROMPT } from './prompt-qc'
+import { geminiImage, geminiImageFirst } from './gemini.server'
 
 // Animated scene render — mugtee.in khud banata hai, caption-motion nahi:
 //   1. Storyboard image: free Pollinations route (bina key), ya
@@ -94,11 +95,15 @@ async function fetchT(url: string, init: RequestInit, timeoutMs: number): Promis
   }
 }
 
-// Storyboard image bytes — route chain, ek down ho to doosra free route:
+// Storyboard image bytes — route chain, ek down ho to doosra route:
 //   1. STORYBOARD_IMAGE_API_URL bridge (env ho to)
-//   2. Pollinations flux free (referrer ke saath, 402/429 retry)
-//   3. HuggingFace Inference FLUX.1-schnell (HF_TOKEN env ho to, free quota)
-//   4. Pollinations dobara, chhota prompt + doosra seed
+//   2. Gemini Nano Banana — sirf GEMINI_IMAGE_ENABLED=1 ho to pehle
+//      (paid-tier par per-image paisa, isliye explicit flag chahiye)
+//   3. Pollinations flux free (referrer ke saath, 402/429 retry)
+//   4. HuggingFace Inference FLUX.1-schnell (HF_TOKEN env ho to, free quota)
+//   5. HF Space FLUX, phir Pollinations dobara chhota prompt
+//   6. Gemini Nano Banana fallback — free route sab fail hon tab,
+//      taaki video ruke nahi aur paisa bina wajah na lage
 // Sab fail = null, caller saaf error dega — gradient final kabhi nahi.
 export interface StoryboardResult { buffer: Buffer; route: string }
 
@@ -220,6 +225,10 @@ export async function storyboardImage(prompt: string, aspect: '9:16' | '16:9', s
         }
       }
     }
+    if (geminiImageFirst()) {
+      const gem = await geminiImage(prompt, aspect)
+      if (gem) return { buffer: gem, route: 'gemini-nano-banana' }
+    }
     const pol = await pollinations(prompt, aspect, seed, 1)
     if (pol) return { buffer: pol, route: 'pollinations' }
     const hf = await hfInference(prompt, aspect, seed)
@@ -228,6 +237,8 @@ export async function storyboardImage(prompt: string, aspect: '9:16' | '16:9', s
     if (space) return { buffer: space, route: 'hf-space-flux' }
     const pol2 = await pollinations(prompt.slice(0, 220), aspect, seed + 7, 1)
     if (pol2) return { buffer: pol2, route: 'pollinations-retry' }
+    const gemFallback = await geminiImage(prompt, aspect)
+    if (gemFallback) return { buffer: gemFallback, route: 'gemini-nano-banana-fallback' }
     return null
   } catch {
     return null

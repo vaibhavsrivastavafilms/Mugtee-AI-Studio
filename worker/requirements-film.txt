@@ -1,0 +1,6 @@
+# Bhaari/optional — sirf jis tool ki zarurat ho wahi lagao
+manim
+moviepy
+whisperx
+chatterbox-tts
+# Blender alag install hota hai (blender CLI), ComfyUI alag GPU machine par

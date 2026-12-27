@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server'
 import { modelRegistrySummary } from '@/lib/mugtee-studio/model-adapters.server'
+import { toolsSummary } from '@/lib/mugtee-studio/tools/registry'
+import { voiceStatusSummary } from '@/lib/mugtee-studio/voice-providers.server'
+import { geminiStatus } from '@/lib/mugtee-studio/gemini.server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -45,6 +48,15 @@ export async function GET() {
   // MITO-class model registry: kitne model key ke saath taiyaar —
   // naam aur ginti hi, secret kabhi nahi.
   checks.models = modelRegistrySummary()
+  checks.tools = toolsSummary()
+  // Awaaz: ElevenLabs server/BYOK, open-source raaste — secret kabhi nahi.
+  checks.voice = voiceStatusSummary()
+  // Gemini (28 Dec): script brain + awaaz + tasveer fallback —
+  // kaun sa hissa chalu hai, secret kabhi nahi.
+  checks.gemini = geminiStatus()
+  if (checks.gemini !== 'key-nahi' && checks.gemini !== 'band') {
+    checks.imageRoute = `${checks.imageRoute}+gemini`
+  }
   checks.payment = process.env.RAZORPAY_KEY_ID ? 'configured' : 'not-configured'
   checks.chatbot = process.env.EMERGENT_LLM_KEY ? 'configured' : 'not-configured'
   const degraded = checks.supabase !== 'ok'

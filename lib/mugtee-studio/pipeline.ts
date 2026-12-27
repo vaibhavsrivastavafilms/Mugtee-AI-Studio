@@ -1,19 +1,27 @@
 // Mugtee Director pipeline — deterministic, koi paid API nahi.
 // Ek line -> script -> scene breakdown -> storyboard prompt -> timeline.
 import { writeScript } from './script-engine'
+import type { DocumentaryMeta } from './documentary'
 export { VIDEO_CREDIT_COST } from './render-plan'
 export type { RenderMode, PlanId } from './render-plan'
-export type Mode = 'video' | 'series' | 'ad' | 'trend'
+export type { DocumentaryMeta, DocumentaryChapter } from './documentary'
+export type Mode = 'video' | 'series' | 'ad' | 'trend' | 'documentary'
 export interface CharacterLock { name: string; look: string; voice: string; lookEn?: string }
 export interface Scene {
   id: number; title: string; voiceLine: string; visual: string
   imagePrompt: string; durationSec: number; status: 'ready' | 'redo'
+  /** Documentary mein scene kis chapter ka hai aur B-roll kis type ka. */
+  chapter?: string; visualType?: string
 }
 export interface Plan {
   mode: Mode; title: string; hook: string; scenes: Scene[]
   totalSec: number; credits: number; animationCredits?: number; character: CharacterLock
   seriesDays?: string[]; caption: string; hashtags: string[]
   angle?: string; topic?: string; seed?: number
+  /** Sirf documentary mode mein: chapter, research checklist, credit. */
+  documentary?: DocumentaryMeta
+  /** Script kisne likhi — 'gemini' ya 'mugtee-script-engine', sachchai ke liye. */
+  brain?: string
 }
 // Video ka hisaab saaf hai (27 Dec 2026 costing): 1 video = lagbhag 35 second.
 // Animation video = 270 credit, storyboard-motion video = 35 credit.
@@ -35,7 +43,7 @@ export function makePlan(ideaRaw: string, mode: Mode, character: CharacterLock, 
 }
 export function toSrt(plan: Plan): string {
   let t = 0
-  const fmt = (s: number) => `00:${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')},000`
+  const fmt = (s: number) => `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')},000`
   return plan.scenes.map((s, i) => { const a = fmt(t); t += s.durationSec; return `${i + 1}\n${a} --> ${fmt(t)}\n${s.voiceLine}\n` }).join('\n')
 }
 export const TREND_TOPICS = [

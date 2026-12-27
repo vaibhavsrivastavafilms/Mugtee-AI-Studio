@@ -5,6 +5,7 @@
 import type { CharacterLock, Mode, Plan, Scene } from './pipeline'
 import { VIDEO_CREDIT_COST } from './render-plan'
 import { qcImagePrompt } from './prompt-qc'
+import { writeDocumentary } from './documentary'
 
 // ---------- RNG: seed se chalta hai, har call par naya seed = nayi script ----------
 function hash(s: string): number {
@@ -30,7 +31,7 @@ function pickMany<T>(r: Rand, arr: readonly T[], n: number): T[] {
 }
 
 // ---------- Idea samjho: topic, samay, saaf shabd ----------
-const STOP = new Set(('create make video videos second seconds sec minute minutes min reel reels short shorts ' +
+const STOP = new Set(('create make video videos second seconds sec minute minutes min reel reels short shorts documentary documenting long film ' +
   'banao banana banaye karo karna chahiye please ek ka ki ke ko mein me par se aur hai hain ho wala wali ' +
   'the a an of for on in to with and or my mera meri apna apni do de doon chahiye want need give').split(' '))
 export function extractTopic(idea: string): string {
@@ -411,6 +412,12 @@ export function writeScript(ideaRaw: string, mode: Mode, opts: ScriptOptions = {
   // Character: user ne khud chuna ho to wahi, warna topic ke hisaab se.
   const userChar = opts.character && opts.character.name && opts.character.name !== 'Mugtee' ? opts.character : null
   const character = userChar ?? (world.id === 'generic' || world.characters.length > 1 ? pick(r, world.characters) : world.characters[0])
+
+  // Documentary: lamba video, chapter-wise, hamesha Landscape 16:9.
+  // Host wahi locked character, B-roll map/timeline/chart/archival.
+  if (mode === 'documentary') {
+    return writeDocumentary(idea, { seed, character, topic, durationSec: opts.durationSec })
+  }
 
   const totalSec = opts.durationSec && [8, 16, 24, 32].includes(opts.durationSec) ? opts.durationSec : parseDurationSec(idea, mode)
   const sceneCount = Math.max(2, Math.min(12, Math.round(totalSec / (opts.durationSec ? 4 : 5))))

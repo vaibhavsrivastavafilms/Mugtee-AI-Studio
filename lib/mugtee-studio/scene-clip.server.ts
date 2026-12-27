@@ -6,8 +6,7 @@ import { join } from 'path'
 import { resolveFfmpegPath } from '@/lib/video/ffmpeg-path.server'
 import { renderAnimatedSceneDetailed } from './animated-render.server'
 import { renderCaptionPng } from './caption-overlay.server'
-import { synthesizeVoiceStudioTts, synthesizeKokoroTts } from '@/lib/voice/local-tts.server'
-import { synthesizeHindiTts } from './hindi-tts.server'
+import { synthesizeSceneVoice, type VoiceConfigInput, type VoiceProviderChoice } from './voice-providers.server'
 import type { RenderMode } from './render-plan'
 
 // Ek scene ka final clip: animated (Wan) ya caption fallback + caption burn
@@ -30,8 +29,10 @@ export interface SceneClipInput {
   renderMode?: RenderMode
   /** MITO-class video model id (model-registry.ts), animation mode mein. */
   modelId?: string
-  /** User ki chuni awaaz — elevenlabs sirf server key ho tab, warna free fallback. */
-  voiceProvider?: 'voicestudio' | 'elevenlabs'
+  /** User ki chuni awaaz — ElevenLabs (server/BYOK key) ya open-source. */
+  voiceProvider?: VoiceProviderChoice
+  /** BYOK key/server — sirf is render ke liye, save nahi hota. */
+  voiceConfig?: VoiceConfigInput
   character: { name: string; look: string; voice?: string; lookEn?: string }
 }
 
@@ -57,51 +58,6 @@ function run(bin: string, args: string[]): Promise<void> {
   })
 }
 
-async function elevenLabsVoice(text: string): Promise<Buffer | null> {
-  const key = process.env.ELEVENLABS_API_KEY
-  if (!key) return null
-  const voiceId = process.env.ELEVENLABS_VOICE_ID || '21m00Tcm4TlvDq8ikWAM'
-  try {
-    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
-      method: 'POST',
-      headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, model_id: 'eleven_multilingual_v2' }),
-    })
-    if (!r.ok) return null
-    const buf = Buffer.from(await r.arrayBuffer())
-    return buf.length > 1000 ? buf : null
-  } catch { return null }
-}
-
-async function sceneVoice(text: string, planName: string, voiceProvider?: string): Promise<{ buffer: Buffer | null; route: string }> {
-  if (!text.trim()) return { buffer: null, route: 'caption-only' }
-  try {
-    // ElevenLabs user ne chuna ho aur server par key ho tabhi chalega;
-    // key na ho to jhootha label nahi, free awaaz fallback milegi.
-    if (voiceProvider === 'elevenlabs') {
-      const el = await elevenLabsVoice(text)
-      if (el) return { buffer: el, route: 'elevenlabs' }
-    }
-    if (planName === 'free') {
-      const vs = await synthesizeVoiceStudioTts(text).catch(() => null)
-      if (vs) return { buffer: vs, route: 'voicestudio' }
-      const ko = await synthesizeKokoroTts(text).catch(() => null)
-      if (ko) return { buffer: ko, route: 'kokoro' }
-    } else {
-      // Paid plan: VoiceStudio bilkul nahi.
-      const ko = await synthesizeKokoroTts(text).catch(() => null)
-      if (ko) return { buffer: ko, route: 'kokoro' }
-    }
-    // Free Hindi voice fallback — env route na ho to video silent
-    // nahi banega (live dikkat 27 Dec: voice aa hi nahi rahi thi).
-    const hi = await synthesizeHindiTts(text).catch(() => null)
-    if (hi) return { buffer: hi, route: 'hindi-tts-free' }
-    return { buffer: null, route: 'caption-only' }
-  } catch {
-    return { buffer: null, route: 'caption-only' }
-  }
-}
-
 export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult> {
   const W = s.aspect === '16:9' ? 1280 : 720
   const H = s.aspect === '16:9' ? 720 : 1280
@@ -125,7 +81,11 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
         modelId: s.modelId,
         allowPaidApi: s.planName !== 'free',
       }),
-      sceneVoice(s.voiceLine, s.planName, s.voiceProvider),
+      synthesizeSceneVoice({
+        text: s.voiceLine, planName: s.planName,
+        provider: s.voiceProvider || 'opensource',
+        config: s.voiceConfig, voiceHint: s.character.voice, characterName: s.character.name,
+      }),
     ])
 
     const out = join(dir, 'scene.mp4')
