@@ -16,9 +16,10 @@ import 'server-only'
 //   WAN_DISABLED=1  animated band karo (caption fallback)
 
 export const DEFAULT_WAN_SPACES = [
+  // 27 Dec 2026 live-proven: isi Space se asal Wan clip bane the.
+  'https://zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space',
   'https://ridinthatjawn-wan-2-2-i2v-14b-custom-lora.hf.space',
   'https://saravutw-wan2-2-i2v-lightning-4-8step-custom.hf.space',
-  'https://amisima-wan-2-2-i2v-studio.hf.space',
 ]
 
 export function wanSpaces(): string[] {
@@ -31,22 +32,27 @@ export function wanBridgeEnabled(): boolean {
   return process.env.WAN_DISABLED !== '1' && wanSpaces().length > 0
 }
 
-function authHeaders(): Record<string, string> {
-  const token = process.env.HF_TOKEN?.trim() || process.env.WAN_API_TOKEN?.trim()
-  return token ? { Authorization: `Bearer ${token}` } : {}
+// HF_TOKENS: comma-separated free-account tokens, quota khatm ho to agla.
+// HF_TOKEN / WAN_API_TOKEN purana single-token raasta bhi chalta hai.
+export function hfTokens(): string[] {
+  const list = (process.env.HF_TOKENS || '').split(',').map(t => t.trim()).filter(Boolean)
+  const single = process.env.HF_TOKEN?.trim() || process.env.WAN_API_TOKEN?.trim()
+  if (single && !list.includes(single)) list.push(single)
+  return list
 }
 
 // Cookie jar — HF Spaces ke kai replicas hote hain; sticky session cookie
 // bina upload/call/result alag replica par jaakar 404 deta hai.
 class SpaceClient {
   private cookie = ''
+  constructor(private token: string = '') {}
   async fetch(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
     const ctrl = new AbortController()
     const t = setTimeout(() => ctrl.abort(), timeoutMs)
     try {
       const r = await fetch(url, {
         ...init, signal: ctrl.signal,
-        headers: { ...authHeaders(), ...(this.cookie ? { Cookie: this.cookie } : {}), ...(init.headers || {}) },
+        headers: { ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}), ...(this.cookie ? { Cookie: this.cookie } : {}), ...(init.headers || {}) },
       })
       const setCookies = (r.headers as any).getSetCookie?.() as string[] | undefined
       if (setCookies?.length) this.cookie = setCookies.map(c => c.split(';')[0]).join('; ')
@@ -61,9 +67,9 @@ interface GradioParam { label: string; component: string; parameter_default?: un
 interface GradioEndpoint { parameters: GradioParam[]; returns: { component: string }[] }
 
 async function animateOnSpace(
-  host: string, image: Buffer, prompt: string, durationSec: number, timeoutMs: number,
+  host: string, image: Buffer, prompt: string, durationSec: number, timeoutMs: number, token: string = '',
 ): Promise<Buffer> {
-  const client = new SpaceClient()
+  const client = new SpaceClient(token)
   await client.fetch(`${host}/`, {}, 30000).catch(() => null) // sticky session cookie
   const infoRes = await client.fetch(`${host}/gradio_api/info`, {}, 30000)
   if (!infoRes.ok) throw new Error(`space info ${infoRes.status}`)
@@ -93,22 +99,30 @@ async function animateOnSpace(
     if (/duration/i.test(p.label)) data[i] = Math.min(5, Math.max(2, durationSec))
   })
 
-  const callRes = await client.fetch(`${host}/gradio_api/call/${fn}`, {
+  // fn_index /config se lo, phir queue/join — /call wala raasta kai Spaces
+  // par 404 deta tha, queue wala asal result/quota jawab deta hai.
+  let fnIndex = 0
+  try {
+    const cfgRes = await client.fetch(`${host}/config`, {}, 30000)
+    if (cfgRes.ok) {
+      const cfg = await cfgRes.json() as any
+      const idx = (cfg.dependencies || []).findIndex((d: any) => d.api_name === fn)
+      if (idx >= 0) fnIndex = idx
+    }
+  } catch { /* fnIndex 0 */ }
+  const sessionHash = 'mugtee' + Math.random().toString(36).slice(2, 12)
+  const joinRes = await client.fetch(`${host}/gradio_api/queue/join`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ data, session_hash: 'mugtee' + Math.random().toString(36).slice(2, 10) }),
+    body: JSON.stringify({ data, fn_index: fnIndex, session_hash: sessionHash }),
   }, 60000)
-  if (!callRes.ok) throw new Error(`call ${callRes.status}`)
-  const { event_id } = await callRes.json() as { event_id?: string }
-  if (!event_id) throw new Error('event_id nahi mila')
-
-  const sse = await client.fetch(`${host}/gradio_api/call/${fn}/${event_id}`, {
+  if (!joinRes.ok) throw new Error(`queue join ${joinRes.status}`)
+  const sse = await client.fetch(`${host}/gradio_api/queue/data?session_hash=${sessionHash}`, {
     headers: { Accept: 'text/event-stream' },
   }, timeoutMs)
   if (!sse.ok || !sse.body) throw new Error(`sse ${sse.status}`)
   const reader = sse.body.getReader()
   const dec = new TextDecoder()
   let buf = ''
-  let event = ''
   let result: unknown = null
   let errorMsg = ''
   for (;;) {
@@ -118,17 +132,14 @@ async function animateOnSpace(
     const lines = buf.split('\n')
     buf = lines.pop() || ''
     for (const line of lines) {
-      if (line.startsWith('event:')) event = line.slice(6).trim()
-      else if (line.startsWith('data:')) {
-        const raw = line.slice(5).trim()
-        if (event === 'complete') { try { result = JSON.parse(raw) } catch { /* ignore */ } }
-        else if (event === 'error') {
-          try {
-            const parsed = JSON.parse(raw)
-            errorMsg = typeof parsed === 'string' ? parsed : (parsed?.error || parsed?.message || raw)
-          } catch { errorMsg = raw }
+      if (!line.startsWith('data:')) continue
+      try {
+        const msg = JSON.parse(line.slice(5).trim())
+        if (msg.msg === 'process_completed') {
+          if (msg.success && msg.output?.data) result = msg.output.data
+          else errorMsg = String(msg.output?.error || msg.title || 'generation fail')
         }
-      }
+      } catch { /* ignore */ }
     }
     if (result || errorMsg) break
   }
@@ -151,21 +162,26 @@ export async function animateWithWan(
 ): Promise<WanResult> {
   if (!wanBridgeEnabled()) return { buffer: null, reason: 'animated band hai (WAN_DISABLED)' }
   const reasons: string[] = []
-  for (const host of wanSpaces()) {
-    // 404 replica/session ki gadbad hoti hai — usi Space par dobara try karo.
-    for (let attempt = 0; attempt < 3; attempt++) {
+  const tokens = hfTokens()
+  const tokenRounds = tokens.length ? tokens : ['']
+  for (const token of tokenRounds) {
+   for (const host of wanSpaces()) {
+    for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const buffer = await animateOnSpace(host, image, prompt, durationSec, timeoutMs)
+        const buffer = await animateOnSpace(host, image, prompt, durationSec, timeoutMs, token)
         if (buffer.length > 10000) return { buffer, reason: `animated: ${host}` }
         reasons.push(`${host}: khaali video`)
         break
       } catch (e: any) {
         const msg = String(e?.message || e).slice(0, 160)
         if (/404/.test(msg) && attempt < 2) continue
-        reasons.push(`${host}: ${/quota|exceeded/i.test(msg) ? 'ZeroGPU quota khatm — HF_TOKEN env lagao' : msg}`)
+        reasons.push(`${host}: ${/quota|exceeded/i.test(msg) ? 'ZeroGPU quota khatm' : msg}`)
         break
       }
     }
+   }
+   // Is token ka quota khatm — agla token try karo, warna ruk jao.
+   if (!reasons.some(r => /quota/i.test(r))) break
   }
   return { buffer: null, reason: reasons.join(' | ') }
 }

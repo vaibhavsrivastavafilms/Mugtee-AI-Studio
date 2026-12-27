@@ -21,6 +21,10 @@ export async function GET() {
   } else checks.supabase = 'not-configured'
   checks.imageRoute = process.env.STORYBOARD_IMAGE_API_URL ? 'bridge'
     : process.env.HF_TOKEN ? 'pollinations+hf' : 'pollinations'
+  const hfCount = (process.env.HF_TOKENS || '').split(',').filter(t => t.trim()).length
+    + (process.env.HF_TOKEN || process.env.WAN_API_TOKEN ? 1 : 0)
+  checks.animation = process.env.WAN_DISABLED === '1' ? 'band'
+    : hfCount ? `wan-spaces+${hfCount}-token` : 'wan-spaces-anonymous-quota'
   checks.payment = process.env.RAZORPAY_KEY_ID ? 'configured' : 'not-configured'
   checks.chatbot = process.env.EMERGENT_LLM_KEY ? 'configured' : 'not-configured'
   const degraded = checks.supabase !== 'ok'
