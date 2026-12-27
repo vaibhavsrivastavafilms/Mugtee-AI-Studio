@@ -1,70 +1,85 @@
 'use client'
+// Mugtee Director — Mito jaisa studio layout, apne matte black-gold
+// style mein (Vaibhav, 28 Dec 2026): upar prompt composer, usi mein
+// format / duration / model / voice ke saaf option, neeche canvas
+// storyboard aur timeline. Home se aaye option query se lag jate hain.
 import { useEffect, useState } from 'react'
+import MugteeNav from '@/components/mugtee-nav'
 import { PLANS, toSrt, VIDEO_CREDIT_COST, type Mode, type Plan, type RenderMode } from '@/lib/mugtee-studio/pipeline'
+
 const gold = '#d4af37'
+const card: React.CSSProperties = { background: '#121212', border: '1px solid #262626', borderRadius: 18, padding: 18 }
+const inp: React.CSSProperties = { width: '100%', boxSizing: 'border-box', background: '#0d0d0d', color: '#fff', border: '1px solid #333', borderRadius: 12, padding: 12, marginBottom: 8, fontFamily: 'inherit' }
+const btn: React.CSSProperties = { background: gold, color: '#111', border: 0, borderRadius: 14, padding: '15px 20px', fontWeight: 900, fontSize: 16, cursor: 'pointer' }
+const pill = (on: boolean): React.CSSProperties => ({
+  padding: '9px 14px', borderRadius: 999, fontWeight: 800, fontSize: 13, cursor: 'pointer',
+  border: `1px solid ${on ? gold : '#3a3a3a'}`, background: on ? gold : '#1a1a1a', color: on ? '#111' : '#f5f0e1',
+})
+const label: React.CSSProperties = { fontSize: 11, letterSpacing: 2, color: '#9a937e', fontWeight: 900, marginBottom: 8 }
+
+type VoiceProvider = 'voicestudio' | 'elevenlabs'
+
 export default function DirectorPage() {
   const [idea, setIdea] = useState('')
   const [mode, setMode] = useState<Mode>('video')
   const [aspect, setAspect] = useState<'9:16' | '16:9'>('9:16')
+  const [duration, setDuration] = useState(32)
+  const [voiceProvider, setVoiceProvider] = useState<VoiceProvider>('voicestudio')
   const [charCustom, setCharCustom] = useState(false)
   const [char, setChar] = useState({ name: 'Mugtee', look: 'black-gold hooded robot, gold cat ears, funny', voice: 'Hindi, dost jaisi' })
   const [plan, setPlan] = useState<Plan | null>(null)
   const [credits, setCredits] = useState(500)
   const [progress, setProgress] = useState<number | null>(null)
-  const [msg, setMsg] = useState('Namaste! Ek line mein idea likho, main poori film ka plan banata hoon.')
+  const [msg, setMsg] = useState('Namaste! Ek line mein idea likho, format aur samay chuno, main poori film ka plan banata hoon.')
   const [videoUrl, setVideoUrl] = useState('')
   const [videoBlob, setVideoBlob] = useState<Blob | null>(null)
-  // Render plan: Free = storyboard-motion (35 credit), Creator ₹499
-  // = credit se animation (270 credit). Server asal plan check karta
-  // hai — paid plan na ho to animation storyboard-motion banega aur
-  // credit ka farak wapas milega.
   const [renderMode, setRenderMode] = useState<RenderMode>('animation')
+
   useEffect(() => {
     const c = localStorage.getItem('mugtee-credits'); if (c) setCredits(+c)
     const p = localStorage.getItem('mugtee-plan'); if (p) setPlan(JSON.parse(p))
     const ch = localStorage.getItem('mugtee-character'); if (ch) setChar(JSON.parse(ch))
+    // Home composer se aaye option yahan lag jayein.
+    const q = new URLSearchParams(window.location.search)
+    if (q.get('idea')) setIdea(q.get('idea')!)
+    if (q.get('aspect') === '16:9') setAspect('16:9')
+    const d = Number(q.get('duration')); if ([8, 16, 24, 32].includes(d)) setDuration(d)
+    if (q.get('model') === 'storyboard-motion') setRenderMode('storyboard-motion')
+    if (q.get('voice') === 'elevenlabs') setVoiceProvider('elevenlabs')
   }, [])
+
   async function make() {
     setMsg('Plan ban raha hai…')
-    const r = await fetch('/api/director/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idea, mode, aspect, character: char, characterCustom: charCustom }) })
+    const r = await fetch('/api/director/plan', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idea, mode, aspect, durationSec: duration, character: char, characterCustom: charCustom }),
+    })
     const d = await r.json()
     if (!r.ok) { setMsg(d.error || 'Kuch gadbad hui.'); return }
     setPlan(d.plan); localStorage.setItem('mugtee-plan', JSON.stringify(d.plan))
-    // Project persistence: login ho to server (Supabase projects) par
-    // save, guest ho to browser mein — refresh par plan wapas milega.
     fetch('/api/director/project-save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: idea.slice(0, 120), prompt: idea, plan: d.plan }) })
       .then(r => r.json()).then(sv => { if (sv?.projectId) localStorage.setItem('mugtee-project-id', sv.projectId) }).catch(() => {})
     if (d.plan.character) { setChar(d.plan.character); setCharCustom(false); localStorage.setItem('mugtee-character', JSON.stringify(d.plan.character)) }
-    setMsg(`Plan taiyaar: ${d.plan.scenes.length} scene, ${d.plan.totalSec} second, ${d.plan.credits} credits lagenge. OK ho to Generate dabao.`)
+    setMsg(`Plan taiyaar: ${d.plan.scenes.length} scene, ${d.plan.totalSec} second, ${aspect === '9:16' ? 'Vertical 9:16' : 'Landscape 16:9'}. OK ho to neeche MP4 banao.`)
   }
-  function generate() {
-    if (!plan) return
-    // Storyboard taiyaar karna free hai — credit sirf MP4 render par
-    // ek baar katega (35 storyboard-motion / 270 animation).
-    setProgress(0)
-    const iv = setInterval(() => setProgress(p => {
-      if (p === null || p >= 100) { clearInterval(iv); setMsg('Storyboard + script + captions taiyaar. Neeche se download karo. Video render queue mein hai.'); return 100 }
-      return p + 10
-    }), 400)
-  }
+
   async function renderMp4() {
     if (!plan) return
     const cost = renderMode === 'animation' ? VIDEO_CREDIT_COST.animation : VIDEO_CREDIT_COST.storyboardMotion
     if (credits < cost) { setMsg(`Credits kam hain — is video ke ${cost} credit chahiye. Plan page se bada pack lo.`); return }
     const afterReserve = credits - cost
     setCredits(afterReserve); localStorage.setItem('mugtee-credits', String(afterReserve))
-    // Job queue: har scene alag render (storyboard -> animate -> caption+voice),
-    // phir assemble. Progress asli hai, timeout poori film ko nahi maarta.
     const clips: Blob[] = []
     let animated = 0
     let reason = ''
+    let voiceRoute = ''
     try {
       for (let i = 0; i < plan.scenes.length; i++) {
-        setMsg(`Scene ${i + 1}/${plan.scenes.length} ban raha hai — storyboard, animation, awaaz…`)
+        setMsg(`Scene ${i + 1}/${plan.scenes.length} ban raha hai — storyboard, ${renderMode === 'animation' ? 'animation' : 'motion'}, awaaz…`)
         setProgress(Math.round((i / plan.scenes.length) * 85))
         const r = await fetch('/api/director/render-scene', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ scene: plan.scenes[i], renderMode, aspect, character: char, totalSec: plan.totalSec }),
+          body: JSON.stringify({ scene: plan.scenes[i], renderMode, aspect, character: char, totalSec: plan.totalSec, voiceProvider }),
         })
         if (!r.ok) {
           const d = await r.json().catch(() => ({}))
@@ -74,12 +89,10 @@ export default function DirectorPage() {
         }
         if (r.headers.get('X-Mugtee-Animated') === 'yes') animated++
         else reason = decodeURIComponent(r.headers.get('X-Mugtee-Reason') || '')
+        voiceRoute = r.headers.get('X-Mugtee-Voice-Route') || voiceRoute
         clips.push(await r.blob())
       }
       setMsg('Aakhri jod lag raha hai…'); setProgress(92)
-      // Vercel payload seema 4.5MB: clips zyada bade hon to pehle
-      // chhote samooh jodo, phir unhe jodo — 7-scene video isi par
-      // 413 se fail hua tha (27 Dec raat).
       const assembleOnce = async (parts: Blob[]): Promise<Blob> => {
         const form = new FormData()
         parts.forEach((c, i) => form.append('clips', c, `scene-${i}.mp4`))
@@ -114,116 +127,192 @@ export default function DirectorPage() {
       if (!blob.size || !blob.type.includes('video')) { setCredits(credits); localStorage.setItem('mugtee-credits', String(credits)); setMsg('Video file khaali aayi. Credit wapas mil gaye, dobara try karo.'); return }
       const url = URL.createObjectURL(blob)
       setVideoBlob(blob); setVideoUrl(url)
-      // iPhone Safari async auto-download rok deta hai, isliye neeche bada
-      // download button + video preview dikhta hai. Desktop par auto bhi chalega.
       const a = document.createElement('a')
       a.href = url; a.download = 'mugtee-video.mp4'; document.body.appendChild(a); a.click(); a.remove()
       setProgress(100)
       if (renderMode === 'animation' && animated === 0) {
-        // Animation nahi bana to sirf storyboard-motion ka credit kata,
-        // farak (270-35=235) wapas.
         const refunded = afterReserve + (VIDEO_CREDIT_COST.animation - VIDEO_CREDIT_COST.storyboardMotion)
         setCredits(refunded); localStorage.setItem('mugtee-credits', String(refunded))
       }
-      setMsg(animated > 0
+      const voiceNote = voiceProvider === 'elevenlabs'
+        ? (voiceRoute === 'elevenlabs' ? ' Awaaz ElevenLabs ki hai.' : ' ElevenLabs key nahi mili, awaaz free wali lagi hai.')
+        : ' Awaaz VoiceStudio (free) ki hai.'
+      setMsg((animated > 0
         ? `MP4 taiyaar — ${animated}/${plan.scenes.length} scene animated (${cost} credit), download ho gaya.`
         : renderMode === 'animation'
           ? `MP4 taiyaar hai storyboard-motion mein, neeche se download karo. Animation nahi bana isliye sirf ${VIDEO_CREDIT_COST.storyboardMotion} credit kate, baaki wapas. Wajah: ${reason || 'animation quota/API band hai'}`
-          : `MP4 taiyaar hai storyboard-motion mein (${cost} credit), neeche se download karo.`)
+          : `MP4 taiyaar hai storyboard-motion mein (${cost} credit), neeche se download karo.`) + voiceNote)
     } catch {
       setCredits(credits); localStorage.setItem('mugtee-credits', String(credits))
       setMsg('Render mein dikkat aayi. Credit wapas mil gaye, dobara try karo.')
     }
   }
+
   function download(name: string, text: string) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name; a.click()
   }
-  const box: React.CSSProperties = { background: '#141414', border: '1px solid #2a2a2a', borderRadius: 16, padding: 16 }
-  const btn: React.CSSProperties = { background: gold, color: '#111', border: 0, borderRadius: 12, padding: '14px 18px', fontWeight: 800, width: '100%', fontSize: 16 }
-  const inp: React.CSSProperties = { width: '100%', background: '#0d0d0d', color: '#fff', border: '1px solid #333', borderRadius: 12, padding: 12, marginBottom: 8 }
+
+  const cost = renderMode === 'animation' ? VIDEO_CREDIT_COST.animation : VIDEO_CREDIT_COST.storyboardMotion
+
   return (
-    <main style={{ background: '#0a0a0a', color: '#f5f0e1', minHeight: '100vh', padding: 16, fontFamily: 'system-ui' }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', maxWidth: 1200, margin: '0 auto 16px' }}>
-        <h1 style={{ color: gold, margin: 0 }}>Mugtee Director</h1>
-        <div>{credits} credits · <a href="/plans" style={{ color: gold }}>Plan lo</a></div>
-      </header>
-      <div style={{ display: 'grid', gap: 16, maxWidth: 1200, margin: '0 auto', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
-        <section style={box}>
-          <h2>Director se baat karo</h2><p>{msg}</p>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+    <main style={{ background: '#0a0a0a', color: '#f5f0e1', minHeight: '100vh', fontFamily: 'system-ui' }}>
+      <MugteeNav />
+      <div style={{ maxWidth: 1100, margin: '0 auto', padding: '20px 16px 64px' }}>
+        <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
+          <div>
+            <h1 style={{ color: gold, margin: 0, fontSize: 28 }}>Mugtee Director</h1>
+            <p style={{ color: '#9a937e', margin: '4px 0 0' }}>Ek line likho, option chuno, film taiyaar.</p>
+          </div>
+          <div style={{ ...card, padding: '10px 16px' }}>
+            <b style={{ color: gold }}>{credits}</b> credits · <a href="/plans" style={{ color: gold, fontWeight: 800 }}>Plan lo</a>
+          </div>
+        </header>
+
+        {/* COMPOSER */}
+        <section style={{ ...card, borderColor: '#3a3220', boxShadow: '0 0 50px rgba(212,175,55,0.10)' }}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
             {(['video', 'series', 'ad', 'trend'] as Mode[]).map(m => (
-              <button key={m} onClick={() => setMode(m)} style={{ padding: '8px 12px', borderRadius: 999, border: `1px solid ${gold}`, background: mode === m ? gold : 'transparent', color: mode === m ? '#111' : gold, fontWeight: 700 }}>
-                {{ video: 'Video', series: 'Series 7 din', ad: 'Ad 15s', trend: 'Trend topic' }[m]}
+              <button key={m} onClick={() => setMode(m)} style={pill(mode === m)}>
+                {{ video: '🎬 Video', series: '📺 Series 7 din', ad: '🛍️ Ad', trend: '🔥 Trend topic' }[m]}
               </button>))}
           </div>
-          <textarea style={inp} rows={3} placeholder="Ek line mein idea… jaise: Dadi ke haath ki chai" value={idea} onChange={e => setIdea(e.target.value)} />
-          <select style={inp} value={aspect} onChange={e => setAspect(e.target.value as '9:16' | '16:9')}>
-            <option value="9:16">Vertical 9:16 (Shorts/Reel)</option><option value="16:9">Landscape 16:9 (YouTube)</option>
-          </select>
-          <h3>Character Lock</h3>
-          <input style={inp} value={char.name} onChange={e => { setChar({ ...char, name: e.target.value }); setCharCustom(true) }} placeholder="Character naam" />
-          <input style={inp} value={char.look} onChange={e => { setChar({ ...char, look: e.target.value }); setCharCustom(true) }} placeholder="Dikhna kaisa hai" />
-          <input style={inp} value={char.voice} onChange={e => { setChar({ ...char, voice: e.target.value }); setCharCustom(true) }} placeholder="Awaaz" />
-          <button style={btn} onClick={make}>Plan banao (free)</button>
-          {plan && <button style={{ ...btn, marginTop: 8 }} onClick={generate}>Storyboard taiyaar karo (free) — render par {plan.credits} credits</button>}
-          {progress !== null && <div style={{ marginTop: 12, background: '#222', borderRadius: 8 }}><div style={{ width: `${progress}%`, background: gold, height: 12, borderRadius: 8 }} /></div>}
+          <textarea rows={3} placeholder="Ek line mein idea… jaise: Dadi ke haath ki chai, subah ki roshni mein"
+            value={idea} onChange={e => setIdea(e.target.value)} aria-label="Video ka idea"
+            style={{ width: '100%', boxSizing: 'border-box', background: '#0d0d0d', color: '#fff', border: '1px solid #333', borderRadius: 14, padding: 14, fontSize: 16, lineHeight: 1.5, resize: 'vertical', fontFamily: 'inherit' }} />
+
+          <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', marginTop: 14 }}>
+            <div>
+              <div style={label}>FORMAT</div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <button style={pill(aspect === '9:16')} onClick={() => setAspect('9:16')}>📱 Vertical 9:16</button>
+                <button style={pill(aspect === '16:9')} onClick={() => setAspect('16:9')}>🖥️ Landscape 16:9</button>
+              </div>
+              <p style={{ color: '#9a937e', fontSize: 12, margin: '8px 0 0' }}>{aspect === '9:16' ? '720×1280 · Shorts / Reel' : '1280×720 · YouTube video'}</p>
+            </div>
+            <div>
+              <div style={label}>SAMAY (SECOND)</div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {[8, 16, 24, 32].map(d => (
+                  <button key={d} style={pill(duration === d)} onClick={() => setDuration(d)}>{d}s</button>
+                ))}
+              </div>
+              <p style={{ color: '#9a937e', fontSize: 12, margin: '8px 0 0' }}>{duration} second = {duration / 4} scene</p>
+            </div>
+            <div>
+              <div style={label}>MODEL</div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <button style={pill(renderMode === 'animation')} onClick={() => setRenderMode('animation')}>🎞️ Animation · HF Wan</button>
+                <button style={pill(renderMode === 'storyboard-motion')} onClick={() => setRenderMode('storyboard-motion')}>🖼️ Storyboard · Free</button>
+              </div>
+              <p style={{ color: '#9a937e', fontSize: 12, margin: '8px 0 0' }}>
+                {renderMode === 'animation'
+                  ? `Asal motion video · ${VIDEO_CREDIT_COST.animation} credit · quota khatm ho to storyboard fallback, farak wapas`
+                  : `Tasveer zoom/pan + caption + awaaz · ${VIDEO_CREDIT_COST.storyboardMotion} credit`}
+              </p>
+            </div>
+            <div>
+              <div style={label}>AWAAZ</div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <button style={pill(voiceProvider === 'voicestudio')} onClick={() => setVoiceProvider('voicestudio')}>🎙️ VoiceStudio · Free</button>
+                <button style={pill(voiceProvider === 'elevenlabs')} onClick={() => setVoiceProvider('elevenlabs')}>✨ ElevenLabs</button>
+              </div>
+              <p style={{ color: '#9a937e', fontSize: 12, margin: '8px 0 0' }}>
+                {voiceProvider === 'voicestudio' ? 'Free plan ki awaaz' : 'Server par key ho to ElevenLabs, na ho to free awaaz — jhootha label nahi'}
+              </p>
+            </div>
+          </div>
+
+          <details style={{ marginTop: 14 }}>
+            <summary style={{ cursor: 'pointer', fontWeight: 800, color: gold }}>🔒 Character Lock — {char.name}</summary>
+            <div style={{ marginTop: 10 }}>
+              <input style={inp} value={char.name} onChange={e => { setChar({ ...char, name: e.target.value }); setCharCustom(true) }} placeholder="Character naam" />
+              <input style={inp} value={char.look} onChange={e => { setChar({ ...char, look: e.target.value }); setCharCustom(true) }} placeholder="Dikhna kaisa hai" />
+              <input style={inp} value={char.voice} onChange={e => { setChar({ ...char, voice: e.target.value }); setCharCustom(true) }} placeholder="Awaaz kaisi hai" />
+              <p style={{ color: '#9a937e', fontSize: 13, margin: 0 }}>Khud na badlo to topic ke hisaab se sahi character khud lagega. Har scene mein wahi chehra, wahi kapde.</p>
+            </div>
+          </details>
+
+          <button style={{ ...btn, width: '100%', marginTop: 16 }} onClick={make}>
+            Plan banao (free) — {duration}s · {aspect === '9:16' ? 'Vertical' : 'Landscape'}
+          </button>
+          <p style={{ color: '#cfc8b4', marginBottom: 0 }}>{msg}</p>
+          {progress !== null && (
+            <div style={{ marginTop: 10, background: '#222', borderRadius: 8, overflow: 'hidden' }}>
+              <div style={{ width: `${progress}%`, background: gold, height: 12, transition: 'width .4s' }} />
+            </div>
+          )}
         </section>
-        <section style={box}>
-          <h2>Canvas — Storyboard</h2>
-          {!plan && <p>Idea likho, scene yahan dikhenge. Har scene mein wahi locked character rahega.</p>}
+
+        {/* CANVAS */}
+        <section style={{ ...card, marginTop: 16 }}>
+          <h2 style={{ marginTop: 0 }}>Canvas — Storyboard {plan ? `· ${plan.scenes.length} scene · ${plan.totalSec} second` : ''}</h2>
+          {!plan && <p style={{ color: '#9a937e' }}>Idea likho, scene yahan dikhenge. Har scene mein wahi locked character rahega.</p>}
           {plan?.seriesDays && <ul>{plan.seriesDays.map(d => <li key={d}>{d}</li>)}</ul>}
-          <div style={{ display: 'grid', gap: 10 }}>
+          <div style={{ display: 'grid', gap: 12, gridTemplateColumns: `repeat(auto-fill,minmax(${aspect === '9:16' ? 170 : 260}px,1fr))` }}>
             {plan?.scenes.map(s => (
-              <article key={s.id} style={{ background: '#0d0d0d', border: '1px solid #2a2a2a', borderRadius: 12, padding: 12 }}>
-                <b style={{ color: gold }}>Scene {s.id} · {s.title} · {s.durationSec}s</b>
-                <p>🎙 {s.voiceLine}</p><p style={{ color: '#bbb' }}>{s.visual}</p>
-                <button onClick={() => setPlan({ ...plan, scenes: plan.scenes.map(x => x.id === s.id ? { ...x, status: 'redo' } : x) })}>Is scene ko redo karo</button>
-                {s.status === 'redo' && <span style={{ color: gold }}> redo queue mein</span>}
+              <article key={s.id} style={{ background: '#0d0d0d', border: '1px solid #262626', borderRadius: 14, overflow: 'hidden' }}>
+                <div style={{
+                  aspectRatio: aspect === '9:16' ? '9/12' : '16/9', display: 'flex', alignItems: 'flex-end', padding: 12,
+                  background: 'linear-gradient(165deg,#1d1a10,#101010)',
+                }}>
+                  <b style={{ color: gold }}>Scene {s.id} · {s.durationSec}s</b>
+                </div>
+                <div style={{ padding: 12 }}>
+                  <b>{s.title}</b>
+                  <p style={{ margin: '6px 0' }}>🎙 {s.voiceLine}</p>
+                  <p style={{ color: '#9a937e', fontSize: 13 }}>{s.visual}</p>
+                  <button onClick={() => setPlan({ ...plan, scenes: plan.scenes.map(x => x.id === s.id ? { ...x, status: 'redo' } : x) })}
+                    style={{ background: '#1a1a1a', color: gold, border: `1px solid ${gold}`, borderRadius: 999, padding: '7px 12px', fontWeight: 800, cursor: 'pointer' }}>
+                    Is scene ko redo karo
+                  </button>
+                  {s.status === 'redo' && <span style={{ color: gold }}> redo queue mein</span>}
+                </div>
               </article>))}
           </div>
         </section>
-      </div>
-      {plan && (
-        <section style={{ ...box, maxWidth: 1200, margin: '16px auto 0' }}>
-          <h2>Timeline — {plan.totalSec} second</h2>
-          <div style={{ display: 'flex', gap: 4 }}>{plan.scenes.map(s => <div key={s.id} style={{ flex: s.durationSec, background: gold, color: '#111', borderRadius: 6, padding: 6, fontSize: 12, fontWeight: 700 }}>{s.id}</div>)}</div>
-          <p>{plan.caption}<br />{plan.hashtags.join(' ')}</p>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '8px 0' }}>
-            <button onClick={() => setRenderMode('storyboard-motion')} style={{ padding: '10px 14px', borderRadius: 999, border: `1px solid ${gold}`, background: renderMode === 'storyboard-motion' ? gold : 'transparent', color: renderMode === 'storyboard-motion' ? '#111' : gold, fontWeight: 700 }}>
-              Storyboard-motion · {VIDEO_CREDIT_COST.storyboardMotion} credit · Free
-            </button>
-            <button onClick={() => setRenderMode('animation')} style={{ padding: '10px 14px', borderRadius: 999, border: `1px solid ${gold}`, background: renderMode === 'animation' ? gold : 'transparent', color: renderMode === 'animation' ? '#111' : gold, fontWeight: 700 }}>
-              Animation · Wan HF · {VIDEO_CREDIT_COST.animation} credit
-            </button>
-          </div>
-          <p style={{ color: '#bbb', marginTop: 0 }}>
-            Animation Wan (Hugging Face) se banta hai — asal motion video. Quota khatm ho to storyboard-motion fallback banega
-            aur sirf {VIDEO_CREDIT_COST.storyboardMotion} credit katega, baaki wapas.
-          </p>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button style={{ ...btn, width: 'auto' }} onClick={() => download('mugtee-plan.json', JSON.stringify(plan, null, 2))}>Plan download</button>
-            <button style={{ ...btn, width: 'auto' }} onClick={() => download('captions.srt', toSrt(plan))}>Captions download</button>
-            <button style={{ ...btn, width: 'auto' }} onClick={renderMp4}>MP4 video banao — {renderMode === 'animation' ? VIDEO_CREDIT_COST.animation : VIDEO_CREDIT_COST.storyboardMotion} credit</button>
-          </div>
-          {videoUrl && (
-            <div style={{ marginTop: 16 }}>
-              <video src={videoUrl} controls playsInline style={{ width: '100%', maxWidth: 360, borderRadius: 12, display: 'block' }} />
-              <a href={videoUrl} download="mugtee-video.mp4" style={{ ...btn, display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: 12, boxSizing: 'border-box' }}>
-                Video download karo
-              </a>
-              <button style={{ ...btn, marginTop: 8, background: '#222', color: gold, border: `1px solid ${gold}` }} onClick={async () => {
-                if (!videoBlob) return
-                const file = new File([videoBlob], 'mugtee-video.mp4', { type: 'video/mp4' })
-                if ((navigator as any).canShare?.({ files: [file] })) await (navigator as any).share({ files: [file], title: 'Mugtee video' }).catch(() => {})
-                else setMsg('Share nahi khula. Upar wale download button ko dabao, ya video ko dabakar rakho aur Save Video chuno.')
-              }}>Phone mein save / share karo</button>
-              <p style={{ color: '#bbb' }}>iPhone par download na ho to video ko dabakar rakho, phir Save Video chuno.</p>
+
+        {/* TIMELINE + RENDER */}
+        {plan && (
+          <section style={{ ...card, marginTop: 16 }}>
+            <h2 style={{ marginTop: 0 }}>Timeline — {plan.totalSec} second · {aspect === '9:16' ? 'Vertical 9:16 (720×1280)' : 'Landscape 16:9 (1280×720)'}</h2>
+            <div style={{ display: 'flex', gap: 4 }}>
+              {plan.scenes.map(s => (
+                <div key={s.id} style={{ flex: s.durationSec, background: gold, color: '#111', borderRadius: 6, padding: 6, fontSize: 12, fontWeight: 800, textAlign: 'center' }}>{s.id}</div>
+              ))}
             </div>
-          )}
-        </section>)}
-      <footer style={{ maxWidth: 1200, margin: '16px auto', color: '#999' }}>
-        Plans: {PLANS.map(p => `${p.name} ₹${p.price}`).join(' · ')} — pehla video free.
-      </footer>
+            <p style={{ color: '#cfc8b4' }}>{plan.caption}<br />{plan.hashtags.join(' ')}</p>
+            <p style={{ color: '#9a937e' }}>
+              Chuna hua: <b style={{ color: '#f5f0e1' }}>{renderMode === 'animation' ? 'Animation · HF Wan' : 'Storyboard-motion · Free'}</b>
+              {' · '}<b style={{ color: '#f5f0e1' }}>{voiceProvider === 'elevenlabs' ? 'ElevenLabs awaaz' : 'VoiceStudio awaaz (free)'}</b>
+              {' · '}{cost} credit lagega. Storyboard free hai, credit sirf MP4 render par ek baar katega.
+            </p>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button style={{ ...btn, flex: '1 1 240px' }} onClick={renderMp4}>MP4 video banao — {cost} credit</button>
+              <button style={{ ...btn, background: '#1a1a1a', color: gold, border: `1px solid ${gold}` }} onClick={() => download('mugtee-plan.json', JSON.stringify(plan, null, 2))}>Plan download</button>
+              <button style={{ ...btn, background: '#1a1a1a', color: gold, border: `1px solid ${gold}` }} onClick={() => download('captions.srt', toSrt(plan))}>Captions download</button>
+            </div>
+            {videoUrl && (
+              <div style={{ marginTop: 16 }}>
+                <video src={videoUrl} controls playsInline style={{ width: '100%', maxWidth: aspect === '9:16' ? 360 : 640, borderRadius: 14, display: 'block' }} />
+                <a href={videoUrl} download="mugtee-video.mp4" style={{ ...btn, display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: 12, boxSizing: 'border-box' }}>
+                  Video download karo
+                </a>
+                <button style={{ ...btn, width: '100%', marginTop: 8, background: '#1a1a1a', color: gold, border: `1px solid ${gold}` }} onClick={async () => {
+                  if (!videoBlob) return
+                  const file = new File([videoBlob], 'mugtee-video.mp4', { type: 'video/mp4' })
+                  if ((navigator as any).canShare?.({ files: [file] })) await (navigator as any).share({ files: [file], title: 'Mugtee video' }).catch(() => {})
+                  else setMsg('Share nahi khula. Upar wale download button ko dabao, ya video ko dabakar rakho aur Save Video chuno.')
+                }}>Phone mein save / share karo</button>
+                <p style={{ color: '#9a937e' }}>iPhone par download na ho to video ko dabakar rakho, phir Save Video chuno.</p>
+              </div>
+            )}
+          </section>
+        )}
+
+        <footer style={{ marginTop: 20, color: '#9a937e', textAlign: 'center' }}>
+          Plans: {PLANS.map(p => `${p.name} ₹${p.price}`).join(' · ')} — pehla video free.
+        </footer>
+      </div>
     </main>
   )
 }

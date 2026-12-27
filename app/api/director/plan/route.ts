@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   } : null
   // Har call par naya seed = har baar alag script. Test ke liye seed bheja ja sakta hai.
   const seed = Number.isFinite(b.seed) ? Number(b.seed) : undefined
-  const plan = writeScript(idea, mode, { character, aspect: b.aspect === '16:9' ? '16:9' : '9:16', seed })
+  const plan = writeScript(idea, mode, { character, aspect: b.aspect === '16:9' ? '16:9' : '9:16', seed, durationSec: [8, 16, 24, 32].includes(Number(b.durationSec)) ? Number(b.durationSec) : undefined })
   return NextResponse.json({ plan })
 }
 export async function GET() { return NextResponse.json({ topics: TREND_TOPICS }) }

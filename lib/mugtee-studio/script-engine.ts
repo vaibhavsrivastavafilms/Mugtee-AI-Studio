@@ -395,6 +395,8 @@ export interface ScriptOptions {
   seed?: number
   character?: CharacterLock | null
   aspect?: '9:16' | '16:9'
+  /** User ka chuna samay (8/16/24/32) — idea ke samay se upar. */
+  durationSec?: number
 }
 
 /** Director brain: idea -> har baar alag, topic ke hisaab ki script. */
@@ -410,8 +412,8 @@ export function writeScript(ideaRaw: string, mode: Mode, opts: ScriptOptions = {
   const userChar = opts.character && opts.character.name && opts.character.name !== 'Mugtee' ? opts.character : null
   const character = userChar ?? (world.id === 'generic' || world.characters.length > 1 ? pick(r, world.characters) : world.characters[0])
 
-  const totalSec = parseDurationSec(idea, mode)
-  const sceneCount = Math.max(2, Math.min(12, Math.round(totalSec / 5)))
+  const totalSec = opts.durationSec && [8, 16, 24, 32].includes(opts.durationSec) ? opts.durationSec : parseDurationSec(idea, mode)
+  const sceneCount = Math.max(2, Math.min(12, Math.round(totalSec / (opts.durationSec ? 4 : 5))))
   const perScene = Math.round((totalSec / sceneCount) * 10) / 10
 
   const hook = fill(pick(r, world.hooks), topic, idea)

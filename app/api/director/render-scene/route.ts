@@ -39,6 +39,7 @@ export async function POST(req: NextRequest) {
       renderMode: renderPlan.mode,
       // MITO-class model chunav — server registry mein na ho/key na
       // ho to paid call hoga hi nahi, storyboard fallback milega.
+      voiceProvider: body?.voiceProvider === 'elevenlabs' ? 'elevenlabs' : 'voicestudio',
       modelId: typeof body?.model === 'string' ? body.model.slice(0, 40) : undefined,
       character: {
         // Default Mugtee robot mat ghusao — character na aaye to scene

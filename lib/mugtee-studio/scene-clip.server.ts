@@ -30,6 +30,8 @@ export interface SceneClipInput {
   renderMode?: RenderMode
   /** MITO-class video model id (model-registry.ts), animation mode mein. */
   modelId?: string
+  /** User ki chuni awaaz — elevenlabs sirf server key ho tab, warna free fallback. */
+  voiceProvider?: 'voicestudio' | 'elevenlabs'
   character: { name: string; look: string; voice?: string; lookEn?: string }
 }
 
@@ -55,9 +57,31 @@ function run(bin: string, args: string[]): Promise<void> {
   })
 }
 
-async function sceneVoice(text: string, planName: string): Promise<{ buffer: Buffer | null; route: string }> {
+async function elevenLabsVoice(text: string): Promise<Buffer | null> {
+  const key = process.env.ELEVENLABS_API_KEY
+  if (!key) return null
+  const voiceId = process.env.ELEVENLABS_VOICE_ID || '21m00Tcm4TlvDq8ikWAM'
+  try {
+    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
+      method: 'POST',
+      headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, model_id: 'eleven_multilingual_v2' }),
+    })
+    if (!r.ok) return null
+    const buf = Buffer.from(await r.arrayBuffer())
+    return buf.length > 1000 ? buf : null
+  } catch { return null }
+}
+
+async function sceneVoice(text: string, planName: string, voiceProvider?: string): Promise<{ buffer: Buffer | null; route: string }> {
   if (!text.trim()) return { buffer: null, route: 'caption-only' }
   try {
+    // ElevenLabs user ne chuna ho aur server par key ho tabhi chalega;
+    // key na ho to jhootha label nahi, free awaaz fallback milegi.
+    if (voiceProvider === 'elevenlabs') {
+      const el = await elevenLabsVoice(text)
+      if (el) return { buffer: el, route: 'elevenlabs' }
+    }
     if (planName === 'free') {
       const vs = await synthesizeVoiceStudioTts(text).catch(() => null)
       if (vs) return { buffer: vs, route: 'voicestudio' }
@@ -101,7 +125,7 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
         modelId: s.modelId,
         allowPaidApi: s.planName !== 'free',
       }),
-      sceneVoice(s.voiceLine, s.planName),
+      sceneVoice(s.voiceLine, s.planName, s.voiceProvider),
     ])
 
     const out = join(dir, 'scene.mp4')
