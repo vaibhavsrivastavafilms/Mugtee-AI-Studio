@@ -380,7 +380,10 @@ const ANGLES = ['sawal se shuruaat', 'kahani wala andaaz', 'galti pakdo', 'sachc
 // badal raha tha aur doosra character frame se gayab ho raha tha.
 // Character Lock sabse upar hai — isliye har scene wahi framing:
 // medium shot, kamar se upar, camera ki taraf, saare character frame mein.
-const SHOT_EN = 'medium two-shot waist up, facing camera, same framing'
+const SHOT_EN = 'medium two-shot waist up facing camera'
+// Background har scene thoda alag — warna wahi seed+prompt se har scene
+// ek hi tasveer repeat hoti thi (27 Dec live test). Chehra/framing wahi.
+const BG_VARIATIONS = ['golden light', 'flags waving in wind', 'soft clouds', 'sun rays behind', 'birds in sky', 'warm evening glow', 'morning mist']
 const SHOTS = ['close-up chehra', 'wide shot poora mahaul', 'over-the-shoulder shot', 'side profile shot', 'neeche se upar wala shot', 'dheere zoom-in hota shot']
 const BEAT_TITLES = ['Shuruaat', 'Baat aage', 'Asal pal', 'Seekh', 'Badlaav', 'Gehrai', 'Aakhri baat']
 
@@ -430,7 +433,7 @@ export function writeScript(ideaRaw: string, mode: Mode, opts: ScriptOptions = {
       voiceLine, visual, durationSec: perScene, status: 'ready' as const,
       // Image prompt English mein, character pehle, chhota — Hinglish lamba
       // prompt free image model ko bhatka deta tha, character galat banta tha.
-      imagePrompt: `3D Pixar animation still: ${character.lookEn || character.name}, looking at camera, all characters fully in frame, ${world.sceneEn}, ${SHOT_EN}, ${aspect === '9:16' ? 'vertical' : 'landscape'}, cinematic light, identical face and outfit every scene, no text, no watermark`,
+      imagePrompt: `3D Pixar still: ${character.lookEn || character.name}, looking at camera, ${world.sceneEn}, ${SHOT_EN}, ${BG_VARIATIONS[i % BG_VARIATIONS.length]}, ${aspect === '9:16' ? 'vertical' : 'landscape'}, identical face and outfit every scene, no text, no watermark`,
     }
   })
 
