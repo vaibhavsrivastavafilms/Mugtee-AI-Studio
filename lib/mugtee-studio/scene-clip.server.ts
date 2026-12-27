@@ -85,7 +85,9 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
     // Caption drawtext se nahi — live FFmpeg mein woh filter hi nahi hai.
     // Title + line + watermark ki PNG banti hai, FFmpeg overlay karta hai.
     const captionPng = renderCaptionPng({
-      width: W, height: H, title: s.title, line: s.voiceLine, watermark: true,
+      // Watermark sirf free plan par — paid Creator/Studio par nahi.
+      width: W, height: H, title: s.title, line: s.voiceLine,
+      watermark: s.planName === 'free',
     })
 
     const [animated, voice] = await Promise.all([
@@ -175,7 +177,9 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
     if (animated.buffer) {
       const raw = join(dir, 'raw.mp4')
       await writeFile(raw, animated.buffer)
-      const base = `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},fps=30`
+      // Neeche ki 9% patti kaato — free image route ka apna watermark
+      // wahi kone mein aata tha (27 Dec QC frame mein dikha).
+      const base = `crop=iw:ih*0.91:0:0,scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},fps=30`
       await encode(['-stream_loop', '-1', '-i', raw], base)
     } else if (animated.storyboard) {
       // Wan fail ho jaye to storyboard tasveer phenko mat — usi se
@@ -191,7 +195,7 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
         `zoompan=z='1.08':x='(iw-iw/zoom)*(1-on/${frames})':y='ih/2-(ih/zoom/2)'`,
         `zoompan=z='1.08':x='(iw-iw/zoom)*(on/${frames})':y='ih/2-(ih/zoom/2)'`,
       ]
-      const kb = `scale=${W * 2}:${H * 2}:force_original_aspect_ratio=increase,crop=${W * 2}:${H * 2},` +
+      const kb = `crop=iw:ih*0.91:0:0,scale=${W * 2}:${H * 2}:force_original_aspect_ratio=increase,crop=${W * 2}:${H * 2},` +
         `${moves[hash % moves.length]}:d=${frames}:s=${W}x${H}:fps=30`
       await encode(['-i', imgPath], kb)
       reason = s.renderMode === 'animation'

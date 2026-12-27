@@ -59,10 +59,10 @@ interface World {
 }
 const WORLDS: World[] = [
   {
-    id: 'geeta', sceneEn: 'Kurukshetra battlefield at golden sunrise, chariot and flags behind, epic sky',
+    id: 'geeta', sceneEn: 'Kurukshetra battlefield golden sunrise, chariot and flags behind',
     match: /geeta|gita|krishna|arjun|shlok|mahabharat|kurukshetra/i,
     characters: [
-      { name: 'Shri Krishna aur Arjun', look: 'Krishna mor-mukut, peeli dhoti, bansuri kamar par, shaant muskurahat; Arjun dhanush liye, dhyaan se sunta hua — dono ka chehra har scene wahi', lookEn: 'Lord Krishna with blue skin, peacock feather crown, yellow dhoti, calm smile, standing beside warrior Arjun holding a bow and listening', voice: 'Krishna ki gehri shaant awaaz, Arjun sunne wala' },
+      { name: 'Shri Krishna aur Arjun', look: 'Krishna mor-mukut, peeli dhoti, bansuri kamar par, shaant muskurahat; Arjun dhanush liye, dhyaan se sunta hua — dono ka chehra har scene wahi', lookEn: 'exactly two people, Krishna left blue skin peacock feather crown yellow dhoti, Arjun right normal human skin holding big bow, both full faces visible', voice: 'Krishna ki gehri shaant awaaz, Arjun sunne wala' },
     ],
     settings: ['Kurukshetra ka maidan, subah ki sunehri dhoop, peeche rath aur jhande', 'rath ke paas khade Krishna-Arjun, hawa mein dhwaj lehrata hua', 'yuddh-bhoomi ke kinare, door shankh ki goonj, aasmaan kesariya'],
     hooks: [
@@ -376,7 +376,11 @@ const GENERIC: World = {
   captions: ['{topic} — seedhi baat, kaam ki baat.', '{topic} par ye suno.'],
 }
 const ANGLES = ['sawal se shuruaat', 'kahani wala andaaz', 'galti pakdo', 'sachchai kholo', 'challenge do', 'pehle-baad dikhao', 'dost ko samjhao']
-const SHOTS_EN = ['close-up face', 'wide shot full scene', 'over-the-shoulder shot', 'side profile shot', 'low angle hero shot', 'slow zoom-in shot']
+// QC 27 Dec raat: har scene alag shot (close-up/side profile) se chehra
+// badal raha tha aur doosra character frame se gayab ho raha tha.
+// Character Lock sabse upar hai — isliye har scene wahi framing:
+// medium shot, kamar se upar, camera ki taraf, saare character frame mein.
+const SHOT_EN = 'medium two-shot waist up, facing camera, same framing'
 const SHOTS = ['close-up chehra', 'wide shot poora mahaul', 'over-the-shoulder shot', 'side profile shot', 'neeche se upar wala shot', 'dheere zoom-in hota shot']
 const BEAT_TITLES = ['Shuruaat', 'Baat aage', 'Asal pal', 'Seekh', 'Badlaav', 'Gehrai', 'Aakhri baat']
 
@@ -426,7 +430,7 @@ export function writeScript(ideaRaw: string, mode: Mode, opts: ScriptOptions = {
       voiceLine, visual, durationSec: perScene, status: 'ready' as const,
       // Image prompt English mein, character pehle, chhota — Hinglish lamba
       // prompt free image model ko bhatka deta tha, character galat banta tha.
-      imagePrompt: `3D Pixar animation still, main character large in center foreground: ${character.lookEn || character.name}, ${world.sceneEn}, ${SHOTS_EN[i % SHOTS_EN.length]}, ${aspect === '9:16' ? 'vertical composition' : 'landscape composition'}, cinematic light, same character face and clothes, no text, no watermark`,
+      imagePrompt: `3D Pixar animation still: ${character.lookEn || character.name}, all characters fully in frame, ${world.sceneEn}, ${SHOT_EN}, ${aspect === '9:16' ? 'vertical' : 'landscape'}, cinematic light, identical face and outfit every scene, no text, no watermark`,
     }
   })
 

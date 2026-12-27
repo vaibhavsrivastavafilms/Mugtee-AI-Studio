@@ -44,7 +44,7 @@ export function buildScenePrompt(s: AnimatedSceneInput): string {
   // ban gaya tha (live test 27 Dec). Voice line prompt mein nahi jaati.
   if (s.imagePrompt) return s.imagePrompt.slice(0, 420)
   const look = s.character.lookEn || s.character.name
-  return `3D Pixar animation still, ${look}, ${s.aspect === '9:16' ? 'vertical' : 'landscape'} composition, cinematic light, same character face and clothes, no text, no watermark`.slice(0, 420)
+  return `3D Pixar animation still, ${look}, all locked characters together fully in frame, medium shot waist up facing camera, ${s.aspect === '9:16' ? 'vertical' : 'landscape'} composition, cinematic light, identical face hairstyle and outfit in every scene, no text, no watermark`.slice(0, 420)
 }
 
 // Character seed fix: har scene wahi seed, taaki chehra/kapde na badlein.

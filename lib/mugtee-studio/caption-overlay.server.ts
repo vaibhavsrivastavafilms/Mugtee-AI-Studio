@@ -77,14 +77,25 @@ export interface CaptionOverlayInput {
   watermark?: boolean
 }
 
+// Andar ke beat naam (Hook/Seekh/Ant...) video par kabhi nahi jalenge —
+// ye sirf Director UI ke liye hain. 27 Dec QC: "Hook" title frame par
+// jala hua aaya tha, Vaibhav ne kami pakdi.
+const INTERNAL_TITLES = new Set([
+  'hook', 'ant', 'shuruaat', 'baat aage', 'asal pal', 'seekh',
+  'badlaav', 'gehrai', 'aakhri baat', 'scene',
+])
+
 export function renderCaptionPng(input: CaptionOverlayInput): Buffer | null {
   try {
     const { width: W, height: H } = input
     const scale = W / 720
     const titleSize = Math.round(44 * scale)
-    const lineSize = Math.round(38 * scale)
-    const markSize = Math.round(30 * scale)
-    const titleLines = wrapText(input.title || '', titleSize, W - 80 * scale, 2)
+    const lineSize = Math.round(34 * scale)
+    const markSize = Math.round(22 * scale)
+    const rawTitle = (input.title || '').trim()
+    const titleLines = INTERNAL_TITLES.has(rawTitle.toLowerCase())
+      ? []
+      : wrapText(rawTitle, titleSize, W - 80 * scale, 2)
     const lineLines = wrapText(input.line || '', lineSize, W - 120 * scale, 4)
 
     const parts: string[] = []
@@ -113,10 +124,12 @@ export function renderCaptionPng(input: CaptionOverlayInput): Buffer | null {
       })
     }
     if (input.watermark !== false) {
+      // Chhota, kone mein, halka — beech mein bada watermark video
+      // kharab karta tha. Sirf free plan par aata hai (caller tay karta hai).
       parts.push(
-        `<text x="${W / 2}" y="${H - Math.round(48 * scale)}" font-family="DejaVu Sans" ` +
-        `font-size="${markSize}" font-weight="bold" fill="#d4af37" text-anchor="middle" ` +
-        `stroke="black" stroke-width="${Math.max(2, Math.round(3 * scale))}" paint-order="stroke">mugtee.in</text>`)
+        `<text x="${W - Math.round(28 * scale)}" y="${H - Math.round(36 * scale)}" font-family="DejaVu Sans" ` +
+        `font-size="${markSize}" font-weight="bold" fill="#d4af37" fill-opacity="0.75" text-anchor="end" ` +
+        `stroke="black" stroke-width="${Math.max(1, Math.round(2 * scale))}" paint-order="stroke">mugtee.in</text>`)
     }
 
     const svg =
