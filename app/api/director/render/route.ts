@@ -48,6 +48,7 @@ export async function POST(req: NextRequest) {
       voiceLine: String(s.voiceLine || ''),
       visual: s.visual, imagePrompt: s.imagePrompt,
       durationSec: Number(s.durationSec) || 5,
+      totalSec: scenes.reduce((a: number, x: any) => a + (Number(x.durationSec) || 5), 0),
       aspect, planName, renderMode: renderPlan.mode, character,
     })))
     const parts: string[] = []

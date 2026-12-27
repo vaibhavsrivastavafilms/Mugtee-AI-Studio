@@ -33,6 +33,7 @@ export async function POST(req: NextRequest) {
       voiceLine: String(s.voiceLine || ''),
       visual: s.visual, imagePrompt: s.imagePrompt,
       durationSec: Number(s.durationSec) || 5,
+      totalSec: Number(body?.totalSec) || undefined,
       aspect: body?.aspect === '16:9' ? '16:9' : '9:16',
       planName: entitlement.planId,
       renderMode: renderPlan.mode,

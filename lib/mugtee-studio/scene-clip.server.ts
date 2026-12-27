@@ -20,6 +20,10 @@ export interface SceneClipInput {
   visual?: string
   imagePrompt?: string
   durationSec: number
+  /** Poori film ki kul lambai — bitrate isse tay hota hai taaki saare
+   * scene milkar Vercel ki 4.5MB payload seema ke andar rahein.
+   * 27 Dec raat Vaibhav ka 7-scene video isi seema par 413 se fail hua. */
+  totalSec?: number
   aspect: '9:16' | '16:9'
   planName: string
   /** Server se resolve hua mode — free par storyboard-motion pakka. */
@@ -132,10 +136,17 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
       : ['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100']
 
     const fadeVf = `fade=t=in:st=0:d=0.4,fade=t=out:st=${Math.max(0.1, dur - 0.4)}:d=0.4`
+    // Bitrate cap: bina cap ke ek scene ~1.6MB banta tha, 7 scene =
+    // ~11MB, assemble par Vercel 413 FUNCTION_PAYLOAD_TOO_LARGE.
+    // Kul film ~3.6MB ke andar rakho (upload + final response dono).
+    const totalSec = Math.max(dur, Math.min(180, s.totalSec || dur))
+    const vKbps = Math.max(280, Math.min(650, Math.floor((3600 * 8) / totalSec) - 64))
+    const encodeArgs = ['-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p',
+      '-crf', '27', '-maxrate', `${vKbps}k`, '-bufsize', `${vKbps * 2}k`,
+      '-c:a', 'aac', '-b:a', '64k']
     const encodePlain = (inputArgs: string[], vf: string) => run(ffmpeg, ['-y', ...inputArgs,
       ...audioArgs, '-t', String(dur), '-vf', vf,
-      '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
-      '-c:a', 'aac', '-shortest', out])
+      ...encodeArgs, '-shortest', out])
     // Caption PNG overlay: input 0 = video, 1 = caption PNG, 2 = audio.
     const encodeCaptioned = async (inputArgs: string[], baseVf: string) => {
       const capPath = join(dir, 'caption.png')
@@ -149,8 +160,7 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
       await run(ffmpeg, ['-y', ...inputArgs, '-loop', '1', '-i', capPath,
         ...audioArgs, '-t', String(dur), '-filter_complex', chain,
         '-map', '[v]', '-map', '2:a',
-        '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
-        '-c:a', 'aac', '-shortest', out])
+        ...encodeArgs, '-shortest', out])
     }
     const encode = async (inputArgs: string[], baseVf: string) => {
       if (captionPng) {

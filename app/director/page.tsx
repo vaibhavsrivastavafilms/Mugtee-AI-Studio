@@ -64,7 +64,7 @@ export default function DirectorPage() {
         setProgress(Math.round((i / plan.scenes.length) * 85))
         const r = await fetch('/api/director/render-scene', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ scene: plan.scenes[i], renderMode, aspect, character: char }),
+          body: JSON.stringify({ scene: plan.scenes[i], renderMode, aspect, character: char, totalSec: plan.totalSec }),
         })
         if (!r.ok) {
           const d = await r.json().catch(() => ({}))
@@ -77,11 +77,40 @@ export default function DirectorPage() {
         clips.push(await r.blob())
       }
       setMsg('Aakhri jod lag raha hai…'); setProgress(92)
-      const form = new FormData()
-      clips.forEach((c, i) => form.append('clips', c, `scene-${i}.mp4`))
-      const r = await fetch('/api/director/assemble', { method: 'POST', body: form })
-      if (!r.ok) { const d = await r.json().catch(() => ({})); setCredits(credits); localStorage.setItem('mugtee-credits', String(credits)); setMsg((d.error || 'Jod fail hua.') + ' Credit wapas mil gaye.'); return }
-      const blob = await r.blob()
+      // Vercel payload seema 4.5MB: clips zyada bade hon to pehle
+      // chhote samooh jodo, phir unhe jodo — 7-scene video isi par
+      // 413 se fail hua tha (27 Dec raat).
+      const assembleOnce = async (parts: Blob[]): Promise<Blob> => {
+        const form = new FormData()
+        parts.forEach((c, i) => form.append('clips', c, `scene-${i}.mp4`))
+        const rr = await fetch('/api/director/assemble', { method: 'POST', body: form })
+        if (!rr.ok) {
+          const d = await rr.json().catch(() => ({} as any))
+          throw new Error(d.error || (rr.status === 413 ? 'Video file bahut badi ho gayi thi.' : 'Jod fail hua.'))
+        }
+        return rr.blob()
+      }
+      const assembleAll = async (parts: Blob[]): Promise<Blob> => {
+        const total = parts.reduce((a, c) => a + c.size, 0)
+        if (parts.length === 1 || total < 3_800_000) return assembleOnce(parts)
+        const groups: Blob[][] = []
+        let cur: Blob[] = []; let curSize = 0
+        for (const c of parts) {
+          if (cur.length && curSize + c.size > 3_800_000) { groups.push(cur); cur = []; curSize = 0 }
+          cur.push(c); curSize += c.size
+        }
+        if (cur.length) groups.push(cur)
+        const joinedParts: Blob[] = []
+        for (const g of groups) joinedParts.push(g.length === 1 ? g[0] : await assembleOnce(g))
+        return assembleAll(joinedParts)
+      }
+      let blob: Blob
+      try {
+        blob = await assembleAll(clips)
+      } catch (e: any) {
+        setCredits(credits); localStorage.setItem('mugtee-credits', String(credits))
+        setMsg((e?.message || 'Jod fail hua.') + ' Credit wapas mil gaye.'); return
+      }
       if (!blob.size || !blob.type.includes('video')) { setCredits(credits); localStorage.setItem('mugtee-credits', String(credits)); setMsg('Video file khaali aayi. Credit wapas mil gaye, dobara try karo.'); return }
       const url = URL.createObjectURL(blob)
       setVideoBlob(blob); setVideoUrl(url)
