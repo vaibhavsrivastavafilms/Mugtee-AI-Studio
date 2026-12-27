@@ -267,7 +267,7 @@ const WORLDS: World[] = [
     id: 'fannu', sceneEn: 'lush green Indian jungle, big banyan tree, river and sunlight rays',
     match: /fannu|saanp|naag|cobra|jungle/i,
     characters: [
-      { name: 'Fannu', look: 'teal-hara cobra saanp, safed kurta, laal gamchha, maathe par tilak, haath-pair nahi — har scene wahi saanp', lookEn: 'friendly teal-green cobra snake character with hood spread wide, wearing a white kurta and red gamcha scarf, tilak on forehead, long snake body with no arms and no legs, a snake not a human', voice: 'mazedaar Bihari andaaz wali awaaz' },
+      { name: 'Fannu', look: 'teal-hara cobra saanp, safed kurta, laal gamchha, maathe par tilak, haath-pair nahi — har scene wahi saanp', lookEn: 'front view of a friendly teal-green cobra snake facing camera, big cute snake head with large friendly eyes and forked tongue out, wide cobra hood spread behind the head, tilak on forehead, red gamcha scarf around neck, white kurta on upper body, coiled snake tail below, no arms, no legs, a snake not a human, not a hooded person', voice: 'mazedaar Bihari andaaz wali awaaz' },
     ],
     settings: ['hara-bhara jungle, bada bargad ka ped', 'nadi kinare pathar par baitha Fannu', 'pedon ke beech dhoop ki kirnein'],
     hooks: [
@@ -290,10 +290,10 @@ const WORLDS: World[] = [
     captions: ['{topic} — Fannu ke saath jungle ki masti.', 'Fannu aaya! {topic}'],
   },
   {
-    id: 'hanuman', sceneEn: 'ancient temple with orange flags, golden sunrise sky, mountains behind',
+    id: 'hanuman', sceneEn: 'ancient temple with orange flags, bright morning daylight, clear blue sky',
     match: /hanuman|bajrang|pawanputra/i,
     characters: [
-      { name: 'Shri Hanuman', look: 'kesariya shareer, sunehra mukut, haath mein gada, lambi poonchh, vinamr muskurahat — har scene wahi', lookEn: 'Lord Hanuman the monkey god large in center, orange body, golden crown, holding a big golden gada mace, long tail, folded hands in devotion, divine glow', voice: 'bhakti bhari gambhir awaaz' },
+      { name: 'Shri Hanuman', look: 'kesariya shareer, sunehra mukut, haath mein gada, lambi poonchh, vinamr muskurahat — har scene wahi', lookEn: 'front view of Lord Hanuman the monkey god facing camera in bright daylight, clearly visible kind monkey face, orange body, golden crown, holding a big golden gada mace, long tail curled up, living animated character, not a statue, not a silhouette', voice: 'bhakti bhari gambhir awaaz' },
     ],
     settings: ['mandir ke saamne kesariya jhande lehrate hue', 'pahaad par suraj ugta hua, Hanuman khade', 'aasmaan mein udte Hanuman, baadal neeche'],
     hooks: [
