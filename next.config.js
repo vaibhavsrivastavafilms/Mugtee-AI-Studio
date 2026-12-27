@@ -40,15 +40,18 @@ const nextConfig = {
       '/api/director/render-scene': [
         './node_modules/ffmpeg-static/**/*',
         './node_modules/@resvg/**/*',
+        './lib/mugtee-studio/fonts/**/*',
       ],
       '/api/director/render': [
         './node_modules/ffmpeg-static/**/*',
         './node_modules/@resvg/**/*',
+        './lib/mugtee-studio/fonts/**/*',
       ],
       '/api/director/assemble': ['./node_modules/ffmpeg-static/**/*'],
       '/api/highlight': [
         './node_modules/ffmpeg-static/**/*',
         './node_modules/@resvg/**/*',
+        './lib/mugtee-studio/fonts/**/*',
       ],
     },
   },

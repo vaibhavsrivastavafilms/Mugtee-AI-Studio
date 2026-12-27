@@ -14,13 +14,19 @@ import { CAPTION_FONT_BUFFERS } from './caption-fonts'
 
 let fontFilesCache: string[] | null = null
 
-// Font /tmp mein file bankar resvg ko fontFiles se diya jata hai —
-// fontBuffers wala raasta live server par text nahi bana raha tha
-// (dabba banta tha, akshar nahi), fontFiles documented raasta hai.
+// Full font caption-fonts.ts mein base64 hai — subset font se live par
+// dabba banta tha, akshar nahi. /tmp mein full file likhkar fontFiles
+// se diya jata hai (naya dir naam taaki purani stale file na chale).
 function fontFiles(): string[] {
   if (fontFilesCache) return fontFilesCache
-  const dir = path.join(os.tmpdir(), 'mugtee-caption-fonts')
   const names = ['DejaVuSans-Bold.ttf', 'NotoSansDevanagari-Bold.ttf']
+  const repoDir = path.join(process.cwd(), 'lib', 'mugtee-studio', 'fonts')
+  const repoFiles = names.map((n) => path.join(repoDir, n))
+  if (repoFiles.every((p) => fs.existsSync(p))) {
+    fontFilesCache = repoFiles
+    return fontFilesCache
+  }
+  const dir = path.join(os.tmpdir(), 'mugtee-caption-fonts-v2')
   try {
     fs.mkdirSync(dir, { recursive: true })
     fontFilesCache = CAPTION_FONT_BUFFERS.map((buf, i) => {

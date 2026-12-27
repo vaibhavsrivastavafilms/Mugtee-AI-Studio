@@ -98,8 +98,12 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
     const encodeCaptioned = async (inputArgs: string[], baseVf: string) => {
       const capPath = join(dir, 'caption.png')
       await writeFile(capPath, captionPng as Buffer)
-      const chain = baseVf ? `[0:v]${baseVf}[bg];[bg][1:v]overlay=0:0,${fadeVf}[v]`
-        : `[0:v][1:v]overlay=0:0,${fadeVf}[v]`
+      // Text effect: caption neeche se slide-up + fade-in hokar aata hai.
+      const capAnim = `[1:v]format=yuva420p,fade=t=in:st=0:d=0.5:alpha=1[cap]`
+      const slideY = `'if(lt(t,0.5),(0.5-t)*180,0)'`
+      const chain = baseVf
+        ? `[0:v]${baseVf}[bg];${capAnim};[bg][cap]overlay=0:${slideY},${fadeVf}[v]`
+        : `${capAnim};[0:v][cap]overlay=0:${slideY},${fadeVf}[v]`
       await run(ffmpeg, ['-y', ...inputArgs, '-loop', '1', '-i', capPath,
         ...audioArgs, '-t', String(dur), '-filter_complex', chain,
         '-map', '[v]', '-map', '2:a',
@@ -115,19 +119,46 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
       }
       await encodePlain(inputArgs, baseVf ? `${baseVf},${fadeVf}` : fadeVf)
     }
+    let reason = animated.reason
     if (animated.buffer) {
       const raw = join(dir, 'raw.mp4')
       await writeFile(raw, animated.buffer)
       const base = `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},fps=30`
       await encode(['-stream_loop', '-1', '-i', raw], base)
+    } else if (animated.storyboard) {
+      // Wan fail ho jaye to storyboard tasveer phenko mat — usi se
+      // Ken Burns motion clip banao. Khaali kaala video kabhi nahi.
+      // Zoom/pan effect har scene alag: zoom-in, zoom-out, pan-left, pan-right.
+      const imgPath = join(dir, 'storyboard.jpg')
+      await writeFile(imgPath, animated.storyboard)
+      const frames = Math.round(dur * 30)
+      const hash = [...(s.title + s.voiceLine)].reduce((a, c) => a + c.charCodeAt(0), 0)
+      const moves = [
+        `zoompan=z='min(zoom+0.0012,1.12)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'`,
+        `zoompan=z='if(eq(on,1),1.12,max(zoom-0.0012,1.0))':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'`,
+        `zoompan=z='1.08':x='(iw-iw/zoom)*(1-on/${frames})':y='ih/2-(ih/zoom/2)'`,
+        `zoompan=z='1.08':x='(iw-iw/zoom)*(on/${frames})':y='ih/2-(ih/zoom/2)'`,
+      ]
+      const kb = `scale=${W * 2}:${H * 2}:force_original_aspect_ratio=increase,crop=${W * 2}:${H * 2},` +
+        `${moves[hash % moves.length]}:d=${frames}:s=${W}x${H}:fps=30`
+      await encode(['-i', imgPath], kb)
+      reason = `storyboard-motion (Wan fail: ${animated.reason})`
     } else {
-      const colorIn = ['-f', 'lavfi', '-i', `color=c=0x141414:s=${W}x${H}:r=30:d=${dur}`]
-      await encode(colorIn, '')
+      // Tasveer bhi na mile to designed gradient frame + caption,
+      // khaali kaala kabhi nahi.
+      const gradIn = ['-f', 'lavfi', '-i',
+        `gradients=s=${W}x${H}:c0=0x3a2a0a:c1=0x141414:c2=0x241a08:c3=0x0d0d0d:r=30:d=${dur}`]
+      try {
+        await encode(gradIn, '')
+      } catch {
+        await encode(['-f', 'lavfi', '-i', `color=c=0x241a08:s=${W}x${H}:r=30:d=${dur}`], '')
+      }
+      reason = `gradient-caption (${animated.reason})`
     }
     return {
       buffer: await readFile(out),
       animated: Boolean(animated.buffer),
-      reason: animated.reason,
+      reason,
       voiceRoute: voice.route,
       caption: Boolean(captionPng),
       captionPngBytes: captionPng?.length || 0,

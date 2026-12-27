@@ -33,10 +33,49 @@ export async function POST(req: NextRequest) {
     const list = join(dir, 'list.txt')
     await writeFile(list, parts.map(p => `file '${p}'`).join('\n'))
     const final = join(dir, 'mugtee-video.mp4')
-    try {
-      await run(ffmpeg, ['-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', final])
-    } catch {
-      await run(ffmpeg, ['-y', '-f', 'concat', '-safe', '0', '-i', list, '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-movflags', '+faststart', final])
+    // Scene transition smooth: clips ke beech 0.5 sec xfade + audio
+    // acrossfade. Fail ho to purana concat raasta, video rukega nahi.
+    let joined = false
+    if (parts.length > 1) {
+      try {
+        const durs: number[] = []
+        for (const part of parts) {
+          const dur = await new Promise<number>((resolve) => {
+            execFile(ffmpeg, ['-i', part], { timeout: 30000 }, (_e, _o, stderr) => {
+              const m = String(stderr).match(/Duration: (\d+):(\d+):([\d.]+)/)
+              resolve(m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 5)
+            })
+          })
+          durs.push(Math.max(1, dur))
+        }
+        const T = 0.5
+        const inputs = parts.flatMap((part) => ['-i', part])
+        let vChain = '[0:v]'
+        let aChain = '[0:a]'
+        let offset = durs[0] - T
+        const filters: string[] = []
+        for (let i = 1; i < parts.length; i++) {
+          const vOut = i === parts.length - 1 ? '[v]' : `[vx${i}]`
+          const aOut = i === parts.length - 1 ? '[a]' : `[ax${i}]`
+          filters.push(`${vChain}[${i}:v]xfade=transition=fade:duration=${T}:offset=${offset.toFixed(2)}${vOut}`)
+          filters.push(`${aChain}[${i}:a]acrossfade=d=${T}${aOut}`)
+          vChain = vOut
+          aChain = aOut
+          offset += durs[i] - T
+        }
+        await run(ffmpeg, ['-y', ...inputs, '-filter_complex', filters.join(';'),
+          '-map', '[v]', '-map', '[a]',
+          '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
+          '-c:a', 'aac', '-movflags', '+faststart', final])
+        joined = true
+      } catch { joined = false }
+    }
+    if (!joined) {
+      try {
+        await run(ffmpeg, ['-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', final])
+      } catch {
+        await run(ffmpeg, ['-y', '-f', 'concat', '-safe', '0', '-i', list, '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-movflags', '+faststart', final])
+      }
     }
     const buf = await readFile(final)
     return new NextResponse(buf as any, {

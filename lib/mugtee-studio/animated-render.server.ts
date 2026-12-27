@@ -64,26 +64,42 @@ export async function storyboardImage(prompt: string, aspect: '9:16' | '16:9'): 
       }
       return null
     }
-    const [w, h] = aspect === '9:16' ? [720, 1280] : [1280, 720]
+    // Pollinations classic free route: 768x768 area seema, 1 image har
+    // ~45 sec per network. Bada size/nologo bhejoge to 402 FREE_LIMIT
+    // milta hai aur video kaala banta hai — isliye chhota size, bina
+    // nologo, aur 402/429 par Retry-After padhkar max 2 retry.
+    const [w, h] = aspect === '9:16' ? [432, 768] : [768, 432]
     const seed = Math.floor(Math.random() * 100000)
-    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0, 900))}?width=${w}&height=${h}&nologo=true&seed=${seed}`
-    const r = await fetchT(url, {}, 90000)
-    if (!r.ok) return null
-    const buf = Buffer.from(await r.arrayBuffer())
-    return buf.length > 5000 ? buf : null
+    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0, 500))}?width=${w}&height=${h}&seed=${seed}`
+    for (let attempt = 0; attempt <= 2; attempt++) {
+      const r = await fetchT(url, {}, 90000)
+      if (r.ok) {
+        const buf = Buffer.from(await r.arrayBuffer())
+        const isJpeg = buf[0] === 0xff && buf[1] === 0xd8
+        const isPng = buf[0] === 0x89 && buf[1] === 0x50
+        return buf.length > 5000 && (isJpeg || isPng) ? buf : null
+      }
+      if ((r.status === 402 || r.status === 429) && attempt < 2) {
+        const retryAfter = Math.min(60, Math.max(5, Number(r.headers.get('retry-after')) || 30))
+        await new Promise((res) => setTimeout(res, retryAfter * 1000))
+        continue
+      }
+      return null
+    }
+    return null
   } catch {
     return null
   }
 }
 
-export interface AnimatedResult { buffer: Buffer | null; reason: string }
+export interface AnimatedResult { buffer: Buffer | null; reason: string; storyboard: Buffer | null }
 
 // Ek scene ka animated MP4 bytes + sachchai wala reason.
 export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promise<AnimatedResult> {
   const timeoutMs = Math.max(30000, Number(process.env.ANIMATED_RENDER_TIMEOUT_MS) || 240000)
   const prompt = buildScenePrompt(s)
   const image = await storyboardImage(prompt, s.aspect)
-  if (!image) return { buffer: null, reason: 'storyboard image nahi bani (free image route down)' }
+  if (!image) return { buffer: null, reason: 'storyboard image nahi bani (free image route down)', storyboard: null }
 
   const custom = process.env.WAN_API_URL?.trim()
   if (custom) {
@@ -100,21 +116,22 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
           characterLock: `${s.character.name}: ${s.character.look}`,
         }),
       }, timeoutMs)
-      if (!r.ok) return { buffer: null, reason: `custom Wan bridge ${r.status}` }
+      if (!r.ok) return { buffer: null, reason: `custom Wan bridge ${r.status}`, storyboard: image }
       const out = await r.json() as any
-      if (out?.videoBase64) return { buffer: Buffer.from(String(out.videoBase64), 'base64'), reason: 'animated: custom bridge' }
+      if (out?.videoBase64) return { buffer: Buffer.from(String(out.videoBase64), 'base64'), reason: 'animated: custom bridge', storyboard: image }
       const videoUrl = out?.videoUrl || out?.url
       if (videoUrl) {
         const dl = await fetchT(String(videoUrl), {}, 120000)
-        if (dl.ok) return { buffer: Buffer.from(await dl.arrayBuffer()), reason: 'animated: custom bridge' }
+        if (dl.ok) return { buffer: Buffer.from(await dl.arrayBuffer()), reason: 'animated: custom bridge', storyboard: image }
       }
-      return { buffer: null, reason: 'custom Wan bridge se video nahi mila' }
+      return { buffer: null, reason: 'custom Wan bridge se video nahi mila', storyboard: image }
     } catch (e: any) {
-      return { buffer: null, reason: 'custom Wan bridge fail: ' + String(e?.message || e).slice(0, 120) }
+      return { buffer: null, reason: 'custom Wan bridge fail: ' + String(e?.message || e).slice(0, 120), storyboard: image }
     }
   }
 
-  return animateWithWan(image, prompt, s.durationSec, timeoutMs)
+  const wan = await animateWithWan(image, prompt, s.durationSec, timeoutMs)
+  return { ...wan, storyboard: image }
 }
 
 export async function renderAnimatedScene(s: AnimatedSceneInput): Promise<Buffer | null> {
