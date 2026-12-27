@@ -30,13 +30,17 @@ export default function DirectorPage() {
     const d = await r.json()
     if (!r.ok) { setMsg(d.error || 'Kuch gadbad hui.'); return }
     setPlan(d.plan); localStorage.setItem('mugtee-plan', JSON.stringify(d.plan))
+    // Project persistence: login ho to server (Supabase projects) par
+    // save, guest ho to browser mein — refresh par plan wapas milega.
+    fetch('/api/director/project-save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: idea.slice(0, 120), prompt: idea, plan: d.plan }) })
+      .then(r => r.json()).then(sv => { if (sv?.projectId) localStorage.setItem('mugtee-project-id', sv.projectId) }).catch(() => {})
     if (d.plan.character) { setChar(d.plan.character); setCharCustom(false); localStorage.setItem('mugtee-character', JSON.stringify(d.plan.character)) }
     setMsg(`Plan taiyaar: ${d.plan.scenes.length} scene, ${d.plan.totalSec} second, ${d.plan.credits} credits lagenge. OK ho to Generate dabao.`)
   }
   function generate() {
     if (!plan) return
-    if (credits < plan.credits) { setMsg('Credits kam hain. Plan page se bada pack lo.'); return }
-    const left = credits - plan.credits; setCredits(left); localStorage.setItem('mugtee-credits', String(left))
+    // Storyboard taiyaar karna free hai — credit sirf MP4 render par
+    // ek baar katega (35 storyboard-motion / 270 animation).
     setProgress(0)
     const iv = setInterval(() => setProgress(p => {
       if (p === null || p >= 100) { clearInterval(iv); setMsg('Storyboard + script + captions taiyaar. Neeche se download karo. Video render queue mein hai.'); return 100 }
@@ -76,9 +80,9 @@ export default function DirectorPage() {
       const form = new FormData()
       clips.forEach((c, i) => form.append('clips', c, `scene-${i}.mp4`))
       const r = await fetch('/api/director/assemble', { method: 'POST', body: form })
-      if (!r.ok) { const d = await r.json().catch(() => ({})); setMsg(d.error || 'Jod fail hua.'); return }
+      if (!r.ok) { const d = await r.json().catch(() => ({})); setCredits(credits); localStorage.setItem('mugtee-credits', String(credits)); setMsg((d.error || 'Jod fail hua.') + ' Credit wapas mil gaye.'); return }
       const blob = await r.blob()
-      if (!blob.size || !blob.type.includes('video')) { setMsg('Video file khaali aayi. Dobara try karo.'); return }
+      if (!blob.size || !blob.type.includes('video')) { setCredits(credits); localStorage.setItem('mugtee-credits', String(credits)); setMsg('Video file khaali aayi. Credit wapas mil gaye, dobara try karo.'); return }
       const url = URL.createObjectURL(blob)
       setVideoBlob(blob); setVideoUrl(url)
       // iPhone Safari async auto-download rok deta hai, isliye neeche bada
@@ -132,7 +136,7 @@ export default function DirectorPage() {
           <input style={inp} value={char.look} onChange={e => { setChar({ ...char, look: e.target.value }); setCharCustom(true) }} placeholder="Dikhna kaisa hai" />
           <input style={inp} value={char.voice} onChange={e => { setChar({ ...char, voice: e.target.value }); setCharCustom(true) }} placeholder="Awaaz" />
           <button style={btn} onClick={make}>Plan banao (free)</button>
-          {plan && <button style={{ ...btn, marginTop: 8 }} onClick={generate}>Generate — {plan.credits} credits</button>}
+          {plan && <button style={{ ...btn, marginTop: 8 }} onClick={generate}>Storyboard taiyaar karo (free) — render par {plan.credits} credits</button>}
           {progress !== null && <div style={{ marginTop: 12, background: '#222', borderRadius: 8 }}><div style={{ width: `${progress}%`, background: gold, height: 12, borderRadius: 8 }} /></div>}
         </section>
         <section style={box}>

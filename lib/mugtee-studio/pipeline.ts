@@ -11,7 +11,7 @@ export interface Scene {
 }
 export interface Plan {
   mode: Mode; title: string; hook: string; scenes: Scene[]
-  totalSec: number; credits: number; character: CharacterLock
+  totalSec: number; credits: number; animationCredits?: number; character: CharacterLock
   seriesDays?: string[]; caption: string; hashtags: string[]
   angle?: string; topic?: string; seed?: number
 }

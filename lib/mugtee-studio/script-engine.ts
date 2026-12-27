@@ -3,7 +3,7 @@
 // -> scene-wise asli voice line aur alag visual. Koi paid API nahi, free route.
 // Same idea dobara chalao to naya hook, naya angle, nayi script milegi.
 import type { CharacterLock, Mode, Plan, Scene } from './pipeline'
-import { CREDIT_COST } from './pipeline'
+import { VIDEO_CREDIT_COST } from './render-plan'
 
 // ---------- RNG: seed se chalta hai, har call par naya seed = nayi script ----------
 function hash(s: string): number {
@@ -430,13 +430,15 @@ export function writeScript(ideaRaw: string, mode: Mode, opts: ScriptOptions = {
     }
   })
 
-  const credits = scenes.length * (CREDIT_COST.sceneImage + CREDIT_COST.sceneVideo + CREDIT_COST.voicePerScene) + CREDIT_COST.music
+  // Credit hisaab ek hi jagah (render-plan): storyboard-motion 35/video,
+  // animation 270/video — scene ginti se nahi badhta.
+  const credits = VIDEO_CREDIT_COST.storyboardMotion
   const seriesDays = mode === 'series'
     ? pickMany(r, world.middles, 7).map((m, d) => `Din ${d + 1}: ${fill(m, topic, idea)}`)
     : undefined
   return {
     mode, title: idea, hook, scenes, totalSec: Math.round(perScene * scenes.length),
-    credits, character, seriesDays,
+    credits, animationCredits: VIDEO_CREDIT_COST.animation, character, seriesDays,
     caption: fill(pick(r, world.captions), topic, idea),
     hashtags: world.hashtags,
     angle, topic, seed,
