@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { buildSceneClip } from '@/lib/mugtee-studio/scene-clip.server'
 import { resolveRenderPlan } from '@/lib/mugtee-studio/render-plan'
 import { getRenderEntitlement } from '@/lib/mugtee-studio/entitlement.server'
+import { checkFreeBetaLimit, clientIp } from '@/lib/mugtee-studio/beta-limit.server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -19,6 +20,10 @@ export async function POST(req: NextRequest) {
     // animation sirf login Creator ₹499 / Studio profile par.
     // Client ka planName paid animation ke liye kaafi nahi hai.
     const entitlement = await getRenderEntitlement()
+    if (entitlement.planId === 'free') {
+      const lim = checkFreeBetaLimit(clientIp(req))
+      if (!lim.ok) return NextResponse.json({ error: 'Aaj ki free seema poori ho gayi hai. Kal dobara try karo — is try ka koi credit nahi kata.', code: 'FREE_BETA_LIMIT', creditCharged: false, limit: lim.limit }, { status: 429 })
+    }
     const renderPlan = resolveRenderPlan({
       planName: entitlement.planId,
       requestedMode: body?.renderMode,

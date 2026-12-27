@@ -10,10 +10,14 @@ export async function GET() {
   if (!user) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
   const { data, error } = await supabase
     .from('projects')
-    .select('*')
+    .select('id,title,prompt,platform,category,created_at')
+    .eq('user_id', user.id)
     .order('created_at', { ascending: false })
     .limit(10)
 
+  if (error && /user_id/.test(error.message || '')) {
+    return NextResponse.json({ success: true, projects: [], reason: 'migration-pending' })
+  }
   if (error) {
     return NextResponse.json({ success: false, error: 'Project load nahi hua.' }, { status: 500 })
   }

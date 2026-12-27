@@ -29,9 +29,12 @@ export async function GET(req: Request) {
   if (!supabase) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 })
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 })
-  let q = supabase.from('projects').select('id,title,prompt,platform,category,created_at').order('created_at', { ascending: false }).limit(10)
-  if (id) q = supabase.from('projects').select('id,title,prompt,platform,category,created_at').eq('id', id).limit(1)
+  // Owner filter pakka: doosre user ka project kabhi nahi. Migration 0080
+  // se pehle user_id column na ho to khaali list (sabki list leak nahi).
+  let q = supabase.from('projects').select('id,title,prompt,platform,category,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(10)
+  if (id) q = supabase.from('projects').select('id,title,prompt,platform,category,created_at').eq('user_id', user.id).eq('id', id).limit(1)
   const { data, error } = await q
+  if (error && /user_id/.test(error.message || '')) return NextResponse.json({ ok: true, projects: [], reason: 'migration-pending' })
   if (error) return NextResponse.json({ ok: false, error: 'Project load nahi hua.' }, { status: 500 })
   return NextResponse.json({ ok: true, projects: data })
 }
