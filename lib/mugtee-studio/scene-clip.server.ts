@@ -110,10 +110,16 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
     let music = false
     const audioPath = join(dir, 'audio.wav')
     try {
-      const hash = [...(s.title + s.character.name)].reduce((a, c) => a + c.charCodeAt(0), 0)
+      // Root sirf character se — poori film ke har scene mein ek hi
+      // sur-taal, pehle title badalte hi sur badal jata tha.
+      const hash = [...s.character.name].reduce((a, c) => a + c.charCodeAt(0), 0)
       const root = [261.63, 293.66, 329.63, 349.23][hash % 4]
-      const chord = [1, 1.26, 1.5, 2].map((r, i) =>
+      const pad = [1, 1.26, 1.5, 2].map((r, i) =>
         `${[0.14, 0.11, 0.11, 0.07][i]}*sin(2*PI*${(root * r).toFixed(2)}*t)`).join('+')
+      // Halki dhun: pentatonic pluck notes, har 0.45 sec ek, 3.6 sec loop.
+      const pluck = [2, 2.52, 3, 2.52, 2.25, 2, 1.68, 2].map((r, i) =>
+        `0.055*sin(2*PI*${(root * r).toFixed(2)}*t)*exp(-4*mod(t-${(i * 0.45).toFixed(2)},3.6))`).join('+')
+      const chord = `${pad}+${pluck}`
       const musicIn = ['-f', 'lavfi', '-i', `aevalsrc='${chord}':s=44100`]
       if (voice.buffer) {
         const voicePath = join(dir, 'voice.mp3')
@@ -126,13 +132,32 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
           })
         })
         if (vDur > 0) dur = Math.min(15, Math.max(dur, vDur + 0.4))
-        await run(ffmpeg, ['-y', '-i', voicePath, ...musicIn, '-filter_complex',
-          `[1:a]volume=0.32,tremolo=f=0.5:d=0.4,afade=t=in:d=0.8,afade=t=out:st=${Math.max(0.5, dur - 0.8).toFixed(2)}:d=0.8[mus];` +
-          `[0:a]aresample=44100,volume=1.0[vox];[vox][mus]amix=inputs=2:duration=first:dropout_transition=0,apad[a]`,
-          '-map', '[a]', '-t', String(dur), audioPath])
+        const fadeOut = Math.max(0.5, dur - 0.8).toFixed(2)
+        try {
+          // Audio mastering (28 Dec): voice saaf + loudness barabar
+          // (loudnorm -16 LUFS, phone par tez), music bolte samay
+          // sidechain se khud neeche (ducking), amix normalize=0 —
+          // pehle amix awaaz aadhi kar deta tha, video halka sunta tha.
+          await run(ffmpeg, ['-y', '-i', voicePath, ...musicIn, '-filter_complex',
+            `[1:a]aresample=48000,lowpass=f=1400,aecho=0.8:0.7:180:0.22,volume=0.42,` +
+            `tremolo=f=0.5:d=0.3,afade=t=in:d=0.8,afade=t=out:st=${fadeOut}:d=0.8[musraw];` +
+            `[0:a]aresample=48000,highpass=f=80,acompressor=threshold=-18dB:ratio=3:attack=5:release=120,` +
+            `loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,asplit=2[vox][voxsc];` +
+            `[musraw][voxsc]sidechaincompress=threshold=0.02:ratio=8:attack=20:release=300[mus];` +
+            `[vox][mus]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,` +
+            `alimiter=limit=0.95,apad[a]`,
+            '-map', '[a]', '-t', String(dur), audioPath])
+        } catch {
+          // Naya filter kisi FFmpeg par na chale to purana raasta —
+          // video silent kabhi nahi banega.
+          await run(ffmpeg, ['-y', '-i', voicePath, ...musicIn, '-filter_complex',
+            `[1:a]volume=0.32,tremolo=f=0.5:d=0.4,afade=t=in:d=0.8,afade=t=out:st=${fadeOut}:d=0.8[mus];` +
+            `[0:a]aresample=44100,volume=1.4[vox];[vox][mus]amix=inputs=2:duration=first:dropout_transition=0,apad[a]`,
+            '-map', '[a]', '-t', String(dur), audioPath])
+        }
       } else {
         await run(ffmpeg, ['-y', ...musicIn, '-af',
-          `volume=0.5,tremolo=f=0.5:d=0.4,afade=t=in:d=0.8,afade=t=out:st=${Math.max(0.5, dur - 0.8).toFixed(2)}:d=0.8`,
+          `aresample=48000,lowpass=f=1400,aecho=0.8:0.7:180:0.22,volume=0.7,tremolo=f=0.5:d=0.3,afade=t=in:d=0.8,afade=t=out:st=${Math.max(0.5, dur - 0.8).toFixed(2)}:d=0.8`,
           '-t', String(dur), audioPath])
       }
       music = true
@@ -146,10 +171,10 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
     // ~11MB, assemble par Vercel 413 FUNCTION_PAYLOAD_TOO_LARGE.
     // Kul film ~3.6MB ke andar rakho (upload + final response dono).
     const totalSec = Math.max(dur, Math.min(180, s.totalSec || dur))
-    const vKbps = Math.max(280, Math.min(650, Math.floor((3600 * 8) / totalSec) - 64))
+    const vKbps = Math.max(280, Math.min(650, Math.floor((3600 * 8) / totalSec) - 96))
     const encodeArgs = ['-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p',
       '-crf', '27', '-maxrate', `${vKbps}k`, '-bufsize', `${vKbps * 2}k`,
-      '-c:a', 'aac', '-b:a', '64k']
+      '-c:a', 'aac', '-b:a', '96k']
     const encodePlain = (inputArgs: string[], vf: string) => run(ffmpeg, ['-y', ...inputArgs,
       ...audioArgs, '-t', String(dur), '-vf', vf,
       ...encodeArgs, '-shortest', out])

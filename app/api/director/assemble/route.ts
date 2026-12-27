@@ -48,10 +48,10 @@ export async function POST(req: NextRequest) {
       durs.push(Math.max(1, dur))
     }
     const totalSec = durs.reduce((a, b) => a + b, 0)
-    const vKbps = Math.max(280, Math.min(650, Math.floor((3600 * 8) / Math.max(1, totalSec)) - 64))
+    const vKbps = Math.max(280, Math.min(650, Math.floor((3600 * 8) / Math.max(1, totalSec)) - 96))
     const encodeArgs = ['-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p',
       '-crf', '27', '-maxrate', `${vKbps}k`, '-bufsize', `${vKbps * 2}k`,
-      '-c:a', 'aac', '-b:a', '64k']
+      '-c:a', 'aac', '-b:a', '96k']
     let joined = false
     if (parts.length > 1) {
       try {
