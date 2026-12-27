@@ -29,6 +29,7 @@ export interface SceneClipResult {
   reason: string
   voiceRoute: string
   caption: boolean
+  captionPngBytes: number
 }
 
 function run(bin: string, args: string[]): Promise<void> {
@@ -129,6 +130,7 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
       reason: animated.reason,
       voiceRoute: voice.route,
       caption: Boolean(captionPng),
+      captionPngBytes: captionPng?.length || 0,
     }
   } finally {
     rm(dir, { recursive: true, force: true }).catch(() => {})

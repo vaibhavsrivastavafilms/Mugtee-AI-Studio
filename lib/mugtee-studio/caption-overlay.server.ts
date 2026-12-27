@@ -122,7 +122,6 @@ export function renderCaptionPng(input: CaptionOverlayInput): Buffer | null {
     const resvg = new Resvg(svg, {
       font: {
         fontFiles: files,
-        fontBuffers: CAPTION_FONT_BUFFERS,
         loadSystemFonts: files.length === 0,
         defaultFontFamily: 'DejaVu Sans',
         sansSerifFamily: 'DejaVu Sans',

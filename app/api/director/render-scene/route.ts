@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
         'X-Mugtee-Animated': clip.animated ? 'yes' : 'no',
         'X-Mugtee-Reason': encodeURIComponent(clip.reason.slice(0, 300)),
         'X-Mugtee-Voice-Route': clip.voiceRoute,
-        'X-Mugtee-Caption': clip.caption ? 'yes' : 'no',
+        'X-Mugtee-Caption': clip.caption ? `yes-${clip.captionPngBytes}` : 'no',
       },
     })
   } catch (e: any) {
