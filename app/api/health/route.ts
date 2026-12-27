@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { modelRegistrySummary } from '@/lib/mugtee-studio/model-adapters.server'
+import { voiceStatusSummary } from '@/lib/mugtee-studio/voice-providers.server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -45,6 +46,8 @@ export async function GET() {
   // MITO-class model registry: kitne model key ke saath taiyaar —
   // naam aur ginti hi, secret kabhi nahi.
   checks.models = modelRegistrySummary()
+  // Awaaz: ElevenLabs server/BYOK, open-source raaste — secret kabhi nahi.
+  checks.voice = voiceStatusSummary()
   checks.payment = process.env.RAZORPAY_KEY_ID ? 'configured' : 'not-configured'
   checks.chatbot = process.env.EMERGENT_LLM_KEY ? 'configured' : 'not-configured'
   const degraded = checks.supabase !== 'ok'

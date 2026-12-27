@@ -27,7 +27,7 @@ export default function PlansPage() {
           <li><b>Format:</b> Vertical 9:16 (720×1280, Shorts/Reel) ya Landscape 16:9 (1280×720, YouTube).</li>
           <li><b>Animation video (270 credit):</b> Wan (Hugging Face) se character asal mein move karta hai.</li>
           <li><b>Storyboard-motion video (35 credit):</b> storyboard tasveeron par zoom/pan, caption, Hindi awaaz aur music.</li>
-          <li><b>Awaaz:</b> VoiceStudio free, ya ElevenLabs (server par key ho tab).</li>
+          <li><b>Awaaz:</b> Open-source free (VoiceStudio / Kokoro / Piper, apna server + key bhi chalega), ya ElevenLabs (server key ya apni API key se).</li>
         </ul>
       </div>
       {msg && <p style={{ textAlign: 'center', color: '#d4af37' }}>{msg}</p>}

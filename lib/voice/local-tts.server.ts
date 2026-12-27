@@ -24,8 +24,10 @@ export async function synthesizeVoiceStudioTts(text: string): Promise<Buffer | n
   if (!base || !text.trim()) return null
   const url = base.includes('/v1/audio/speech') ? base : `${base.replace(/\/$/, '')}/v1/audio/speech`
   try {
+    const apiKey = process.env.VOICESTUDIO_API_KEY?.trim()
     const res = await fetch(url, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}) },
       body: JSON.stringify({
         model: process.env.VOICESTUDIO_MODEL?.trim() || 'voicestudio',
         input: text.slice(0, 4000),
@@ -58,9 +60,10 @@ export async function synthesizeKokoroTts(text: string): Promise<Buffer | null> 
     : `${base.replace(/\/$/, '')}/v1/audio/speech`
 
   try {
+    const apiKey = process.env.KOKORO_API_KEY?.trim()
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}) },
       body: JSON.stringify({
         model: process.env.KOKORO_MODEL?.trim() || 'kokoro',
         input: text.slice(0, 4000),
@@ -80,6 +83,25 @@ export async function synthesizeKokoroTts(text: string): Promise<Buffer | null> 
 
 /** Piper CLI — local open-source TTS (converts to MP3 when FFmpeg is available). */
 export async function synthesizePiperTts(text: string): Promise<Buffer | null> {
+  // Worker server (tools wala FastAPI) laga ho to wahi chalega;
+  // PIPER_WORKER_API_KEY ho to Bearer key jayegi.
+  const worker = process.env.PIPER_WORKER_URL?.trim()
+  if (worker && text.trim()) {
+    try {
+      const url = worker.includes('/v1/audio/speech') ? worker : `${worker.replace(/\/$/, '')}/v1/audio/speech`
+      const wkey = process.env.PIPER_WORKER_API_KEY?.trim()
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(wkey ? { Authorization: `Bearer ${wkey}` } : {}) },
+        body: JSON.stringify({ model: 'piper', input: text.slice(0, 4000), voice: process.env.PIPER_VOICE?.trim() || 'default', response_format: 'mp3' }),
+        signal: AbortSignal.timeout(120_000),
+      })
+      if (res.ok) {
+        const buf = Buffer.from(await res.arrayBuffer())
+        if (buf.length > 256) return buf
+      }
+    } catch (err) { logError('local-tts.piper-worker', err) }
+  }
   const modelPath = process.env.PIPER_MODEL_PATH?.trim()
   const piperBin = process.env.PIPER_BIN?.trim() || 'piper'
   if (!modelPath || !text.trim()) return null

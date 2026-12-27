@@ -36,7 +36,7 @@ export default function MixHomePage() {
   const [aspect, setAspect] = useState<'9:16' | '16:9'>('9:16')
   const [duration, setDuration] = useState(32)
   const [model, setModel] = useState<'animation' | 'storyboard-motion'>('animation')
-  const [voice, setVoice] = useState<'voicestudio' | 'elevenlabs'>('voicestudio')
+  const [voice, setVoice] = useState<'opensource' | 'elevenlabs'>('opensource')
   const [listening, setListening] = useState(false)
   const [micMsg, setMicMsg] = useState('')
 
@@ -101,10 +101,10 @@ export default function MixHomePage() {
             <div>
               <div style={label}>AWAAZ</div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <button type="button" style={pill(voice === 'voicestudio')} onClick={() => setVoice('voicestudio')}>🎙️ VoiceStudio · Free</button>
+                <button type="button" style={pill(voice === 'opensource')} onClick={() => setVoice('opensource')}>🎙️ Open-source · Free</button>
                 <button type="button" style={pill(voice === 'elevenlabs')} onClick={() => setVoice('elevenlabs')}>✨ ElevenLabs</button>
               </div>
-              <p style={{ color: '#9a937e', fontSize: 12, margin: '8px 0 0' }}>{voice === 'voicestudio' ? 'Free plan ki awaaz' : 'Key ho to ElevenLabs, na ho to free awaaz'}</p>
+              <p style={{ color: '#9a937e', fontSize: 12, margin: '8px 0 0' }}>{voice === 'opensource' ? 'VoiceStudio / Kokoro / Piper, apna server bhi' : 'Apni ya server key se ElevenLabs'}</p>
             </div>
           </div>
 

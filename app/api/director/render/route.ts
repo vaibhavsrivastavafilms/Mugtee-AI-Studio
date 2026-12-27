@@ -6,6 +6,7 @@ import { join } from 'path'
 import { resolveFfmpegPath } from '@/lib/video/ffmpeg-path.server'
 import { animatedRenderConfigured } from '@/lib/mugtee-studio/animated-render.server'
 import { buildSceneClip } from '@/lib/mugtee-studio/scene-clip.server'
+import { parseVoiceConfig, parseVoiceProvider } from '@/lib/mugtee-studio/voice-providers.server'
 import { resolveRenderPlan } from '@/lib/mugtee-studio/render-plan'
 import { getRenderEntitlement } from '@/lib/mugtee-studio/entitlement.server'
 
@@ -50,6 +51,8 @@ export async function POST(req: NextRequest) {
       durationSec: Number(s.durationSec) || 5,
       totalSec: scenes.reduce((a: number, x: any) => a + (Number(x.durationSec) || 5), 0),
       aspect, planName, renderMode: renderPlan.mode, character,
+      voiceProvider: parseVoiceProvider(body?.voiceProvider),
+      voiceConfig: parseVoiceConfig(body?.voiceConfig),
     })))
     const parts: string[] = []
     for (let i = 0; i < clips.length; i++) {

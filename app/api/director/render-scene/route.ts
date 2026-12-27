@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { buildSceneClip } from '@/lib/mugtee-studio/scene-clip.server'
+import { parseVoiceConfig, parseVoiceProvider } from '@/lib/mugtee-studio/voice-providers.server'
 import { resolveRenderPlan } from '@/lib/mugtee-studio/render-plan'
 import { getRenderEntitlement } from '@/lib/mugtee-studio/entitlement.server'
 import { checkFreeBetaLimit, clientIp } from '@/lib/mugtee-studio/beta-limit.server'
@@ -39,7 +40,10 @@ export async function POST(req: NextRequest) {
       renderMode: renderPlan.mode,
       // MITO-class model chunav — server registry mein na ho/key na
       // ho to paid call hoga hi nahi, storyboard fallback milega.
-      voiceProvider: body?.voiceProvider === 'elevenlabs' ? 'elevenlabs' : 'voicestudio',
+      voiceProvider: parseVoiceProvider(body?.voiceProvider),
+      // BYOK: user ki key/apna open-source server sirf is render ke
+      // liye aata hai — server save/log nahi karta.
+      voiceConfig: parseVoiceConfig(body?.voiceConfig),
       modelId: typeof body?.model === 'string' ? body.model.slice(0, 40) : undefined,
       character: {
         // Default Mugtee robot mat ghusao — character na aaye to scene

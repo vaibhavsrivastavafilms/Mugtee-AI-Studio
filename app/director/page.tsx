@@ -17,14 +17,14 @@ const pill = (on: boolean): React.CSSProperties => ({
 })
 const label: React.CSSProperties = { fontSize: 11, letterSpacing: 2, color: '#9a937e', fontWeight: 900, marginBottom: 8 }
 
-type VoiceProvider = 'voicestudio' | 'elevenlabs'
+type VoiceProvider = 'opensource' | 'elevenlabs'
 
 export default function DirectorPage() {
   const [idea, setIdea] = useState('')
   const [mode, setMode] = useState<Mode>('video')
   const [aspect, setAspect] = useState<'9:16' | '16:9'>('9:16')
   const [duration, setDuration] = useState(32)
-  const [voiceProvider, setVoiceProvider] = useState<VoiceProvider>('voicestudio')
+  const [voiceProvider, setVoiceProvider] = useState<VoiceProvider>('opensource')
   const [charCustom, setCharCustom] = useState(false)
   const [char, setChar] = useState({ name: 'Mugtee', look: 'black-gold hooded robot, gold cat ears, funny', voice: 'Hindi, dost jaisi' })
   const [plan, setPlan] = useState<Plan | null>(null)
@@ -34,6 +34,13 @@ export default function DirectorPage() {
   const [videoUrl, setVideoUrl] = useState('')
   const [videoBlob, setVideoBlob] = useState<Blob | null>(null)
   const [renderMode, setRenderMode] = useState<RenderMode>('animation')
+  // BYOK: key sirf is page ki memory mein rehti hai — localStorage,
+  // server ya kahin save nahi hoti. Page band = key khatm.
+  const [elevenKey, setElevenKey] = useState('')
+  const [elevenVoiceId, setElevenVoiceId] = useState('')
+  const [osUrl, setOsUrl] = useState('')
+  const [osKey, setOsKey] = useState('')
+  const [osVoice, setOsVoice] = useState('')
 
   useEffect(() => {
     const c = localStorage.getItem('mugtee-credits'); if (c) setCredits(+c)
@@ -79,7 +86,16 @@ export default function DirectorPage() {
         setProgress(Math.round((i / plan.scenes.length) * 85))
         const r = await fetch('/api/director/render-scene', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ scene: plan.scenes[i], renderMode, aspect, character: char, totalSec: plan.totalSec, voiceProvider }),
+          body: JSON.stringify({
+            scene: plan.scenes[i], renderMode, aspect, character: char, totalSec: plan.totalSec, voiceProvider,
+            voiceConfig: {
+              elevenLabsApiKey: elevenKey.trim() || undefined,
+              elevenLabsVoiceId: elevenVoiceId.trim() || undefined,
+              openSourceUrl: osUrl.trim() || undefined,
+              openSourceApiKey: osKey.trim() || undefined,
+              openSourceVoice: osVoice.trim() || undefined,
+            },
+          }),
         })
         if (!r.ok) {
           const d = await r.json().catch(() => ({}))
@@ -134,9 +150,12 @@ export default function DirectorPage() {
         const refunded = afterReserve + (VIDEO_CREDIT_COST.animation - VIDEO_CREDIT_COST.storyboardMotion)
         setCredits(refunded); localStorage.setItem('mugtee-credits', String(refunded))
       }
-      const voiceNote = voiceProvider === 'elevenlabs'
-        ? (voiceRoute === 'elevenlabs' ? ' Awaaz ElevenLabs ki hai.' : ' ElevenLabs key nahi mili, awaaz free wali lagi hai.')
-        : ' Awaaz VoiceStudio (free) ki hai.'
+      const voiceNote = voiceRoute.startsWith('elevenlabs')
+        ? ' Awaaz ElevenLabs ki hai.'
+        : voiceRoute === 'opensource-user-server' ? ' Awaaz tumhare open-source server ki hai.'
+        : voiceRoute === 'voicestudio' || voiceRoute === 'kokoro' || voiceRoute === 'piper'
+          ? ` Awaaz open-source (${voiceRoute}) ki hai.`
+          : ' Awaaz free Hindi wali lagi hai (chuna raasta nahi chala).'
       setMsg((animated > 0
         ? `MP4 taiyaar — ${animated}/${plan.scenes.length} scene animated (${cost} credit), download ho gaya.`
         : renderMode === 'animation'
@@ -213,12 +232,35 @@ export default function DirectorPage() {
             <div>
               <div style={label}>AWAAZ</div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <button style={pill(voiceProvider === 'voicestudio')} onClick={() => setVoiceProvider('voicestudio')}>🎙️ VoiceStudio · Free</button>
+                <button style={pill(voiceProvider === 'opensource')} onClick={() => setVoiceProvider('opensource')}>🎙️ Open-source · Free</button>
                 <button style={pill(voiceProvider === 'elevenlabs')} onClick={() => setVoiceProvider('elevenlabs')}>✨ ElevenLabs</button>
               </div>
               <p style={{ color: '#9a937e', fontSize: 12, margin: '8px 0 0' }}>
-                {voiceProvider === 'voicestudio' ? 'Free plan ki awaaz' : 'Server par key ho to ElevenLabs, na ho to free awaaz — jhootha label nahi'}
+                {voiceProvider === 'opensource'
+                  ? 'VoiceStudio / Kokoro / Piper — free, ya apna server jodo'
+                  : 'Server key ya apni key — na chale to free awaaz, jhootha label nahi'}
               </p>
+              <details style={{ marginTop: 10 }}>
+                <summary style={{ cursor: 'pointer', fontWeight: 800, color: gold, fontSize: 13 }}>🔑 Apni API key / apna voice server</summary>
+                <div style={{ marginTop: 10 }}>
+                  {voiceProvider === 'elevenlabs' ? (<>
+                    <input style={inp} type="password" autoComplete="off" value={elevenKey}
+                      onChange={e => setElevenKey(e.target.value)} placeholder="ElevenLabs API key (optional)" aria-label="ElevenLabs API key" />
+                    <input style={inp} value={elevenVoiceId}
+                      onChange={e => setElevenVoiceId(e.target.value)} placeholder="Voice ID (optional)" aria-label="ElevenLabs Voice ID" />
+                  </>) : (<>
+                    <input style={inp} value={osUrl}
+                      onChange={e => setOsUrl(e.target.value)} placeholder="Apna TTS server URL — https://… (optional)" aria-label="Open-source TTS server URL" />
+                    <input style={inp} type="password" autoComplete="off" value={osKey}
+                      onChange={e => setOsKey(e.target.value)} placeholder="Us server ki API key (optional)" aria-label="Open-source server API key" />
+                    <input style={inp} value={osVoice}
+                      onChange={e => setOsVoice(e.target.value)} placeholder="Voice naam (optional)" aria-label="Open-source voice naam" />
+                  </>)}
+                  <p style={{ color: '#9a937e', fontSize: 12, margin: 0 }}>
+                    Key sirf is page par rehti hai, save nahi hoti. Khali chhodo to Mugtee ki free awaaz chalegi.
+                  </p>
+                </div>
+              </details>
             </div>
           </div>
 
@@ -283,7 +325,7 @@ export default function DirectorPage() {
             <p style={{ color: '#cfc8b4' }}>{plan.caption}<br />{plan.hashtags.join(' ')}</p>
             <p style={{ color: '#9a937e' }}>
               Chuna hua: <b style={{ color: '#f5f0e1' }}>{renderMode === 'animation' ? 'Animation · HF Wan' : 'Storyboard-motion · Free'}</b>
-              {' · '}<b style={{ color: '#f5f0e1' }}>{voiceProvider === 'elevenlabs' ? 'ElevenLabs awaaz' : 'VoiceStudio awaaz (free)'}</b>
+              {' · '}<b style={{ color: '#f5f0e1' }}>{voiceProvider === 'elevenlabs' ? 'ElevenLabs awaaz' : 'Open-source awaaz (free)'}</b>
               {' · '}{cost} credit lagega. Storyboard free hai, credit sirf MP4 render par ek baar katega.
             </p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
