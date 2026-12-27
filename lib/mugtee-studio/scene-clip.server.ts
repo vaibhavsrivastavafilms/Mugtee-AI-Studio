@@ -91,19 +91,30 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
       audioArgs.push('-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100')
     }
 
+    // Live server ke ffmpeg mein drawtext filter nahi hai (libfreetype
+    // missing) — caption burn fail ho to bina caption ke dobara banao,
+    // video rukna nahi chahiye.
+    const fadeVf = `fade=t=in:st=0:d=0.4,fade=t=out:st=${Math.max(0.1, dur - 0.4)}:d=0.4`
+    const encode = (inputArgs: string[], vf: string) => run(ffmpeg, ['-y', ...inputArgs,
+      ...audioArgs, '-t', String(dur), '-vf', vf,
+      '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
+      '-c:a', 'aac', '-shortest', out])
     if (animated.buffer) {
       const raw = join(dir, 'raw.mp4')
       await writeFile(raw, animated.buffer)
-      await run(ffmpeg, ['-y', '-stream_loop', '-1', '-i', raw, ...audioArgs,
-        '-t', String(dur),
-        '-vf', `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},fps=30,${captionVf}`,
-        '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
-        '-c:a', 'aac', '-shortest', out])
+      const base = `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},fps=30`
+      try {
+        await encode(['-stream_loop', '-1', '-i', raw], `${base},${captionVf}`)
+      } catch {
+        await encode(['-stream_loop', '-1', '-i', raw], `${base},${fadeVf}`)
+      }
     } else {
-      await run(ffmpeg, ['-y', '-f', 'lavfi', '-i', `color=c=0x141414:s=${W}x${H}:r=30:d=${dur}`,
-        ...audioArgs, '-t', String(dur),
-        '-vf', captionVf, '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
-        '-c:a', 'aac', '-shortest', out])
+      const colorIn = ['-f', 'lavfi', '-i', `color=c=0x141414:s=${W}x${H}:r=30:d=${dur}`]
+      try {
+        await encode(colorIn, captionVf)
+      } catch {
+        await encode(colorIn, fadeVf)
+      }
     }
     return {
       buffer: await readFile(out),

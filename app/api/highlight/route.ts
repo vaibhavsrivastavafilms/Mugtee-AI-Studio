@@ -47,6 +47,11 @@ export async function POST(req: Request) {
       (plan === 'free' ? `,drawtext=text='mugtee.in':fontsize=30:fontcolor=white@0.8:x=w-text_w-24:y=24` : '') + '[out]'
     await run(ffmpeg, ['-y', '-i', input, '-filter_complex', `${filters};${concat};${burn}`,
       '-map', '[out]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'veryfast', '-c:a', 'aac', '-shortest', output])
+    // Live ffmpeg mein drawtext nahi hai — caption fail ho to bina caption banao.
+    if (!(await fs.stat(output).catch(() => null))?.size) {
+      await run(ffmpeg, ['-y', '-i', input, '-filter_complex', `${filters};${concat}`,
+        '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'veryfast', '-c:a', 'aac', '-shortest', output])
+    }
     const data = await fs.readFile(output).catch(() => null)
     if (!data?.length) return NextResponse.json({ error: 'Highlight nahi bana. Doosra video try karo.' }, { status: 502 })
     return new NextResponse(new Uint8Array(data), { headers: {

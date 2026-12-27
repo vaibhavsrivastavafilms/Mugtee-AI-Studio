@@ -5,9 +5,16 @@ import { PLANS } from '@/lib/mugtee-studio/pipeline'
 export default function PlansPage() {
   const [msg, setMsg] = useState('')
   async function buy(id: string) {
-    const r = await fetch('/api/billing/razorpay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ planId: id }) })
-    const d = await r.json()
-    setMsg(r.ok ? `Order ban gaya: ${d.orderId}. UPI payment khul raha hai…` : (d.error || 'Payment nahi hua.'))
+    setMsg('Payment shuru ho raha hai…')
+    try {
+      const r = await fetch('/api/billing/razorpay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ planId: id }) })
+      const d = await r.json().catch(() => ({}))
+      setMsg(r.ok
+        ? `Order ban gaya: ${d.orderId}. UPI payment khul raha hai…`
+        : (d.error || 'Payment abhi nahi ho paya. Paisa kata nahi hai, thodi der baad dobara try karo.'))
+    } catch {
+      setMsg('Net ki dikkat hai, payment shuru nahi hua. Paisa kata nahi hai. Dobara try karo.')
+    }
   }
   return (
     <main style={{ background: '#0a0a0a', color: '#f5f0e1', minHeight: '100vh', fontFamily: 'system-ui' }}><MugteeNav /><div style={{ padding: 20 }}>

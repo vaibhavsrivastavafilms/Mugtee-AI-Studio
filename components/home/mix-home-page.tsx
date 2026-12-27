@@ -17,6 +17,18 @@ const gallery = ['DevpushP — Geeta Gyan', 'Pui Pui Rhymes — baccho ke gaane'
 
 export default function MixHomePage() {
   const [idea, setIdea] = useState('')
+  const [listening, setListening] = useState(false)
+  const [micMsg, setMicMsg] = useState('')
+  function mic() {
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+    if (!SR) { setMicMsg('Is browser mein mic nahi chalega. Idea type kar do.'); return }
+    const rec = new SR(); rec.lang = 'hi-IN'; rec.interimResults = false
+    setListening(true); setMicMsg('Sun raha hoon… bolo kya banana hai.')
+    rec.onresult = (e: any) => { setIdea(e.results[0][0].transcript); setMicMsg('') }
+    rec.onerror = () => { setListening(false); setMicMsg('Awaaz saaf nahi aayi. Dobara mic dabao ya type kar do.') }
+    rec.onend = () => setListening(false)
+    rec.start()
+  }
   return (
     <main style={{ background: '#0a0a0a', color: '#f5f0e1', minHeight: '100vh', fontFamily: 'system-ui' }}>
       <MugteeNav />
@@ -29,8 +41,13 @@ export default function MixHomePage() {
         <form action="/director" style={{ display: 'flex', gap: 10, maxWidth: 680, margin: '28px auto 10px', flexWrap: 'wrap' }}>
           <input value={idea} onChange={e => setIdea(e.target.value)} placeholder="Jaise: Krishna Geeta Gyan 10 second" aria-label="Video ka idea"
             style={{ flex: '1 1 260px', background: '#141414', color: '#fff', border: `1px solid ${gold}`, borderRadius: 14, padding: 16, fontSize: 16 }} />
+          <button type="button" onClick={mic} aria-label="Bolkar idea batao"
+            style={{ background: listening ? '#b91c1c' : '#222', color: '#fff', border: `1px solid ${gold}`, borderRadius: 14, padding: '16px 18px', fontWeight: 900, fontSize: 16 }}>
+            {listening ? 'Sun raha…' : '🎤 Bolkar batao'}
+          </button>
           <button style={{ background: gold, color: '#111', border: 0, borderRadius: 14, padding: '16px 22px', fontWeight: 900, fontSize: 16 }}>Pehla video free banao</button>
         </form>
+        {micMsg && <p style={{ color: gold, fontSize: 14 }}>{micMsg}</p>}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginTop: 14 }}>
           {['Krishna Geeta Gyan 10 second','Baccho ka gaana Pui Pui','Meri dukaan ka 15 second ad','Khana banane ki reel','Motivation kahani Hindi mein'].map(c => (
             <button key={c} onClick={() => setIdea(c)} style={{ background: '#1e1e1e', color: '#f5f0e1', border: '1px solid #444', borderRadius: 999, padding: '10px 14px', fontWeight: 700 }}>{c}</button>
