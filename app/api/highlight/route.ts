@@ -50,13 +50,17 @@ export async function POST(req: Request) {
       }
     }
     const clipLen = Math.min(6, Math.max(1, Math.floor(duration)))
-    const energyTop = [...perSec.entries()]
+    const ranked = [...perSec.entries()]
       .filter(([t]) => t + clipLen <= duration)
-      .sort((a, b) => b[1] - a[1]).slice(0, 24).map(([t]) => t)
+      .sort((a, b) => b[1] - a[1])
+    // Sirf sabse tez hisse ke 12dB ke andar wale second — shaant hisse
+    // highlight mein ghusne nahi chahiye.
+    const energyTop = ranked.filter(([, v]) => ranked.length && v >= ranked[0][1] - 12)
+      .slice(0, 18).map(([t]) => t)
     const shortVideo = duration <= 15
     const moments = shortVideo
       ? [{ start: 0, score: 1, reason: 'poora-video-chhota-hai' }]
-      : pickMoments(duration, times(sceneLog, /pts_time:([\d.]+)/g), [...energyTop, ...loud])
+      : pickMoments(duration, times(sceneLog, /pts_time:([\d.]+)/g), energyTop.length ? energyTop : loud)
     // Transcribe: WHISPER_API_URL ho to captions wahan se, warna user caption
     let captionText = caption
     if (process.env.WHISPER_API_URL) {

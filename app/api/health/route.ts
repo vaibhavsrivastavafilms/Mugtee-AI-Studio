@@ -11,8 +11,12 @@ export async function GET() {
   const supaUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   if (supaUrl) {
     try {
-      const r = await fetch(`${supaUrl}/auth/v1/health`, { signal: AbortSignal.timeout(5000) })
-      checks.supabase = r.ok ? 'ok' : `http-${r.status}`
+      const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+      const r = await fetch(`${supaUrl}/auth/v1/health`, {
+        headers: anon ? { apikey: anon } : {},
+        signal: AbortSignal.timeout(5000),
+      })
+      checks.supabase = r.status < 500 ? 'ok' : `http-${r.status}` // 401 = server zinda, key check alag
     } catch { checks.supabase = 'unreachable' }
   } else checks.supabase = 'not-configured'
   checks.imageRoute = process.env.STORYBOARD_IMAGE_API_URL ? 'bridge'

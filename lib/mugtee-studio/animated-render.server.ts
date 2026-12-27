@@ -77,7 +77,7 @@ async function pollinations(prompt: string, aspect: '9:16' | '16:9', seed: numbe
       const buf = Buffer.from(await r.arrayBuffer())
       return validImage(buf) ? buf : null
     }
-    if ((r.status === 402 || r.status === 429) && attempt < retries) {
+    if ((r.status === 402 || r.status === 429 || r.status === 503) && attempt < retries) {
       const retryAfter = Math.min(45, Math.max(5, Number(r.headers.get('retry-after')) || 20))
       await new Promise((res) => setTimeout(res, retryAfter * 1000))
       continue
@@ -99,6 +99,62 @@ async function hfInference(prompt: string, aspect: '9:16' | '16:9', seed: number
   if (!r || !r.ok) return null
   const buf = Buffer.from(await r.arrayBuffer())
   return validImage(buf) ? buf : null
+}
+
+// HuggingFace Space (Gradio) text-to-image — Pollinations down ho to
+// ye free route. HF_TOKEN ho to ZeroGPU quota zyada milta hai.
+async function hfSpaceImage(prompt: string, aspect: '9:16' | '16:9', seed: number): Promise<Buffer | null> {
+  const hosts = (process.env.IMAGE_HF_SPACES || 'https://black-forest-labs-flux-1-schnell.hf.space')
+    .split(',').map(x => x.trim().replace(/\/$/, '')).filter(Boolean)
+  const token = process.env.HF_TOKEN?.trim()
+  const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {}
+  const [w, h] = aspect === '9:16' ? [576, 1024] : [1024, 576]
+  for (const host of hosts) {
+    try {
+      const infoRes = await fetchT(`${host}/gradio_api/info`, { headers }, 30000).catch(() => null)
+      if (!infoRes?.ok) continue
+      const info = await infoRes.json() as any
+      let fn = ''; let ep: any = null
+      for (const [name, e] of Object.entries<any>(info.named_endpoints || {})) {
+        if (e.parameters?.some((x: any) => /prompt/i.test(x.label)) &&
+            e.returns?.some((x: any) => x.component === 'Image')) { fn = name.replace(/^\//, ''); ep = e; break }
+      }
+      if (!ep) continue
+      const data = ep.parameters.map((x: any) => {
+        if (/prompt/i.test(x.label)) return prompt.slice(0, 420)
+        if (/^seed$/i.test(x.label)) return seed
+        if (/random/i.test(x.label)) return false
+        if (/width/i.test(x.label)) return w
+        if (/height/i.test(x.label)) return h
+        return x.parameter_default ?? null
+      })
+      const call = await fetchT(`${host}/gradio_api/call/${fn}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify({ data }),
+      }, 60000).catch(() => null)
+      if (!call?.ok) continue
+      const { event_id } = await call.json() as any
+      if (!event_id) continue
+      const sse = await fetchT(`${host}/gradio_api/call/${fn}/${event_id}`,
+        { headers: { Accept: 'text/event-stream', ...headers } }, 180000).catch(() => null)
+      if (!sse?.ok || !sse.body) continue
+      const text = await sse.text()
+      let result: any = null
+      for (const block of text.split('\n\n')) {
+        if (block.includes('event: complete')) {
+          const line = block.split('\n').find(l => l.startsWith('data:'))
+          if (line) { try { result = JSON.parse(line.slice(5).trim()) } catch { /* ignore */ } }
+        }
+      }
+      const img = (Array.isArray(result) ? result : []).find((o: any) => o && typeof o === 'object' && (o.url || o.path))
+      if (!img) continue
+      const dl = await fetchT(String(img.url || `${host}/gradio_api/file=${img.path}`), { headers }, 120000).catch(() => null)
+      if (!dl?.ok) continue
+      const buf = Buffer.from(await dl.arrayBuffer())
+      if (validImage(buf)) return buf
+    } catch { /* agla host */ }
+  }
+  return null
 }
 
 export async function storyboardImage(prompt: string, aspect: '9:16' | '16:9', seedIn?: number): Promise<StoryboardResult | null> {
@@ -124,6 +180,8 @@ export async function storyboardImage(prompt: string, aspect: '9:16' | '16:9', s
     if (pol) return { buffer: pol, route: 'pollinations' }
     const hf = await hfInference(prompt, aspect, seed)
     if (hf) return { buffer: hf, route: 'hf-flux' }
+    const space = await hfSpaceImage(prompt, aspect, seed)
+    if (space) return { buffer: space, route: 'hf-space-flux' }
     const pol2 = await pollinations(prompt.slice(0, 220), aspect, seed + 7, 1)
     if (pol2) return { buffer: pol2, route: 'pollinations-retry' }
     return null
