@@ -45,7 +45,7 @@ export default function MixHomePage() {
             style={{ background: listening ? '#b91c1c' : '#222', color: '#fff', border: `1px solid ${gold}`, borderRadius: 14, padding: '16px 18px', fontWeight: 900, fontSize: 16 }}>
             {listening ? 'Sun raha…' : '🎤 Bolkar batao'}
           </button>
-          <button style={{ background: gold, color: '#111', border: 0, borderRadius: 14, padding: '16px 22px', fontWeight: 900, fontSize: 16 }}>Pehla video free banao</button>
+          <button style={{ flex: '1 1 200px', background: gold, color: '#111', border: 0, borderRadius: 14, padding: '16px 22px', fontWeight: 900, fontSize: 16 }}>Pehla video free banao</button>
         </form>
         {micMsg && <p style={{ color: gold, fontSize: 14 }}>{micMsg}</p>}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginTop: 14 }}>
@@ -105,8 +105,7 @@ export default function MixHomePage() {
         </div>
         <p style={{ textAlign: 'center', marginTop: 24 }}><a href="/plans" style={{ color: gold, fontWeight: 900, fontSize: 18 }}>Poore plans dekho →</a></p>
       </section>
-      <a href="/director" style={{ position: 'fixed', left: 16, right: 96, bottom: 16, zIndex: 80, background: '#d4af37', color: '#111', textAlign: 'center', padding: 16, borderRadius: 14, fontWeight: 900, fontSize: 17, textDecoration: 'none', boxShadow: '0 8px 30px rgba(0,0,0,.5)' }}>Pehla video free banao</a>
-      <footer style={{ borderTop: '1px solid #2a2a2a', padding: 20, textAlign: 'center', color: '#9a937e' }}>Mugtee · mugtee.in · Ek line, poori film taiyaar</footer>
+      <footer style={{ borderTop: '1px solid #2a2a2a', padding: '20px 20px 96px', textAlign: 'center', color: '#9a937e' }}>Mugtee · mugtee.in · Ek line, poori film taiyaar</footer>
     </main>
   )
 }

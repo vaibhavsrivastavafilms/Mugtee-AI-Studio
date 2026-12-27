@@ -47,7 +47,7 @@ export default function MugteeChatbot() {
 
   if (!open) return (
     <button onClick={() => setOpen(true)} aria-label="Mugtee se baat karo"
-      style={{ position: 'fixed', right: 16, bottom: 16, zIndex: 90, background: '#d4af37', color: '#111', border: 0, borderRadius: 999, padding: '16px 20px', fontWeight: 900, fontSize: 16, boxShadow: '0 8px 30px rgba(0,0,0,.5)' }}>
+      style={{ position: 'fixed', right: 16, bottom: 'calc(16px + env(safe-area-inset-bottom))', zIndex: 90, background: '#d4af37', color: '#111', border: 0, borderRadius: 999, padding: '12px 18px', fontWeight: 900, fontSize: 15, boxShadow: '0 8px 30px rgba(0,0,0,.5)' }}>
       Mugtee se poochho
     </button>
   )
