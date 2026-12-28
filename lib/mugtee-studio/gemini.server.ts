@@ -84,9 +84,13 @@ async function geminiCall(
   // 28 Dec raat live par gemini-2.5-flash turant fail ho raha tha,
   // script/research/QC teeno fallback par gir gaye the.
   const models = model === 'gemini-2.5-flash'
-    ? [model, 'gemini-2.0-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest']
+    ? [model, 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-flash-latest']
     : [model]
-  for (const m of models) {
+  // 28 Dec raat asal wajah: sab model HTTP 503 UNAVAILABLE (high
+  // demand) — key theek thi. 503/429 par thoda ruk kar doosra round.
+  for (let round = 0; round < 2; round++) {
+   if (round > 0) await new Promise((r) => setTimeout(r, 4000))
+   for (const m of models) {
     try {
       const r = await fetch(`${API_BASE}/models/${encodeURIComponent(m)}:generateContent`, {
         method: 'POST',
@@ -111,6 +115,7 @@ async function geminiCall(
       lastGeminiError = `${m} network/timeout: ${err instanceof Error ? err.name : 'error'}`
       console.error('[gemini]', lastGeminiError)
     }
+   }
   }
   return null
 }
