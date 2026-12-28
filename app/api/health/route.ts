@@ -58,6 +58,7 @@ export async function GET() {
     checks.imageRoute = `${checks.imageRoute}+gemini`
   }
   checks.payment = process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET ? 'configured-one-time-30d' : 'not-configured'
+  checks.webhook = process.env.RAZORPAY_WEBHOOK_SECRET ? 'configured' : 'not-configured'
   checks.chatbot = process.env.EMERGENT_LLM_KEY ? 'configured' : 'not-configured'
   const degraded = checks.supabase !== 'ok'
   return NextResponse.json(
