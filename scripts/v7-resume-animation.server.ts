@@ -36,8 +36,7 @@ async function main() {
 
   if (
     !process.env.MVP_ROYALTY_FREE_MUSIC_URL?.trim() &&
-    !process.env.V3_MUSIC_URL?.trim() &&
-    !process.env.MUSICGEN_URL?.trim()
+    !process.env.V3_MUSIC_URL?.trim()
   ) {
     process.env.MVP_ROYALTY_FREE_MUSIC_URL =
       'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'

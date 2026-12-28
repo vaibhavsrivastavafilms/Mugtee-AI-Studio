@@ -287,7 +287,7 @@ export function formatMugteeProductionPollinationsEstimateReport(
   lines.push('')
   lines.push(`Pollinations used: ${estimate.musicUsesPollinations ? 'YES' : 'NO'}`)
   lines.push(`Estimated cost: ${fmtPollen(totals.music)} Pollen`)
-  lines.push(`Music duration: ${facts.musicDurationSec}s (MusicGen / royalty-free — not Pollinations)`)
+  lines.push(`Music duration: ${facts.musicDurationSec}s (royalty-free fallback — not Pollinations)`)
   lines.push('')
 
   lines.push('### TOTAL')

@@ -42,7 +42,7 @@ Primary AI provider: **Pollinations** (text, image, video, music, SFX). No dupli
 
 **File:** `lib/v7/provider-availability.server.ts`
 
-`assertV7MusicProviderConfigured()` now accepts `POLLINATIONS_API_KEY`, matching the existing `resolveV7MusicUrl()` cascade (Pollinations → MusicGen → royalty-free). Do **not** require `MUSICGEN_URL` when Pollinations is configured.
+`assertV7MusicProviderConfigured()` now accepts `POLLINATIONS_API_KEY`, matching the existing `resolveV7MusicUrl()` cascade (Pollinations → royalty-free).
 
 ### 2. QA media probe duration
 

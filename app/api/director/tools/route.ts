@@ -6,8 +6,7 @@ import { keepRanges, ffmpegTrimFilter, autoEditorArgs } from '@/lib/mugtee-studi
 import { piperWorkerRequest } from '@/lib/mugtee-studio/tools/piper'
 import { gsapScript, wordsFromText } from '@/lib/mugtee-studio/tools/gsap-timeline'
 import { manimChartScript, comfyuiWorkflow, moviepyEditScript, losslessTrimArgs,
-  blenderSceneScript, threeSceneConfig, whisperxRequest, chatterboxRequest,
-  fishSpeechGuard, audiocraftGuard } from '@/lib/mugtee-studio/tools/film13'
+  blenderSceneScript, threeSceneConfig, whisperxRequest, chatterboxRequest } from '@/lib/mugtee-studio/tools/film13'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -73,13 +72,6 @@ export async function POST(req: Request) {
   }
   if (action === 'chatterbox-request') {
     return NextResponse.json({ request: chatterboxRequest(String(body.text || '')) })
-  }
-  if (action === 'fish-speech') {
-    return NextResponse.json(fishSpeechGuard('hosted'), { status: 403 })
-  }
-  if (action === 'audiocraft') {
-    const g = audiocraftGuard(body.monetised !== false)
-    return NextResponse.json(g, { status: g.allowed ? 200 : 403 })
   }
   return NextResponse.json({ error: 'action samajh nahi aaya' }, { status: 400 })
 }

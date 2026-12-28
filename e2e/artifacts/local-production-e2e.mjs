@@ -459,7 +459,6 @@ function runPreflight() {
       groq: envPresent('GROQ_API_KEY'),
       openrouter: envPresent('OPENROUTER_API_KEY'),
       elevenlabs: envPresent('ELEVENLABS_API_KEY'),
-      audiogen: envPresent('AUDIOGEN_URL'),
     },
     tmpRemotion: path.join(os.tmpdir(), 'remotion'),
   }

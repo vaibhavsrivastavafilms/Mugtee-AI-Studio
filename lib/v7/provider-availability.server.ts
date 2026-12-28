@@ -74,7 +74,6 @@ export function assertV7SceneVideoProvidersConfigured(): void {
 }
 
 export function assertV7MusicProviderConfigured(): void {
-  if (process.env.MUSICGEN_URL?.trim()) return
   if (resolveMvpRoyaltyFreeMusicUrl()?.trim()) return
   // Matches resolveV7MusicUrl cascade: Pollinations music is the primary production path.
   if (process.env.POLLINATIONS_API_KEY?.trim()) return
@@ -84,23 +83,22 @@ export function assertV7MusicProviderConfigured(): void {
     stage: 'music',
     requiredEnv: [
       'POLLINATIONS_API_KEY',
-      'MUSICGEN_URL',
       'MVP_ROYALTY_FREE_MUSIC_URL',
       'V3_MUSIC_URL',
     ],
     message:
-      'Music generation is not configured. Set POLLINATIONS_API_KEY, MUSICGEN_URL, or MVP_ROYALTY_FREE_MUSIC_URL.',
+      'Music generation is not configured. Set POLLINATIONS_API_KEY or MVP_ROYALTY_FREE_MUSIC_URL.',
   })
 }
 
 export function assertV7SoundProviderConfigured(): void {
-  if (process.env.AUDIOGEN_URL?.trim()) return
+  if (process.env.POLLINATIONS_API_KEY?.trim()) return
 
   throw new V7ProviderNotAvailableError({
     provider: 'sound-design',
     stage: 'sound',
-    requiredEnv: ['AUDIOGEN_URL'],
-    message: 'Sound design is not configured. Set AUDIOGEN_URL for environment sound effects.',
+    requiredEnv: ['POLLINATIONS_API_KEY'],
+    message: 'Sound design is not configured. Set POLLINATIONS_API_KEY for environment sound effects.',
   })
 }
 
@@ -170,12 +168,10 @@ export function auditV7ProviderConfiguration(): V7ProviderAuditRow[] {
     stage: 'music',
     available: Boolean(
       process.env.POLLINATIONS_API_KEY?.trim() ||
-        process.env.MUSICGEN_URL?.trim() ||
         resolveMvpRoyaltyFreeMusicUrl()?.trim()
     ),
     requiredEnv: [
       'POLLINATIONS_API_KEY',
-      'MUSICGEN_URL',
       'MVP_ROYALTY_FREE_MUSIC_URL',
       'V3_MUSIC_URL',
     ],
@@ -184,8 +180,8 @@ export function auditV7ProviderConfiguration(): V7ProviderAuditRow[] {
   rows.push({
     provider: 'sound-design',
     stage: 'sound',
-    available: Boolean(process.env.AUDIOGEN_URL?.trim()),
-    requiredEnv: ['AUDIOGEN_URL'],
+    available: Boolean(process.env.POLLINATIONS_API_KEY?.trim()),
+    requiredEnv: ['POLLINATIONS_API_KEY'],
   })
 
   rows.push({

@@ -10,7 +10,7 @@ export type V7SoundEffect = {
 
 export type SoundCascadeResult = {
   sfx: V7SoundEffect[]
-  provider: 'pollinations' | 'audiogen' | 'none'
+  provider: 'pollinations' | 'none'
 }
 
 function inferSceneAmbience(scene: { location?: string; action?: string }): string[] {
@@ -43,43 +43,13 @@ async function synthesizePollinationsSfx(prompt: string): Promise<string | null>
   }
 }
 
-async function synthesizeAudioGenClip(prompt: string): Promise<string | null> {
-  const endpoint = process.env.AUDIOGEN_URL?.trim()
-  if (!endpoint || !prompt.trim()) return null
-
-  try {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: prompt.slice(0, 500), duration: 4 }),
-      signal: AbortSignal.timeout(90_000),
-    })
-    if (!res.ok) return null
-
-    const contentType = res.headers.get('content-type') ?? ''
-    if (contentType.includes('application/json')) {
-      const json = (await res.json()) as { url?: string; audioUrl?: string; audio?: string }
-      return json.url?.trim() || json.audioUrl?.trim() || json.audio?.trim() || null
-    }
-
-    const buffer = Buffer.from(await res.arrayBuffer())
-    if (buffer.length < 256) return null
-    const mime = contentType.split(';')[0]?.trim() || 'audio/mpeg'
-    return `data:${mime};base64,${buffer.toString('base64')}`
-  } catch (err) {
-    logError('sound-cascade.audiogen', err)
-    return null
-  }
-}
-
-/** Pollinations SFX → AudioGen (local OSS) → scene-mapped SFX list. Never throws or blocks the pipeline. */
+/** Pollinations SFX → scene-mapped SFX list. Never throws or blocks the pipeline. */
 export async function generateV7SoundEffects(params?: {
   scenes?: Array<{ location?: string; action?: string; sceneNumber?: number }>
 }): Promise<SoundCascadeResult> {
   const scenes = params?.scenes ?? []
   const sfx: V7SoundEffect[] = []
   let usedPollinations = false
-  let usedAudiogen = false
 
   if (scenes.length > 0) {
     for (const scene of scenes) {
@@ -95,15 +65,6 @@ export async function generateV7SoundEffects(params?: {
           })
           continue
         }
-        const url = await synthesizeAudioGenClip(prompt)
-        if (url) {
-          usedAudiogen = true
-          sfx.push({
-            name: prompt,
-            url,
-            startSec: scene.sceneNumber ? Math.max(0, (scene.sceneNumber - 1) * 4) : sfx.length * 4,
-          })
-        }
       }
     }
   } else {
@@ -115,16 +76,11 @@ export async function generateV7SoundEffects(params?: {
         sfx.push({ name: prompt, url: pollinationsUrl })
         continue
       }
-      const url = await synthesizeAudioGenClip(prompt)
-      if (url) {
-        usedAudiogen = true
-        sfx.push({ name: prompt, url })
-      }
     }
   }
 
   const provider: SoundCascadeResult['provider'] =
-    sfx.length === 0 ? 'none' : usedPollinations ? 'pollinations' : usedAudiogen ? 'audiogen' : 'none'
+    sfx.length === 0 ? 'none' : usedPollinations ? 'pollinations' : 'none'
 
   return { sfx, provider }
 }

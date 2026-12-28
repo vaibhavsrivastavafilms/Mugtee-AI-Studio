@@ -1,11 +1,9 @@
 // Horror-film wale 13 tool (syntaix/neurobyte list, skill
 // ai-film-studio-tools): Wan, HyperFrames, Manim, Blender MCP,
 // Three.js, ComfyUI, FFmpeg, MoviePy, LosslessCut, WhisperX,
-// Fish Speech, Chatterbox, AudioCraft.
+// Chatterbox.
 // Wan/HyperFrames/FFmpeg pehle se pipeline mein hain. Baaki ke liye
 // yaha plan/script/workflow banta hai, asal bhaari kaam worker par.
-// Licence guard: Fish Speech hosted/paid service mein NAHI,
-// AudioCraft weights non-commercial — paid/monetised mein NAHI.
 
 export interface ChartBar { label: string; value: number }
 
@@ -110,16 +108,4 @@ export function whisperxRequest(audioUrl: string, language = 'hi') {
 }
 export function chatterboxRequest(text: string, language = 'hi') {
   return { endpoint: '/chatterbox', body: { text: text.replace(/[#*_`]/g, '').slice(0, 600), language } }
-}
-
-// Licence guard — ye do tool jaan-bujh kar band hain
-export function fishSpeechGuard(plan: 'free' | 'paid' | 'hosted') {
-  return { allowed: false, tool: 'fish-speech',
-    wajah: 'Fish Audio licence: hosted TTS/voice-clone service bina written licence nahi; Mugtee user service mein nahi lagega. Free voice: VoiceStudio/Piper/Chatterbox.' }
-}
-export function audiocraftGuard(monetised: boolean) {
-  return { allowed: !monetised, tool: 'audiocraft',
-    wajah: monetised
-      ? 'AudioCraft MusicGen weights CC-BY-NC (non-commercial) — paid/monetised video mein nahi. Music: Suno/procedural bed.'
-      : 'Sirf mood reference, final monetised video mein nahi.' }
 }

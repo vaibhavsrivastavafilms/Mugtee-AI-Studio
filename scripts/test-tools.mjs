@@ -7,8 +7,8 @@ import { parseSilencedetect, keepRanges, ffmpegTrimFilter } from '../lib/mugtee-
 import { piperWorkerRequest } from '../lib/mugtee-studio/tools/piper.ts'
 import { gsapScript, wordsFromText } from '../lib/mugtee-studio/tools/gsap-timeline.ts'
 
-assert.equal(toolStatus({}).length, 18)
-assert.match(toolsSummary({}), /^\d+\/18-chalu$/)
+assert.equal(toolStatus({}).length, 16)
+assert.match(toolsSummary({}), /^\d+\/16-chalu$/)
 assert.equal(toolStatus({ PIPER_WORKER_URL: 'https://x' })
   .find(t => t.id === 'piper').sthiti, 'worker-juda')
 
@@ -39,15 +39,14 @@ console.log('tools test PASS')
 
 // horror-film 13 tool
 import { manimChartScript, comfyuiWorkflow, moviepyEditScript, losslessTrimArgs,
-  blenderSceneScript, threeSceneConfig, fishSpeechGuard, audiocraftGuard }
+  blenderSceneScript, threeSceneConfig }
   from '../lib/mugtee-studio/tools/film13.ts'
 const ids = toolStatus({}).map(t => t.id)
 for (const id of ['wan','hyperframes','manim','blender-mcp','threejs','comfyui',
-  'ffmpeg','moviepy','losslesscut','whisperx','fish-speech','chatterbox','audiocraft'])
+  'ffmpeg','moviepy','losslesscut','whisperx','chatterbox'])
   assert.ok(ids.includes(id), id)
-assert.equal(toolStatus({}).find(t => t.id === 'fish-speech').sthiti, 'licence-band')
-assert.equal(fishSpeechGuard('hosted').allowed, false)
-assert.equal(audiocraftGuard(true).allowed, false)
+assert.ok(!ids.includes('fish-speech'))
+assert.ok(!ids.includes('audiocraft'))
 assert.match(manimChartScript('Views', [{label:'A',value:10}]), /BarChart/)
 assert.equal(comfyuiWorkflow('ek raja')['9'].class_type, 'SaveImage')
 assert.match(moviepyEditScript([{file:'a.mp4'}]), /concatenate_videoclips/)

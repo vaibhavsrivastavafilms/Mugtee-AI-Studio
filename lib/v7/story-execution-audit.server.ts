@@ -262,19 +262,13 @@ export function auditV9TimelineCounts(params: {
   }
   if (!musicPresent) {
     mismatchReasons.push(
-      'music missing — configure MUSICGEN_URL or MVP_ROYALTY_FREE_MUSIC_URL before export'
+      'music missing — configure POLLINATIONS_API_KEY or MVP_ROYALTY_FREE_MUSIC_URL before export'
     )
   }
   if (soundTrackCount === 0) {
-    if (process.env.AUDIOGEN_URL?.trim()) {
-      mismatchReasons.push(
-        'sound design missing — AudioGen is configured but produced no SFX tracks'
-      )
-    } else {
-      warnings.push(
-        'sound design missing — render will continue without environment SFX (AUDIOGEN_URL not configured)'
-      )
-    }
+    warnings.push(
+      'sound design missing — render will continue without environment SFX'
+    )
   }
   if (editTimeline?.sceneCount != null && editTimeline.sceneCount !== expected) {
     mismatchReasons.push(

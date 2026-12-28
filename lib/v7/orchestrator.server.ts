@@ -57,7 +57,6 @@ import { formatV7AnimationStageError } from '@/lib/v7/providers/video-chain-resu
 import { ProviderManager } from '@/lib/v7/providers/provider-manager.server'
 import {
   assertV7MusicProviderConfigured,
-  assertV7SoundProviderConfigured,
   V7ProviderNotAvailableError,
 } from '@/lib/v7/provider-availability.server'
 import {
@@ -850,7 +849,7 @@ async function executeV7Stage(
       throw new V7ProviderNotAvailableError({
         provider: provider ?? 'music',
         stage: 'music',
-        requiredEnv: ['MUSICGEN_URL', 'MVP_ROYALTY_FREE_MUSIC_URL', 'V3_MUSIC_URL'],
+        requiredEnv: ['POLLINATIONS_API_KEY', 'MVP_ROYALTY_FREE_MUSIC_URL', 'V3_MUSIC_URL'],
         message: 'Music stage completed without a music track URL.',
       })
     }
@@ -872,19 +871,7 @@ async function executeV7Stage(
   }
 
   if (stage === 'sound') {
-    const audiogenConfigured = Boolean(process.env.AUDIOGEN_URL?.trim())
-    if (audiogenConfigured) {
-      assertV7SoundProviderConfigured()
-    }
     const { sfx, provider, durationMs } = await runV7SoundStage({ script, storyboard, snapshot })
-    if (audiogenConfigured && (!Array.isArray(sfx) || sfx.length === 0)) {
-      throw new V7ProviderNotAvailableError({
-        provider: provider ?? 'sound-design',
-        stage: 'sound',
-        requiredEnv: ['AUDIOGEN_URL'],
-        message: 'Sound stage completed without environment sound effects.',
-      })
-    }
     await upsertV7Stage(supabase, {
       productionId,
       stage,

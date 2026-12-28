@@ -10,8 +10,7 @@ export type ToolId =
   | 'piper' | 'faster-whisper' | 'auto-editor'
   // horror-film 13 tool (Wan/HyperFrames/FFmpeg upar wale hi hain)
   | 'wan' | 'manim' | 'blender-mcp' | 'threejs' | 'comfyui'
-  | 'moviepy' | 'losslesscut' | 'whisperx' | 'fish-speech'
-  | 'chatterbox' | 'audiocraft'
+  | 'moviepy' | 'losslesscut' | 'whisperx' | 'chatterbox'
 
 export interface ToolInfo {
   id: ToolId
@@ -64,22 +63,15 @@ export const TOOLS: ToolInfo[] = [
   { id: 'whisperx', naam: 'WhisperX', kaam: 'Word timestamp + speaker pehchan caption',
     runtime: 'worker', licence: 'BSD-2-Clause', envVar: 'WHISPERX_WORKER_URL',
     fallback: 'Faster-Whisper / script timing' },
-  { id: 'fish-speech', naam: 'Fish Speech', kaam: 'Voice clone TTS — LICENCE BAND',
-    runtime: 'worker', licence: 'Fish Audio Community (hosted band)',
-    fallback: 'Band hai: hosted service licence nahi. VoiceStudio/Piper/Chatterbox' },
   { id: 'chatterbox', naam: 'Chatterbox', kaam: 'Expressive free TTS (Hindi test baaki)',
     runtime: 'worker', licence: 'MIT', envVar: 'CHATTERBOX_WORKER_URL',
     fallback: 'VoiceStudio / Piper / free Hindi TTS' },
-  { id: 'audiocraft', naam: 'AudioCraft MusicGen', kaam: 'Music mood reference — PAID BAND',
-    runtime: 'worker', licence: 'Weights CC-BY-NC (non-commercial)',
-    fallback: 'Paid/monetised mein band. Music: Suno/procedural bed' },
 ]
 
 export function toolStatus(env: Record<string, string | undefined> = process.env) {
   return TOOLS.map(t => ({
     ...t,
-    sthiti: t.id === 'fish-speech' || t.id === 'audiocraft' ? 'licence-band'
-      : t.runtime === 'vercel' ? 'chalu'
+    sthiti: t.runtime === 'vercel' ? 'chalu'
       : t.envVar && (env[t.envVar] || (env.TOOL_WORKER_URL && ['hyperframes','piper','faster-whisper','auto-editor','manim','blender-mcp','moviepy'].includes(t.id))) ? 'worker-juda'
       : t.id === 'hyperframes' ? 'composition-chalu-render-worker-baaki'
       : 'worker-baaki-fallback-chalu',
