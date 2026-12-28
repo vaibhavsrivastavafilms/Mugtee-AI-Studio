@@ -121,8 +121,8 @@ export default function PlansPage() {
           <li><b>Samay:</b> 8, 16, 24 ya 32 second — Director mein chuno.</li>
           <li><b>Format:</b> Vertical 9:16 (Shorts/Reel) ya Landscape 16:9 (YouTube) — dono ka credit barabar.</li>
           <li><b>Quality:</b> 360p (aadha credit), 720p (poora credit) ya 1080p (720 se dugna credit) — Director mein video banne se pehle poora credit hisaab dikhta hai. 1080p file asal 1080 size ki banti hai, safaai source tasveer par nirbhar hai.</li>
-          <li><b>Animation video (32 second · 720p par 270 credit, chhota samay ya 360p par kam):</b> Wan (Hugging Face) se character asal mein move karta hai.</li>
-          <li><b>Storyboard-motion video (32 second · 720p par 35 credit, chhota samay ya 360p par kam):</b> storyboard tasveeron par zoom/pan, caption, Hindi awaaz aur music.</li>
+          <li><b>Animation video (35 second · 720p par 270 credit, chhota samay ya 360p par kam — 32 second par 247, 16 par 124, 8 par 62):</b> Wan (Hugging Face) se character asal mein move karta hai.</li>
+          <li><b>Storyboard-motion video (35 second · 720p par 35 credit, chhota samay ya 360p par kam — 32 second par 32, 16 par 16, 8 par 8):</b> storyboard tasveeron par zoom/pan, caption, Hindi awaaz aur music.</li>
           <li><b>Awaaz:</b> Open-source free (VoiceStudio / Kokoro / Piper, apna server + key bhi chalega), ya ElevenLabs (server key ya apni API key se).</li>
         </ul>
       </div>
@@ -191,7 +191,7 @@ export default function PlansPage() {
         </div>
       </div>
       <p style={{ textAlign: 'center', color: '#cfc8b4', maxWidth: 820, margin: '8px auto 32px', lineHeight: 1.6 }}>
-        Hisaab saaf hai: 32 second · 720p par animation video = 270 credit, storyboard-motion video = 35 credit.
+        Hisaab saaf hai: 35 second · 720p par animation video = 270 credit, storyboard-motion video = 35 credit. Director mein bhi bilkul yahi hisaab dikhta hai.
         Chhota samay ya 360p quality chuno to credit kam, 1080p chuno to dugna lagega — Director mein hisaab video banne se pehle dikhta hai. Creator aur Studio mein bache hue credit rollover hote hain. Pack 30 din ka hai, auto-renew nahi hota — 30 din baad phir lena ho to khud lena hoga.
         Free plan mein kul 1 video milta hai — Wan quota ho to animation, quota na ho to storyboard-motion, watermark ke saath.
       </p>

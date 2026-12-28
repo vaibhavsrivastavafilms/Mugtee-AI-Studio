@@ -68,8 +68,12 @@ export function resolveRenderPlan(input: {
 // Google Flow jaisa: generate dabane se PEHLE dikhe ki samay,
 // Vertical/Landscape, model aur quality ke hisaab se kitna credit
 // lagega, taki user credit bacha sake (360 chune to aadha credit).
-// Hisaab: 32 second · 720 quality par animation 270, storyboard-
-// motion 35 (purana daam wahi). Samay ke hisaab se seedha hisaab —
+// Hisaab (rectify 28 Dec 2026 21:43 IST): ek hi base har jagah —
+// 35 second · 720 quality par animation 270, storyboard-motion 35.
+// Plans, Director, documentary aur support agent sab yahi hisaab
+// bolte hain. Pehle Director 35 second ke plan par 296/39 dikhata
+// tha (32 par hisaab) jabki Plans 270/35 kehta tha — farak khatm.
+// Samay ke hisaab se seedha hisaab —
 // chhota video, kam credit. Vertical/Landscape dono mein pixel
 // barabar, isliye credit barabar.
 // Quality asal wahi jo banti hai (Vaibhav, 28 Dec 2026 19:52 IST:
@@ -122,8 +126,8 @@ export function creditPreview(input: {
 }): CreditPreview {
   const base = creditCostForMode(input.mode)
   const factor = QUALITY_OPTIONS.find(q => q.quality === input.quality)?.factor ?? 1
-  const sec = Math.max(1, input.durationSec || 32)
-  const cost = Math.max(1, Math.ceil(base * (sec / 32) * factor))
+  const sec = Math.max(1, input.durationSec || 35)
+  const cost = Math.max(1, Math.ceil(base * (sec / 35) * factor))
   const { width, height } = qualityDims(input.aspect, input.quality)
   return { cost, durationSec: sec, aspect: input.aspect, mode: input.mode, quality: input.quality, width, height }
 }
