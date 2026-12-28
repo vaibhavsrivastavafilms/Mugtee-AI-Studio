@@ -222,7 +222,7 @@ export default function MixHomePage() {
         </div>
         <p style={{ textAlign: 'center', marginTop: 24 }}><a href="/plans" style={{ color: gold, fontWeight: 900, fontSize: 18 }}>Poore plans dekho →</a></p>
       </section>
-      <footer style={{ borderTop: '1px solid #262626', padding: '20px 20px 96px', textAlign: 'center', color: '#9a937e' }}>Mugtee · mugtee.in · Ek line, poori film taiyaar</footer>
+      <footer style={{ borderTop: '1px solid #262626', padding: '20px 20px 96px', textAlign: 'center', color: '#9a937e' }}>Mugtee · mugtee.in · Ek line, poori film taiyaar<br /><span>Customer service: <a href="mailto:mugteeaistudio@gmail.com" style={{ color: '#d4af37' }}>mugteeaistudio@gmail.com</a> · <a href="/support" style={{ color: '#d4af37' }}>Madad / complaint</a></span></footer>
     </main>
   )
 }

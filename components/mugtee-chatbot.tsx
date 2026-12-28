@@ -28,11 +28,28 @@ export default function MugteeChatbot() {
   const [listening, setListening] = useState(false)
   const recRef = useRef<any>(null)
 
-  function send(value?: string) {
+  async function send(value?: string) {
     const q = (value ?? text).trim()
     if (!q) return
-    setMsgs(m => [...m, { from: 'user', text: q }, { from: 'mugtee', text: reply(q) }])
+    setMsgs(m => [...m, { from: 'user', text: q }])
     setText('')
+    // Customer service agent pehle; na chale to purana local jawab.
+    try {
+      const res = await fetch('/api/support', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: q }),
+      })
+      const data = await res.json().catch(() => null)
+      if (data?.reply) {
+        const note = data.ticketSaved && data.needsHuman ? '\n\nTicket ban gaya hai aur founder ke paas gaya hai.' : ''
+        setMsgs(m => [...m, { from: 'mugtee', text: data.reply + note }])
+        return
+      }
+      throw new Error('no_reply')
+    } catch {
+      setMsgs(m => [...m, { from: 'mugtee', text: reply(q) }])
+    }
   }
   function mic() {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
@@ -54,7 +71,7 @@ export default function MugteeChatbot() {
   return (
     <section aria-label="Mugtee chatbot" style={{ position: 'fixed', right: 12, bottom: 12, zIndex: 90, width: 'min(380px,calc(100vw - 24px))', background: '#111111', color: '#f5f0e1', border: '1px solid #d4af37', borderRadius: 18, overflow: 'hidden', boxShadow: '0 16px 50px rgba(0,0,0,.6)', fontFamily: 'system-ui' }}>
       <header style={{ background: '#0a0a0a', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #2a2a2a' }}>
-        <strong style={{ color: '#d4af37' }}>Mugtee guide</strong>
+        <strong style={{ color: '#d4af37' }}>Mugtee guide · <a href="/support" style={{ color: '#f5f0e1' }}>Madad / complaint</a></strong>
         <button onClick={() => setOpen(false)} aria-label="Band karo" style={{ background: '#222', color: '#fff', border: 0, borderRadius: 8, padding: '8px 12px', fontWeight: 800 }}>Band</button>
       </header>
       <div style={{ maxHeight: 320, overflowY: 'auto', padding: 14, display: 'grid', gap: 10 }}>
