@@ -252,3 +252,128 @@ export async function geminiImage(
   const isPng = buf[0] === 0x89 && buf[1] === 0x50
   return buf.length > 5000 && (isJpeg || isPng) ? buf : null
 }
+
+// ---------- 4. Research karke image prompt (Vaibhav, 28 Dec 22:48) ----------
+export interface GeminiResearchPromptInput {
+  idea: string
+  topic?: string
+  sceneTitle: string
+  voiceLine: string
+  visual?: string
+  character: { name: string; look: string; lookEn?: string }
+  aspect: '9:16' | '16:9'
+  cachedResearchNotes?: string
+}
+export interface GeminiResearchPromptResult {
+  researchNotes: string
+  imagePrompt: string
+}
+
+/**
+ * Pehle topic ki research (Google Search grounding), phir script ki
+ * asal line ke hisaab se English image prompt. Research notes cache
+ * se aayein to search dobara nahi lagta, prompt phir bhi scene ka
+ * alag banta hai. Fail = null, caller script-fallback chalega.
+ */
+export async function geminiResearchImagePrompt(
+  input: GeminiResearchPromptInput,
+): Promise<GeminiResearchPromptResult | null> {
+  if (!geminiScriptEnabled()) return null
+  const model = process.env.GEMINI_TEXT_MODEL?.trim() || 'gemini-2.5-flash'
+  const look = input.character.lookEn || input.character.look
+  const system =
+    'You are Mugtee, an AI film director. First research the topic with ' +
+    'Google Search so visual facts are correct: place, era, clothing, ' +
+    'objects, symbols, colours. Then write ONE English image-generation ' +
+    'prompt that shows the exact moment of the spoken script line. ' +
+    'The locked character must appear exactly as described — same ' +
+    'gender, age, face, hairstyle and outfit. Never change the ' +
+    'character gender or count. No text, no watermark, no captions ' +
+    'in the image. Reply with JSON only.'
+  const user = [
+    `Idea/topic: ${input.idea}`,
+    input.topic ? `Topic: ${input.topic}` : '',
+    input.cachedResearchNotes
+      ? `Research notes already verified (use these, do not search again): ${input.cachedResearchNotes}`
+      : 'Research this topic now with Google Search and summarise the visual facts in researchNotes (place, era, clothing, key objects, symbols).',
+    `Locked character (never change): ${input.character.name} — ${look}`,
+    `Scene title: ${input.sceneTitle}`,
+    `Spoken script line (image must show THIS moment): ${input.voiceLine}`,
+    input.visual ? `Planned visual/action: ${input.visual}` : '',
+    `Aspect: ${input.aspect === '9:16' ? 'vertical' : 'landscape'}`,
+    'imagePrompt: English, 60-110 words, character first, exact action, expression, props and setting from the script line and research, medium shot waist up facing camera, identical face and outfit every scene, no text no watermark.',
+    'JSON only: {"researchNotes":"...","imagePrompt":"..."}',
+  ].filter(Boolean).join('\n')
+  const body: Record<string, unknown> = {
+    systemInstruction: { parts: [{ text: system }] },
+    contents: [{ role: 'user', parts: [{ text: user }] }],
+    generationConfig: { temperature: 0.4 },
+  }
+  if (!input.cachedResearchNotes) body.tools = [{ google_search: {} }]
+  const json = await geminiCall(model, body, 60000)
+  const text = partsOf(json).map((p) => p?.text).filter(Boolean).join('')
+  const m = text.match(/\{[\s\S]*\}/)
+  if (!m) return null
+  let parsed: any
+  try { parsed = JSON.parse(m[0]) } catch { return null }
+  const imagePrompt = String(parsed?.imagePrompt || '').trim()
+  const researchNotes = String(parsed?.researchNotes || '').trim().slice(0, 1200)
+  if (imagePrompt.length < 60 || imagePrompt.length > 900) return null
+  if (/[\u0900-\u097F]/.test(imagePrompt)) return null
+  return { researchNotes, imagePrompt }
+}
+
+// ---------- 5. Character lock vision QC (Vaibhav, 28 Dec raat) ----------
+// Krishna-Arjun ki jagah do ladkiyan ban gayi thi. Bani image ko
+// Gemini vision se jaancho: ginti, gender, pehchan ke chinh. Galat
+// ho to caller reject karke dobara banayega — galat character user
+// ko dikhega hi nahi.
+export interface CharacterQcResult {
+  pass: boolean
+  reason: string
+  peopleSeen: number | null
+}
+
+export async function geminiCheckCharacterImage(
+  image: Buffer,
+  character: { name: string; look: string; lookEn?: string },
+  sceneLine: string,
+): Promise<CharacterQcResult | null> {
+  if (!geminiScriptEnabled() || image.length < 5000) return null
+  const model = process.env.GEMINI_TEXT_MODEL?.trim() || 'gemini-2.5-flash'
+  const mime = image[0] === 0x89 ? 'image/png'
+    : image.toString('ascii', 0, 4) === 'RIFF' ? 'image/webp' : 'image/jpeg'
+  const look = character.lookEn || character.look
+  const prompt =
+    'You are a strict character-lock QC checker for an AI video storyboard. ' +
+    `Expected locked character: ${character.name} — ${look}. ` +
+    `Scene script line: ${sceneLine.slice(0, 200)}. ` +
+    'Look at the image and check: (1) number of people matches the expected character, ' +
+    '(2) gender and age match exactly (adult men must be men, never women or girls; ' +
+    'a baby must be a baby; a woman must be a woman), ' +
+    '(3) identity signs match (skin colour, crown, clothing, props like bow or flute), ' +
+    '(4) each person has exactly one head and one face, no duplicates, no extra person. ' +
+    'Be strict: if the wrong character, wrong gender or wrong count is shown, pass=false. ' +
+    'Reply JSON only: {"pass":true|false,"peopleSeen":number,"reason":"short English reason"}'
+  const json = await geminiCall(model, {
+    contents: [{
+      role: 'user',
+      parts: [
+        { text: prompt },
+        { inlineData: { mimeType: mime, data: image.toString('base64') } },
+      ],
+    }],
+    generationConfig: { temperature: 0, responseMimeType: 'application/json' },
+  }, 60000)
+  const text = partsOf(json).map((p) => p?.text).filter(Boolean).join('')
+  const m = text.match(/\{[\s\S]*\}/)
+  if (!m) return null
+  let parsed: any
+  try { parsed = JSON.parse(m[0]) } catch { return null }
+  if (typeof parsed?.pass !== 'boolean') return null
+  return {
+    pass: parsed.pass,
+    reason: String(parsed.reason || '').slice(0, 200),
+    peopleSeen: Number.isFinite(Number(parsed.peopleSeen)) ? Number(parsed.peopleSeen) : null,
+  }
+}

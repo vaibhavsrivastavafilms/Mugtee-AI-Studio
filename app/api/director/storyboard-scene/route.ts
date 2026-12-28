@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { buildScenePrompt, characterSeed, storyboardImage } from '@/lib/mugtee-studio/animated-render.server'
+import { researchSceneImagePrompt } from '@/lib/mugtee-studio/research-image-prompt.server'
+import { generateWithCharacterLock } from '@/lib/mugtee-studio/character-lock.server'
 import { checkFreeBetaLimit, clientIp } from '@/lib/mugtee-studio/beta-limit.server'
 import { getRenderEntitlement } from '@/lib/mugtee-studio/entitlement.server'
 
@@ -44,26 +46,53 @@ export async function POST(req: NextRequest) {
       voice: String(body?.character?.voice || '').slice(0, 80),
     }
     const aspect = body?.aspect === '16:9' ? '16:9' as const : '9:16' as const
-    const prompt = buildScenePrompt({
+    // Research karke prompt (Vaibhav, 28 Dec 22:48): image script ke
+    // according bane — pehle topic research, phir asal voice line se
+    // prompt. Purana generic imagePrompt ab nahi chalega.
+    const researched = await researchSceneImagePrompt({
+      idea: String(body?.idea || body?.topic || s.title || ''),
+      topic: body?.topic ? String(body.topic) : undefined,
+      sceneTitle: String(s.title || 'Scene'),
+      voiceLine: String(s.voiceLine || ''),
+      visual: s.visual ? String(s.visual) : undefined,
+      character, aspect, videoType: body?.videoType,
+    })
+    const basePrompt = buildScenePrompt({
       title: String(s.title || 'Scene'),
       voiceLine: String(s.voiceLine || ''),
-      visual: s.visual, imagePrompt: s.imagePrompt,
+      visual: s.visual, imagePrompt: researched.prompt,
       durationSec: Number(s.durationSec) || 5,
       aspect, character, videoType: body?.videoType,
     })
-    // Redo par naya seed — wahi image dobara na aaye. Pehli baar
-    // character seed pakka, taki har scene chehra/kapde ek jaise.
+    // Character lock sakht (28 Dec raat, Krishna-Arjun ki jagah do
+    // ladkiyan): bani image vision QC se jaanchi jaati hai, galat
+    // character reject karke naye seed se dobara banti hai (max 3).
     const redo = Number(body?.redo) || 0
     const seed = characterSeed(character.name) + redo * 7919
-    const img = await storyboardImage(prompt, aspect, seed)
-    if (!img) {
+    const locked = await generateWithCharacterLock(
+      character,
+      String(s.voiceLine || ''),
+      (attempt, extraLock) => storyboardImage(
+        `${basePrompt}, ${extraLock}`, aspect, seed + (attempt - 1) * 104729),
+    )
+    if (!locked.image) {
+      const routeDown = locked.qcReason === 'image route down'
       return NextResponse.json(
-        { error: 'Storyboard image nahi bani — sab free image route abhi down hain. Koi credit nahi kata, thodi der baad dobara try karo.', code: 'IMAGE_ROUTE_DOWN', creditCharged: false },
+        { error: routeDown
+            ? 'Storyboard image nahi bani — sab free image route abhi down hain. Koi credit nahi kata, thodi der baad dobara try karo.'
+            : `Character lock pass nahi hua — galat character wali image ${locked.attempts} baar reject ki, isliye image nahi dikhayi. Koi credit nahi kata, dobara try karo.`,
+          code: routeDown ? 'IMAGE_ROUTE_DOWN' : 'CHARACTER_LOCK_FAIL', creditCharged: false },
         { status: 502 })
     }
+    const img = locked.image
     const mime = img.buffer[0] === 0x89 ? 'image/png' : img.buffer.toString('ascii', 0, 4) === 'RIFF' ? 'image/webp' : 'image/jpeg'
     return new NextResponse(img.buffer as any, {
-      headers: { 'Content-Type': mime, 'X-Mugtee-Image-Route': img.route, 'X-Mugtee-Credit-Charged': 'no' },
+      headers: {
+        'Content-Type': mime, 'X-Mugtee-Image-Route': img.route, 'X-Mugtee-Credit-Charged': 'no',
+        'X-Mugtee-Prompt-Source': researched.source,
+        'X-Mugtee-Character-QC': locked.qc,
+        'X-Mugtee-Character-Attempts': String(locked.attempts),
+      },
     })
   } catch (e: any) {
     return NextResponse.json({ error: 'Storyboard fail: ' + String(e?.message || 'unknown') }, { status: 500 })

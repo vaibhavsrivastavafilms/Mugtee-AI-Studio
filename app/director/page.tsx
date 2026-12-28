@@ -35,6 +35,24 @@ export default function DirectorPage() {
   const [plan, setPlan] = useState<Plan | null>(null)
   const [credits, setCredits] = useState(35) // Free plan = 35 credit (kul 1 video). Coupon/payment se mile credit browser balance mein judte hain.
   const [progress, setProgress] = useState<number | null>(null)
+  // Live progress bar (Vaibhav, 28 Dec 22:48): storyboard/video
+  // banne par hamesha dikhe — percent, kaam ka naam, scene ginti.
+  // Bar asal milestone tak dheere badhta hai (live), jhootha 100
+  // pehle nahi dikhata.
+  const [progressLabel, setProgressLabel] = useState('')
+  const [progressTarget, setProgressTarget] = useState(0)
+  const [planBusy, setPlanBusy] = useState(false)
+  useEffect(() => {
+    if (progress === null || progress >= progressTarget) return
+    const t = setInterval(() => {
+      setProgress(prev => prev === null ? prev
+        : Math.min(progressTarget, prev + Math.max(0.4, (progressTarget - prev) * 0.07)))
+    }, 350)
+    return () => clearInterval(t)
+  }, [progress, progressTarget])
+  function showProgress(pct: number, target: number, label: string) {
+    setProgress(pct); setProgressTarget(target); setProgressLabel(label)
+  }
   const [msg, setMsg] = useState('Namaste! Ek line mein idea likho, format aur samay chuno, main poori film ka plan banata hoon.')
   const [videoUrl, setVideoUrl] = useState('')
   const [videoBlob, setVideoBlob] = useState<Blob | null>(null)
@@ -114,13 +132,18 @@ export default function DirectorPage() {
   }, [])
 
   async function make() {
+    if (planBusy) return
+    setPlanBusy(true)
+    showProgress(4, 88, 'Research karke script aur plan ban raha hai…')
     setMsg('Plan ban raha hai…')
     const r = await fetch('/api/director/plan', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ idea, mode, aspect, durationSec: duration, character: char, characterCustom: charCustom, videoType }),
     })
     const d = await r.json()
-    if (!r.ok) { setMsg(d.error || 'Kuch gadbad hui.'); return }
+    setPlanBusy(false)
+    if (!r.ok) { setProgress(null); setMsg(d.error || 'Kuch gadbad hui.'); return }
+    showProgress(100, 100, 'Plan taiyaar hai — ab storyboard banao')
     setPlan(d.plan); localStorage.setItem('mugtee-plan', JSON.stringify(d.plan))
     setStoryboardImages({}); setStoryboardOk(false); setStoryboardRedo({})
     fetch('/api/director/project-save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: idea.slice(0, 120), prompt: idea, plan: d.plan }) })
@@ -168,7 +191,7 @@ export default function DirectorPage() {
     if (!scene) return false
     const r = await fetch('/api/director/storyboard-scene', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ scene, aspect: plan?.documentary ? '16:9' : aspect, character: char, characterImage: charImage || undefined, redo, videoType }),
+      body: JSON.stringify({ scene, aspect: plan?.documentary ? '16:9' : aspect, character: plan?.character || char, characterImage: charImage || undefined, redo, videoType, idea, topic: plan?.topic || plan?.title }),
     })
     if (!r.ok) {
       const d = await r.json().catch(() => ({}))
@@ -185,10 +208,16 @@ export default function DirectorPage() {
     setStoryboardBusy(true); setStoryboardOk(false)
     try {
       for (let i = 0; i < renderScenes.length; i++) {
-        setMsg(`Storyboard ban raha hai — ${i + 1}/${renderScenes.length}… koi credit nahi katega.`)
+        const from = Math.round((i / renderScenes.length) * 100)
+        const to = Math.round(((i + 1) / renderScenes.length) * 100)
+        showProgress(from, Math.max(from + 1, to - 2),
+          `Scene ${i + 1}/${renderScenes.length} — research karke script ke hisaab se image prompt, phir image, phir character lock jaanch…`)
+        setMsg(`Storyboard ban raha hai — ${i + 1}/${renderScenes.length}… research karke script ke according image banegi, galat character reject hoga. Koi credit nahi katega.`)
         const ok = await makeStoryboardScene(renderScenes[i].id, storyboardRedo[renderScenes[i].id] || 0)
-        if (!ok) return
+        if (!ok) { setProgress(null); return }
+        showProgress(to, to, `Scene ${i + 1}/${renderScenes.length} ki image taiyaar — character lock pass`)
       }
+      showProgress(100, 100, 'Storyboard taiyaar hai — har image script ke according, character lock pass')
       setMsg('Storyboard taiyaar hai. Har scene ki image dekho — badlaav chahiye to neeche likh kar us scene ki image dobara banao. Sab theek ho to OK dabao, uske baad hi video banega.')
     } finally { setStoryboardBusy(false) }
   }
@@ -199,10 +228,12 @@ export default function DirectorPage() {
     try {
       const redo = (storyboardRedo[sceneId] || 0) + 1
       setStoryboardRedo(prev => ({ ...prev, [sceneId]: redo }))
+      showProgress(6, 92, 'Is scene ki image dobara — research prompt, image, character lock jaanch…')
       setMsg('Is scene ki storyboard image dobara ban rahi hai… koi credit nahi katega.')
       if (await makeStoryboardScene(sceneId, redo)) {
+        showProgress(100, 100, 'Nayi image taiyaar — character lock pass')
         setMsg('Nayi storyboard image aa gayi. Dekho, theek ho to OK dabao — video uske baad hi banega.')
-      }
+      } else setProgress(null)
     } finally { setStoryboardBusy(false) }
   }
 
@@ -244,11 +275,13 @@ export default function DirectorPage() {
     try {
       for (let i = 0; i < renderScenes.length; i++) {
         setMsg(`Scene ${i + 1}/${renderScenes.length} ban raha hai — storyboard, ${renderMode === 'animation' ? 'animation' : 'motion'}, awaaz…`)
-        setProgress(Math.round((i / renderScenes.length) * 85))
+        showProgress(Math.round((i / renderScenes.length) * 85),
+          Math.round(((i + 1) / renderScenes.length) * 85) - 1,
+          `Video scene ${i + 1}/${renderScenes.length} — ${renderMode === 'animation' ? 'animation' : 'motion'} aur awaaz ban rahi hai…`)
         const r = await fetch('/api/director/render-scene', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            scene: renderScenes[i], renderMode, quality, aspect: plan.documentary ? '16:9' : aspect, character: char, totalSec: plan.totalSec, voiceProvider, videoType,
+            scene: renderScenes[i], renderMode, quality, aspect: plan.documentary ? '16:9' : aspect, character: plan.character || char, totalSec: plan.totalSec, voiceProvider, videoType, idea, topic: plan.topic || plan.title,
             characterImage: charImage || undefined,
             storyboardImage: storyboardImages[renderScenes[i].id] || undefined,
             voiceConfig: {
@@ -263,7 +296,7 @@ export default function DirectorPage() {
         if (!r.ok) {
           const d = await r.json().catch(() => ({}))
           setCredits(credits); localStorage.setItem('mugtee-credits', String(credits))
-          setMsg((d.error || 'Scene render fail hua.') + ' Credit wapas mil gaye.')
+          setProgress(null); setMsg((d.error || 'Scene render fail hua.') + ' Credit wapas mil gaye.')
           return
         }
         if (r.headers.get('X-Mugtee-Animated') === 'yes') animated++
@@ -272,7 +305,7 @@ export default function DirectorPage() {
         voiceRoutes.push(r.headers.get('X-Mugtee-Voice-Route') || '')
         clips.push(await r.blob())
       }
-      setMsg('Aakhri jod lag raha hai…'); setProgress(92)
+      setMsg('Aakhri jod lag raha hai…'); showProgress(88, 97, 'Saare scene jod kar final video ban raha hai…')
       const assembleOnce = async (parts: Blob[]): Promise<Blob> => {
         const form = new FormData()
         parts.forEach((c, i) => form.append('clips', c, `scene-${i}.mp4`))
@@ -310,7 +343,7 @@ export default function DirectorPage() {
       setVideoBlob(blob); setVideoUrl(url)
       const a = document.createElement('a')
       a.href = url; a.download = plan.documentary ? `mugtee-documentary-chapter-${docChapter}.mp4` : 'mugtee-video.mp4'; document.body.appendChild(a); a.click(); a.remove()
-      setProgress(100)
+      showProgress(100, 100, 'Video taiyaar hai — download ho gaya')
       // Kharab video par credit wapas (28 Dec 2026 complaint):
       // 1) Awaaz robotic free Hindi / caption-only aayi to poora
       //    credit wapas, video phir bhi tumhara, dobara muft banao.
@@ -366,6 +399,21 @@ export default function DirectorPage() {
             <b style={{ color: gold }}>{credits}</b> credits · <a href="/plans" style={{ color: gold, fontWeight: 800 }}>Plan lo</a>
           </div>
         </header>
+
+        {progress !== null && (
+          <div role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}
+            aria-label={progressLabel || 'Kaam chal raha hai'}
+            style={{ position: 'sticky', top: 8, zIndex: 40, background: '#161310', border: `1px solid ${gold}`, borderRadius: 14, padding: '10px 14px', marginBottom: 16, boxShadow: '0 8px 24px rgba(0,0,0,.55)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'baseline' }}>
+              <b style={{ color: '#f5f0e1', fontSize: 14 }}>{progressLabel || 'Kaam chal raha hai…'}</b>
+              <b style={{ color: gold, fontSize: 18, whiteSpace: 'nowrap' }}>{Math.round(progress)}%</b>
+            </div>
+            <div style={{ marginTop: 8, background: '#2a2517', borderRadius: 999, overflow: 'hidden', height: 14 }}>
+              <div style={{ width: `${Math.min(100, progress)}%`, height: '100%', borderRadius: 999, transition: 'width .35s linear',
+                background: `repeating-linear-gradient(45deg, ${gold} 0 14px, #b8912a 14px 28px)` }} />
+            </div>
+          </div>
+        )}
 
         {/* 5 STEP PATTI (Vaibhav redesign, 28 Dec 2026): user ko
             hamesha dikhe woh kahan hai aur aage kya hai. */}
@@ -563,11 +611,7 @@ export default function DirectorPage() {
             Plan banao (free) — {isDoc ? `${duration / 60} minute Documentary · Landscape` : `${duration}s · ${aspect === '9:16' ? 'Vertical' : 'Landscape'}`}
           </button>
           <p style={{ color: '#cfc8b4', marginBottom: 0 }}>{msg}</p>
-          {progress !== null && (
-            <div style={{ marginTop: 10, background: '#222', borderRadius: 8, overflow: 'hidden' }}>
-              <div style={{ width: `${progress}%`, background: gold, height: 12, transition: 'width .4s' }} />
-            </div>
-          )}
+
         </section>
 
         {/* CANVAS */}

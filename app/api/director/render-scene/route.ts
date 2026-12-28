@@ -76,6 +76,8 @@ export async function POST(req: NextRequest) {
       characterImage,
       storyboardImage: approvedStoryboard,
       videoType: body?.videoType,
+      idea: body?.idea ? String(body.idea).slice(0, 200) : undefined,
+      topic: body?.topic ? String(body.topic).slice(0, 120) : undefined,
       character: {
         // Default Mugtee robot mat ghusao — character na aaye to scene
         // ka apna character bane, billi wala robot har video mein nahi.

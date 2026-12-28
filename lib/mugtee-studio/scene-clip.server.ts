@@ -8,6 +8,7 @@ import { renderAnimatedSceneDetailed } from './animated-render.server'
 import { renderCaptionPng } from './caption-overlay.server'
 import { synthesizeSceneVoice, type VoiceConfigInput, type VoiceProviderChoice } from './voice-providers.server'
 import type { RenderMode } from './render-plan'
+import { researchSceneImagePrompt } from './research-image-prompt.server'
 
 // Ek scene ka final clip: animated (Wan) ya caption fallback + caption burn
 // + voice. Voice rule lock: VoiceStudio SIRF free plan, paid par kabhi nahi
@@ -42,6 +43,9 @@ export interface SceneClipInput {
   storyboardImage?: Buffer
   /** User ka chuna video type. */
   videoType?: string
+  /** Research prompt ke liye asal idea/topic. */
+  idea?: string
+  topic?: string
 }
 
 export interface SceneClipResult {
@@ -85,10 +89,19 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
       watermark: s.planName === 'free',
     })
 
+    // Research karke prompt (28 Dec 22:48): approved storyboard na
+    // ho to image script ke according bane, generic mahaul nahi.
+    const researchedPrompt = (!s.storyboardImage && !s.characterImage)
+      ? (await researchSceneImagePrompt({
+          idea: s.idea || s.topic || s.title, topic: s.topic,
+          sceneTitle: s.title, voiceLine: s.voiceLine, visual: s.visual,
+          character: s.character, aspect: s.aspect, videoType: s.videoType,
+        }).catch(() => null))?.prompt
+      : undefined
     const [animated, voice] = await Promise.all([
       renderAnimatedSceneDetailed({
         title: s.title, voiceLine: s.voiceLine, visual: s.visual,
-        imagePrompt: s.imagePrompt, durationSec: dur, aspect: s.aspect, character: s.character,
+        imagePrompt: researchedPrompt || s.imagePrompt, durationSec: dur, aspect: s.aspect, character: s.character,
         mode: s.renderMode === 'animation' ? 'animation' : 'storyboard-motion',
         quality: q,
         modelId: s.modelId,

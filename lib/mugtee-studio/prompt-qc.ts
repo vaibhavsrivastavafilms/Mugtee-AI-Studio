@@ -28,7 +28,7 @@ export interface PromptQcCharacter {
   lookEn?: string
 }
 
-const MAX_LEN = 420
+const MAX_LEN = 650 // research prompt script ki detail ke saath aata hai; pehchan pehle, katai background se
 
 // Shot jo chehra badal dete hain ya doosra character gayab karte hain.
 const BAD_SHOTS: Array<[RegExp, string]> = [
@@ -68,6 +68,28 @@ function dedupeSegments(parts: string[]): string[] {
     seen.add(key)
     return true
   })
+}
+
+
+/** Gender/umar sakht lock (28 Dec raat: Krishna-Arjun ki jagah do
+ *  ladkiyan ban gayi). Prompt mein saaf manaahi jaati hai. */
+export function genderLockClause(character: PromptQcCharacter): string {
+  const hay = `${character.name} ${character.lookEn || ''} ${character.look || ''}`.toLowerCase()
+  if (/\b(baby|bacch|bachch|infant|toddler)\b|pui pui/.test(hay)) {
+    return 'exactly one baby toddler, small child proportions, no adult, no grown woman'
+  }
+  if (/\b(two male|male warriors|both men|two men|adult men)\b/.test(hay) ||
+      /krishna|arjun|hanuman/.test(hay)) {
+    return 'adult men only, masculine male faces, no women, no girls, no female characters'
+  }
+  if (/\b(woman|female|girl|lady|aunty|didi|maa|dadi|nani|saree)\b/.test(hay) &&
+      !/\b(male|men|man|warrior)\b/.test(hay)) {
+    return 'female character only as described, no man, no boy'
+  }
+  if (/\b(male|man|boy|uncle|bhaiya)\b/.test(hay)) {
+    return 'male character only as described, no woman, no girl'
+  }
+  return 'character gender and age exactly as described, never changed'
 }
 
 /** Image/storyboard prompt QC: jaancho, sudharo, report do. */
@@ -114,6 +136,7 @@ export function qcImagePrompt(
     [/medium (two-)?shot|waist up/i, count === 2 ? 'medium two-shot waist up' : 'medium shot waist up', 'medium shot framing jodi (har scene wahi)'],
     [/identical face|same face/i, 'identical face and outfit every scene', 'chehra-kapde lock joda'],
     [/no text/i, 'no text, no watermark', 'no text/watermark joda'],
+    [/no women|no man|no adult|never changed/i, genderLockClause(character), 'gender/umar sakht lock joda (galat character band)'],
     [aspect === '9:16' ? /vertical/i : /landscape/i, aspect === '9:16' ? 'vertical' : 'landscape', 'aspect joda'],
   ]
   const additions: string[] = []
@@ -216,6 +239,7 @@ export function qcAnimationPrompt(rawPrompt: string, character: PromptQcCharacte
     [/no morph|no face change|stable/i, 'no morphing, no face change, stable identity', 'chehra badalna band kiya'],
     [/motion|move|walk|gesture|push-in/i, 'natural full-body motion, gentle camera push-in', 'harkat jodi (freeze nahi hoga)'],
     [/no text/i, 'no text, no watermark', 'no text/watermark joda'],
+    [/no women|no man|no adult|never changed/i, genderLockClause(character), 'gender/umar sakht lock joda (galat character band)'],
   ]
   const additions: string[] = []
   for (const [re, clause, note] of required) {

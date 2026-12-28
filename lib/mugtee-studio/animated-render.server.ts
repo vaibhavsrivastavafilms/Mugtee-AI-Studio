@@ -9,6 +9,7 @@ import type { RenderMode } from './render-plan'
 import { qcImagePrompt, qcAnimationPrompt, QC_NEGATIVE_PROMPT } from './prompt-qc'
 import { geminiImage, geminiImageFirst } from './gemini.server'
 import { applyVideoTypeStyle, videoTypeById } from './video-types'
+import { generateWithCharacterLock } from './character-lock.server'
 
 // Animated scene render — mugtee.in khud banata hai, caption-motion nahi:
 //   1. Storyboard image: free Pollinations route (bina key), ya
@@ -291,11 +292,21 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
   const prompt = buildScenePrompt(s)
   const qc = qcImagePrompt(s.imagePrompt || prompt, s.character, s.aspect)
   const promptQc = `score-${qc.score}${qc.fixes.length ? ' fixes-' + qc.fixes.length : ''}`
-  const img = s.storyboardImage
-    ? { buffer: s.storyboardImage, route: 'user-approved-storyboard' }
-    : s.characterImage
-      ? { buffer: s.characterImage, route: 'user-character-upload' }
-      : await storyboardImage(prompt, s.aspect, characterSeed(s.character.name), s.quality)
+  // Fresh image bane to character lock QC pakka (28 Dec raat):
+  // galat character reject + dobara, max 3 try. User ki OK ki hui
+  // storyboard / upload image par QC nahi — woh user ki pasand hai.
+  let img: { buffer: Buffer; route: string } | null
+  if (s.storyboardImage) img = { buffer: s.storyboardImage, route: 'user-approved-storyboard' }
+  else if (s.characterImage) img = { buffer: s.characterImage, route: 'user-character-upload' }
+  else {
+    const locked = await generateWithCharacterLock(s.character, s.voiceLine,
+      (attempt, extraLock) => storyboardImage(`${prompt}, ${extraLock}`, s.aspect,
+        characterSeed(s.character.name) + (attempt - 1) * 104729, s.quality))
+    img = locked.image
+    if (!img && locked.qcReason !== 'image route down') {
+      return { buffer: null, reason: 'character lock pass nahi hua — galat character wali image reject ki gayi, dobara try karo', storyboard: null, imageRoute: 'character-lock-fail', provider: 'none', paidApiUsed: false, promptQc }
+    }
+  }
   if (!img) return { buffer: null, reason: 'storyboard image nahi bani (sab free image route down)', storyboard: null, imageRoute: 'none', provider: 'none', paidApiUsed: false, promptQc }
   const image = img.buffer
   const mode: RenderMode = s.mode === 'animation' ? 'animation' : 'storyboard-motion'
