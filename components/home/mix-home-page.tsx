@@ -16,22 +16,12 @@ const pill = (on: boolean): React.CSSProperties => ({
 })
 const label: React.CSSProperties = { fontSize: 11, letterSpacing: 2, color: '#9a937e', fontWeight: 900, marginBottom: 8 }
 
-const modes = [
-  { icon: '🎬', name: 'Director', desc: 'Ek line bolo, Mugtee script, scene aur storyboard banaye. Canvas par har scene dikhe, ek scene redo ho.', href: '/director' },
-  { icon: '🎥', name: 'Documentary · lamba video', desc: 'Ek line se 2–11 minute ki documentary: chapter-wise script, map, timeline, chart aur archival B-roll, research checklist ke saath. Landscape 16:9, chapter-wise render.', href: '/director?mode=documentary' },
-  { icon: '🔒', name: 'Character Lock', desc: 'Har video mein wahi chehra, wahi kapde, har frame. Character badla to video reject — ye Mugtee ka sabse bada vaada hai.', href: '/director' },
-  { icon: '📺', name: 'Series Mode', desc: '7 din ka channel plan. Roz ek video taiyaar, channel rukega nahi.', href: '/director' },
-  { icon: '🛍️', name: 'Ad Mode', desc: 'Product photo do, 15 second ka ad taiyaar — bolne wala, camera style, sab saath.', href: '/director' },
-  { icon: '🔥', name: 'Trend Mode', desc: 'Trend topic pakdo, ready script ke saath. Jo chal raha hai wahi banao.', href: '/director' },
-  { icon: '✂️', name: 'Highlight Maker', desc: 'Lamba video do, best hisse jodkar 30-60 second ka vertical Short/Reel.', href: '/highlight' },
-]
 const steps = ['1. Idea likho', '2. Video type chuno — 2D, 3D Pixar, Realistic…', '3. Storyboard dekho, badlaav karo', '4. Awaaz aur credit pakka karo', '5. Video haath mein — download karo']
 const gallery = [
   ['DevpushP', 'Geeta Gyan — roz ek shlok'], ['Pui Pui Rhymes', 'Baccho ke gaane'],
   ['KhabarCanvas', 'Khabar reel, seekh ke saath'], ['Mugtee AI', 'Host video, Hinglish'],
   ['Fannu Ki Duniya', 'Jungle kahani, saanp dost'], ['Sixty & Smart', 'Bado ke liye seekh'],
 ]
-const models = ['Wan 2.2', 'Seedance', 'Kling', 'Veo', 'Runway Gen-4', 'Luma', 'Pika', 'Hailuo', 'HappyWan', 'Higgsfield', 'Nano Banana Pro', 'FLUX', 'GPT Image', 'Seedream', 'Ideogram', 'ElevenLabs', 'Lyria', 'Suno', 'HeyGen']
 const examples = ['Krishna Geeta Gyan 10 second', 'Baccho ka gaana Pui Pui', 'Meri dukaan ka 15 second ad', 'Khana banane ki reel', 'Motivation kahani Hindi mein']
 
 export default function MixHomePage() {
@@ -61,7 +51,7 @@ export default function MixHomePage() {
       <MugteeNav />
 
       {/* HERO — prompt box hi hero hai, Mito ki tarah */}
-      <section className="mugtee-hero-grid" style={{ maxWidth: 1180, margin: '0 auto', padding: '44px 20px 8px' }}>
+      <section className="mugtee-hero-grid" style={{ maxWidth: 1180, margin: '0 auto', padding: '28px 20px 4px' }}>
        <div style={{ textAlign: 'center', minWidth: 0 }}>
         <p style={{ color: gold, fontWeight: 900, letterSpacing: 3, fontSize: 12 }}>BHARAT KE CREATOR KE LIYE</p>
         <h1 style={{ fontSize: 'clamp(34px,7vw,62px)', lineHeight: 1.05, margin: '12px 0' }}>
@@ -150,34 +140,8 @@ export default function MixHomePage() {
        <DemoGif />
       </section>
 
-      {/* MODEL STRIP */}
-      <section style={{ maxWidth: 1100, margin: '0 auto', padding: '20px' }}>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-          {models.map(m => (
-            <span key={m} style={{ border: '1px solid #2c2c2c', background: '#111', color: '#cfc8b4', borderRadius: 999, padding: '7px 12px', fontSize: 12, fontWeight: 700 }}>{m}</span>
-          ))}
-        </div>
-        <p style={{ textAlign: 'center', color: '#9a937e', fontSize: 13 }}>19 model ek hi studio mein — jo key se juda hai wahi chalega, paisa bina OK kabhi nahi lagega.</p>
-      </section>
-
-      {/* TEMPLATE / MODE */}
-      <section style={{ maxWidth: 1100, margin: '0 auto', padding: '24px 20px' }}>
-        <h2 style={{ color: gold, marginBottom: 4 }}>Template chuno, film banao</h2>
-        <p style={{ color: '#9a937e', marginTop: 0 }}>Har template ke peeche wahi locked character aur wahi system.</p>
-        <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))' }}>
-          {modes.map(m => (
-            <article key={m.name} style={card}>
-              <div style={{ fontSize: 28 }}>{m.icon}</div>
-              <h3 style={{ margin: '8px 0 6px' }}>{m.name}</h3>
-              <p style={{ color: '#cfc8b4', marginTop: 0 }}>{m.desc}</p>
-              <a href={m.href} style={{ color: gold, fontWeight: 800 }}>Shuru karo →</a>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* KAISE BANTA HAI */}
-      <section style={{ maxWidth: 1100, margin: '0 auto', padding: '24px 20px' }}>
+      {/* KAISE BANTA HAI — 5 step */}
+      <section style={{ maxWidth: 1100, margin: '0 auto', padding: '16px 20px' }}>
         <h2 style={{ color: gold }}>Kaise banta hai</h2>
         <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>
           {steps.map((s, i) => (
@@ -187,12 +151,12 @@ export default function MixHomePage() {
       </section>
 
       {/* GALLERY */}
-      <section style={{ maxWidth: 1100, margin: '0 auto', padding: '24px 20px' }}>
+      <section style={{ maxWidth: 1100, margin: '0 auto', padding: '16px 20px' }}>
         <h2 style={{ color: gold, marginBottom: 4 }}>Mugtee se bane channel</h2>
         <p style={{ color: '#cfc8b4', marginTop: 0 }}>100 channel, ek hi system. Ye gallery unhi asli channel ki hai.</p>
         <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))' }}>
           {gallery.map(([name, desc], i) => (
-            <div key={name} style={{ ...card, aspectRatio: '9/14', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', background: `linear-gradient(165deg, ${i % 2 ? '#1d1a10' : '#171410'}, #101010)` }}>
+            <div key={name} style={{ ...card, minHeight: 92, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', background: `linear-gradient(165deg, ${i % 2 ? '#1d1a10' : '#171410'}, #101010)` }}>
               <div style={{ color: gold, fontSize: 22 }}>▶</div>
               <strong style={{ marginTop: 6 }}>{name}</strong>
               <span style={{ color: '#9a937e', fontSize: 13 }}>{desc}</span>
@@ -202,7 +166,7 @@ export default function MixHomePage() {
       </section>
 
       {/* PLANS — saaf hisaab */}
-      <section style={{ maxWidth: 1100, margin: '0 auto', padding: '24px 20px 56px' }}>
+      <section style={{ maxWidth: 1100, margin: '0 auto', padding: '16px 20px 32px' }}>
         <h2 style={{ color: gold, marginBottom: 4 }}>Daam saaf hai</h2>
         <p style={{ color: '#cfc8b4', marginTop: 0, maxWidth: 760, lineHeight: 1.6 }}>
           Chhota video <b>8, 16, 24 ya 32 second</b> ka, documentary <b>2, 5, 8 ya 11 minute</b> ki (Landscape, chapter-wise), <b>Vertical 9:16</b> (Shorts/Reel) ya <b>Landscape 16:9</b> (YouTube) — Director mein chuno.
@@ -222,7 +186,7 @@ export default function MixHomePage() {
         </div>
         <p style={{ textAlign: 'center', marginTop: 24 }}><a href="/plans" style={{ color: gold, fontWeight: 900, fontSize: 18 }}>Poore plans dekho →</a></p>
       </section>
-      <footer style={{ borderTop: '1px solid #262626', padding: '20px 20px 96px', textAlign: 'center', color: '#9a937e' }}>Mugtee · mugtee.in · Ek line, poori film taiyaar<br /><span>Customer service: <a href="mailto:mugteeaistudio@gmail.com" style={{ color: '#d4af37' }}>mugteeaistudio@gmail.com</a> · <a href="/support" style={{ color: '#d4af37' }}>Madad / complaint</a></span></footer>
+      <footer style={{ borderTop: '1px solid #262626', padding: '20px 20px 96px', textAlign: 'center', color: '#9a937e' }}>Mugtee · mugtee.in · Ek line, poori film taiyaar<br /><span>Customer service: <a href="mailto:mugteeaistudio@gmail.com" style={{ color: '#d4af37' }}>mugteeaistudio@gmail.com</a> · <a href="/guides" style={{ color: '#d4af37' }}>Guide</a> · <a href="/support" style={{ color: '#d4af37' }}>Madad / complaint</a></span></footer>
     </main>
   )
 }
