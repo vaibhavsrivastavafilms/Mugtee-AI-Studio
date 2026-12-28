@@ -127,9 +127,15 @@ export async function synthesizeSceneVoice(opts: {
     if (gem) return { buffer: gem, route: 'gemini-tts' }
     // Key na ho/fail ho to neeche free raasta — label asal wala milega.
   } else if (provider === 'elevenlabs') {
+    // Pushpa complaint fix (28 Dec 2026): ElevenLabs chuna hai to
+    // wahi awaaz lagegi. Key na ho ya ElevenLabs fail ho to
+    // generation roko aur saaf batao — chup-chaap free/Gemini
+    // awaaz kabhi nahi lagegi.
+    const hasKey = Boolean(config?.elevenLabsApiKey?.trim() || process.env.ELEVENLABS_API_KEY?.trim())
+    if (!hasKey) throw new Error('ELEVENLABS_KEY_MISSING: ElevenLabs awaaz chuni hai lekin API key nahi hai. Generation rok di hai, koi credit nahi kata. Apni key browser mein khud paste karo (key save nahi hoti, chat mein kabhi mat bhejo) ya doosri awaaz chuno.')
     const el = await synthesizeElevenLabs(text, config, opts.voiceHint)
     if (el) return el
-    // Key na ho/fail ho to neeche free raasta — label asal wala milega.
+    throw new Error('ELEVENLABS_FAILED: ElevenLabs awaaz nahi bani (key galat, credit khatm ya service down ho sakti hai). Generation rok di hai, koi credit nahi kata aur awaaz chup-chaap badli nahi gayi. Key jaanch kar dobara try karo ya doosri awaaz khud chuno.')
   } else {
     // Open-source: pehle user ka apna server (key ke saath ya bina),
     // phir server par lage VoiceStudio/Kokoro/Piper.
@@ -151,10 +157,10 @@ export async function synthesizeSceneVoice(opts: {
   // server-key, phir Gemini natural Hindi — robotic free Hindi TTS
   // sabse aakhri hai, pehle kabhi nahi. Pehle open-source chunne par
   // ElevenLabs try hi nahi hota tha, yahi kharabi thi.
-  if (provider !== 'elevenlabs') {
-    const el = await synthesizeElevenLabs(text, config, opts.voiceHint).catch(() => null)
-    if (el) return el
-  }
+  // ElevenLabs chuna tha to upar hi return/throw ho gaya — yahan
+  // sirf Gemini/open-source fail hone par aate hain.
+  const el = await synthesizeElevenLabs(text, config, opts.voiceHint).catch(() => null)
+  if (el) return el
   if (provider !== 'gemini') {
     const gem = await geminiTts(text, { name: opts.characterName || '', voice: opts.voiceHint }).catch(() => null)
     if (gem) return { buffer: gem, route: 'gemini-tts' }

@@ -18,6 +18,7 @@ const COPYRIGHT_YEAR = 2026
 
 const COMPANY_LINKS = [
   { label: 'About', href: '/about' },
+  { label: 'Guide', href: '/guides' },
   { label: 'Blog', href: '/blog' },
   { label: 'Contact', href: '/contact' },
   { label: 'Support', href: `mailto:${SUPPORT_EMAIL}` },

@@ -24,6 +24,8 @@ export interface SceneClipInput {
    * 27 Dec raat Vaibhav ka 7-scene video isi seema par 413 se fail hua. */
   totalSec?: number
   aspect: '9:16' | '16:9'
+  /** Chuni quality — asal output size yahi hoga (360, 720 ya 1080). */
+  quality?: 360 | 720 | 1080
   planName: string
   /** Server se resolve hua mode — free par storyboard-motion pakka. */
   renderMode?: RenderMode
@@ -36,6 +38,10 @@ export interface SceneClipInput {
   character: { name: string; look: string; voice?: string; lookEn?: string }
   /** User ki character image — sirf is render ke liye, save nahi. */
   characterImage?: Buffer
+  /** User ki OK ki hui storyboard image — video isi se banega. */
+  storyboardImage?: Buffer
+  /** User ka chuna video type. */
+  videoType?: string
 }
 
 export interface SceneClipResult {
@@ -61,8 +67,12 @@ function run(bin: string, args: string[]): Promise<void> {
 }
 
 export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult> {
-  const W = s.aspect === '16:9' ? 1280 : 720
-  const H = s.aspect === '16:9' ? 720 : 1280
+  // Quality asal output hai: 360 chuna to 360x640/640x360 hi
+  // banega aur aadha credit lagega; 720 par 720x1280/1280x720;
+  // 1080 par asal 1080x1920/1920x1080 file, dugna credit.
+  const q = s.quality === 360 ? 360 : s.quality === 1080 ? 1080 : 720
+  const W = s.aspect === '16:9' ? Math.round(q * 16 / 9) : q
+  const H = s.aspect === '16:9' ? q : Math.round(q * 16 / 9)
   let dur = Math.min(15, Math.max(2, s.durationSec || 5))
   const ffmpeg = resolveFfmpegPath() || 'ffmpeg'
   const dir = await mkdtemp(join(tmpdir(), 'mugtee-scene-'))
@@ -80,8 +90,11 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
         title: s.title, voiceLine: s.voiceLine, visual: s.visual,
         imagePrompt: s.imagePrompt, durationSec: dur, aspect: s.aspect, character: s.character,
         mode: s.renderMode === 'animation' ? 'animation' : 'storyboard-motion',
+        quality: q,
         modelId: s.modelId,
         characterImage: s.characterImage,
+        storyboardImage: s.storyboardImage,
+        videoType: s.videoType,
         allowPaidApi: s.planName !== 'free',
       }),
       synthesizeSceneVoice({
@@ -159,9 +172,14 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
     // ~11MB, assemble par Vercel 413 FUNCTION_PAYLOAD_TOO_LARGE.
     // Kul film ~3.6MB ke andar rakho (upload + final response dono).
     const totalSec = Math.max(dur, Math.min(180, s.totalSec || dur))
-    const vKbps = Math.max(280, Math.min(650, Math.floor((3600 * 8) / totalSec) - 96))
+    // Bitrate cap quality se: 1080 par zyada bitrate warna badi file
+    // bhi dhundli lagegi; kul size ka budget (3.6MB, Vercel seema)
+    // phir bhi wahi rakha hai.
+    const capKbps = q === 1080 ? 1400 : q === 360 ? 400 : 650
+    const vKbps = Math.max(280, Math.min(capKbps, Math.floor((3600 * 8) / totalSec) - 96))
+    const crf = q === 1080 ? '23' : q === 360 ? '29' : '27'
     const encodeArgs = ['-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p',
-      '-crf', '27', '-maxrate', `${vKbps}k`, '-bufsize', `${vKbps * 2}k`,
+      '-crf', crf, '-maxrate', `${vKbps}k`, '-bufsize', `${vKbps * 2}k`,
       '-c:a', 'aac', '-b:a', '96k']
     const encodePlain = (inputArgs: string[], vf: string) => run(ffmpeg, ['-y', ...inputArgs,
       ...audioArgs, '-t', String(dur), '-vf', vf,
@@ -196,7 +214,8 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
       await writeFile(raw, animated.buffer)
       // Neeche ki 9% patti kaato — free image route ka apna watermark
       // wahi kone mein aata tha (27 Dec QC frame mein dikha).
-      const base = `crop=iw:ih*0.91:0:0,scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},fps=30`
+      const sharpen = q === 1080 ? ',unsharp=5:5:0.6:5:5:0.0' : ''
+      const base = `crop=iw:ih*0.91:0:0,scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H}${sharpen},fps=30`
       await encode(['-stream_loop', '-1', '-i', raw], base)
     } else if (animated.storyboard) {
       // Wan fail ho jaye to storyboard tasveer phenko mat — usi se
@@ -212,7 +231,7 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
         `zoompan=z='1.08':x='(iw-iw/zoom)*(1-on/${frames})':y='ih/2-(ih/zoom/2)'`,
         `zoompan=z='1.08':x='(iw-iw/zoom)*(on/${frames})':y='ih/2-(ih/zoom/2)'`,
       ]
-      const kb = `crop=iw:ih*0.91:0:0,scale=${W * 2}:${H * 2}:force_original_aspect_ratio=increase,crop=${W * 2}:${H * 2},` +
+      const kb = `crop=iw:ih*0.91:0:0,scale=${W * 2}:${H * 2}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W * 2}:${H * 2},` +
         `${moves[hash % moves.length]}:d=${frames}:s=${W}x${H}:fps=30`
       await encode(['-i', imgPath], kb)
       reason = s.renderMode === 'animation'

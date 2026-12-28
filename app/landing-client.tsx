@@ -23,6 +23,7 @@ import {
 import { FeaturedCreations } from '@/components/showcase/featured-creations'
 import { CinematicOutputPreviewStrip } from '@/components/showcase/cinematic-output-preview-strip'
 import { HomeTrustLayer } from '@/components/landing/home-trust-layer'
+import { ChannelLinksSection } from '@/components/landing/channel-links-section'
 import { MobileStickyCta } from '@/components/landing/mobile-sticky-cta'
 import { HERO, PRICING as PRICING_COPY, FINAL_CTA, FOOTER, ATMOSPHERE_STATS } from '@/lib/marketing/site-copy'
 
@@ -60,6 +61,7 @@ export default function LandingClient() {
             <a href="#journey" className="hover:text-gold-300 transition">Journey</a>
             <a href="#identity" className="hover:text-gold-300 transition">Identity</a>
             <a href="#philosophy" className="hover:text-gold-300 transition">Philosophy</a>
+            <a href="#channels" className="hover:text-gold-300 transition">Channels</a>
             <a href="#pricing" className="hover:text-gold-300 transition">Access</a>
             <Link href="/blog" className="hover:text-gold-300 transition">Journal</Link>
           </div>
@@ -177,6 +179,8 @@ export default function LandingClient() {
 
       <StorytellingOperatingSystemSection />
 
+      <ChannelLinksSection />
+
       {/* ─── ACCESS ──────────────────────────────────────────────── */}
       <section id="pricing" className="relative px-5 sm:px-6 py-20 sm:py-28">
         <div className="container max-w-6xl mx-auto">
@@ -293,7 +297,7 @@ export default function LandingClient() {
               <a href="https://instagram.com/mugteeaistudio" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="w-9 h-9 rounded-lg bg-white/[0.03] border border-white/[0.06] hover:border-gold-500/40 hover:bg-gold-500/10 text-luxe/70 hover:text-gold-300 inline-flex items-center justify-center transition">
                 <Instagram className="w-4 h-4" />
               </a>
-              <a href="https://youtube.com/@mugtee" target="_blank" rel="noopener noreferrer" aria-label="YouTube" className="w-9 h-9 rounded-lg bg-white/[0.03] border border-white/[0.06] hover:border-gold-500/40 hover:bg-gold-500/10 text-luxe/70 hover:text-gold-300 inline-flex items-center justify-center transition">
+              <a href="https://www.youtube.com/@MugteeAI" target="_blank" rel="noopener noreferrer" aria-label="YouTube" className="w-9 h-9 rounded-lg bg-white/[0.03] border border-white/[0.06] hover:border-gold-500/40 hover:bg-gold-500/10 text-luxe/70 hover:text-gold-300 inline-flex items-center justify-center transition">
                 <Youtube className="w-4 h-4" />
               </a>
               <a href="https://x.com/mugtee" target="_blank" rel="noopener noreferrer" aria-label="X / Twitter" className="w-9 h-9 rounded-lg bg-white/[0.03] border border-white/[0.06] hover:border-gold-500/40 hover:bg-gold-500/10 text-luxe/70 hover:text-gold-300 inline-flex items-center justify-center transition">

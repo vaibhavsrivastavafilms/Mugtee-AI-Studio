@@ -2,9 +2,11 @@
 // Ek line -> script -> scene breakdown -> storyboard prompt -> timeline.
 import { writeScript } from './script-engine'
 import type { DocumentaryMeta } from './documentary'
-export { VIDEO_CREDIT_COST } from './render-plan'
-export type { RenderMode, PlanId } from './render-plan'
+export { VIDEO_CREDIT_COST, QUALITY_OPTIONS, creditPreview, normalizeQuality, qualityDims } from './render-plan'
+export type { RenderMode, PlanId, VideoQuality, CreditPreview } from './render-plan'
 export type { DocumentaryMeta, DocumentaryChapter } from './documentary'
+export { VIDEO_TYPES, DEFAULT_VIDEO_TYPE, videoTypeById, normalizeVideoType } from './video-types'
+export type { VideoType, VideoTypeId } from './video-types'
 export type Mode = 'video' | 'series' | 'ad' | 'trend' | 'documentary'
 export interface CharacterLock { name: string; look: string; voice: string; lookEn?: string }
 export interface Scene {
@@ -22,16 +24,18 @@ export interface Plan {
   documentary?: DocumentaryMeta
   /** Script kisne likhi — 'gemini' ya 'mugtee-script-engine', sachchai ke liye. */
   brain?: string
+  /** User ka chuna video type — 2d-cartoon, 3d-pixar, realistic… */
+  videoType?: string
 }
 // Video ka hisaab saaf hai (27 Dec 2026 costing): 1 video = lagbhag 35 second.
 // Animation video = 270 credit, storyboard-motion video = 35 credit.
 export const PLANS = [
   { id: 'free', name: 'Free', price: 0, credits: 35, tagline: 'Pehla video free, watermark ke saath',
     total: 'Kul 1 video', mix: '1 storyboard-motion video · Animation video: 0', alt: 'Sirf pehla video free hai',
-    features: ['Kul 1 video (pehla video free)', '1 animation video (Wan quota; fallback storyboard-motion)', '720p export, watermark ke saath', 'Hindi voice'] },
+    features: ['Kul 1 video (pehla video free)', '1 animation video (Wan quota; fallback storyboard-motion)', '1080p tak export, watermark ke saath', 'Hindi voice'] },
   { id: 'creator', name: 'Creator', price: 499, credits: 400, tagline: 'Animation ke saath kul 4 video / 30 din, bina watermark',
     total: 'Kul 4 video / 30 din', mix: '1 animation video + 3 storyboard-motion video', alt: 'Sirf storyboard-motion lo to kul 11 video / 30 din',
-    features: ['400 credits / 30 din', 'Kul 4 video: 1 animation + 3 storyboard-motion', 'Sirf storyboard-motion lo to kul 11 video', 'Credits rollover, barbaad nahi', '720p, bina watermark', 'Character Lock (3 character)', 'Series mode'] },
+    features: ['400 credits / 30 din', 'Kul 4 video: 1 animation + 3 storyboard-motion', 'Sirf storyboard-motion lo to kul 11 video', 'Credits rollover, barbaad nahi', '1080p tak, bina watermark', 'Character Lock (3 character)', 'Series mode'] },
   { id: 'studio', name: 'Studio', price: 1499, credits: 1200, tagline: 'Animation ke saath kul 14 video / 30 din + priority',
     total: 'Kul 14 video / 30 din', mix: '3 animation video + 11 storyboard-motion video', alt: 'Sirf storyboard-motion lo to kul 34 video / 30 din',
     features: ['1,200 credits / 30 din', 'Kul 14 video: 3 animation + 11 storyboard-motion', 'Sirf storyboard-motion lo to kul 34 video', 'Credits rollover, barbaad nahi', 'Character Lock unlimited', 'Priority queue', 'Ad mode + Trend agent', 'Team review'] },

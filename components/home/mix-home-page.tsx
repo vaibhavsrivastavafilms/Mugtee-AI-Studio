@@ -5,6 +5,8 @@
 // template, gallery aur saaf plans. Har option Director tak jata hai.
 import { useState } from 'react'
 import MugteeNav from '@/components/mugtee-nav'
+import { VIDEO_TYPES, type VideoTypeId } from '@/lib/mugtee-studio/video-types'
+import DemoGif from '@/components/home/demo-gif'
 
 const gold = '#d4af37'
 const card: React.CSSProperties = { background: '#121212', border: '1px solid #262626', borderRadius: 18, padding: 20 }
@@ -23,7 +25,7 @@ const modes = [
   { icon: '🔥', name: 'Trend Mode', desc: 'Trend topic pakdo, ready script ke saath. Jo chal raha hai wahi banao.', href: '/director' },
   { icon: '✂️', name: 'Highlight Maker', desc: 'Lamba video do, best hisse jodkar 30-60 second ka vertical Short/Reel.', href: '/highlight' },
 ]
-const steps = ['Ek line likho', 'Format aur samay chuno', 'Script + scene taiyaar', 'Storyboard + Character Lock', 'Animation + awaaz + caption', 'MP4 download, post karo']
+const steps = ['1. Idea likho', '2. Video type chuno — 2D, 3D Pixar, Realistic…', '3. Storyboard dekho, badlaav karo', '4. Awaaz aur credit pakka karo', '5. Video haath mein — download karo']
 const gallery = [
   ['DevpushP', 'Geeta Gyan — roz ek shlok'], ['Pui Pui Rhymes', 'Baccho ke gaane'],
   ['KhabarCanvas', 'Khabar reel, seekh ke saath'], ['Mugtee AI', 'Host video, Hinglish'],
@@ -38,6 +40,7 @@ export default function MixHomePage() {
   const [duration, setDuration] = useState(32)
   const [model, setModel] = useState<'animation' | 'storyboard-motion'>('animation')
   const [voice, setVoice] = useState<'opensource' | 'elevenlabs' | 'gemini'>('opensource')
+  const [videoType, setVideoType] = useState<VideoTypeId>('3d-pixar')
   const [listening, setListening] = useState(false)
   const [micMsg, setMicMsg] = useState('')
 
@@ -51,14 +54,15 @@ export default function MixHomePage() {
     rec.onend = () => setListening(false)
     rec.start()
   }
-  const go = `/director?idea=${encodeURIComponent(idea)}&aspect=${encodeURIComponent(aspect)}&duration=${duration}&model=${model}&voice=${voice}`
+  const go = `/director?idea=${encodeURIComponent(idea)}&aspect=${encodeURIComponent(aspect)}&duration=${duration}&model=${model}&voice=${voice}&type=${videoType}${videoType === 'documentary' ? '&mode=documentary' : ''}`
 
   return (
     <main style={{ background: '#0a0a0a', color: '#f5f0e1', minHeight: '100vh', fontFamily: 'system-ui' }}>
       <MugteeNav />
 
       {/* HERO — prompt box hi hero hai, Mito ki tarah */}
-      <section style={{ maxWidth: 880, margin: '0 auto', padding: '44px 20px 8px', textAlign: 'center' }}>
+      <section className="mugtee-hero-grid" style={{ maxWidth: 1180, margin: '0 auto', padding: '44px 20px 8px' }}>
+       <div style={{ textAlign: 'center', minWidth: 0 }}>
         <p style={{ color: gold, fontWeight: 900, letterSpacing: 3, fontSize: 12 }}>BHARAT KE CREATOR KE LIYE</p>
         <h1 style={{ fontSize: 'clamp(34px,7vw,62px)', lineHeight: 1.05, margin: '12px 0' }}>
           Ek line, <span style={{ color: gold }}>poori film</span> taiyaar.
@@ -72,6 +76,20 @@ export default function MixHomePage() {
             placeholder="Kya banana hai? Jaise: Krishna Arjun ko Geeta Gyan dete hue, subah ka Kurukshetra…"
             aria-label="Video ka idea"
             style={{ width: '100%', boxSizing: 'border-box', background: 'transparent', color: '#fff', border: 0, outline: 'none', resize: 'vertical', fontSize: 17, lineHeight: 1.5, fontFamily: 'inherit' }} />
+
+          <div style={{ borderTop: '1px solid #262626', paddingTop: 16, marginTop: 8 }}>
+            <div style={label}>VIDEO TYPE — KAISA DIKHE</div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {VIDEO_TYPES.map(vt => (
+                <button key={vt.id} type="button" style={pill(videoType === vt.id)} onClick={() => setVideoType(vt.id)}>
+                  {vt.emoji} {vt.label}
+                </button>
+              ))}
+            </div>
+            <p style={{ color: '#9a937e', fontSize: 12, margin: '8px 0 0' }}>
+              {VIDEO_TYPES.find(v => v.id === videoType)?.desc} · {VIDEO_TYPES.find(v => v.id === videoType)?.bestFor}
+            </p>
+          </div>
 
           <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', borderTop: '1px solid #262626', paddingTop: 16, marginTop: 8 }}>
             <div>
@@ -128,6 +146,8 @@ export default function MixHomePage() {
           ))}
         </div>
         <p style={{ color: '#9a937e', fontSize: 14 }}>Pehla video free · watermark ke saath · card nahi chahiye · bina login shuru karo</p>
+       </div>
+       <DemoGif />
       </section>
 
       {/* MODEL STRIP */}

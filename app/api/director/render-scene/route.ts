@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { buildSceneClip } from '@/lib/mugtee-studio/scene-clip.server'
 import { parseVoiceConfig, parseVoiceProvider } from '@/lib/mugtee-studio/voice-providers.server'
-import { resolveRenderPlan } from '@/lib/mugtee-studio/render-plan'
+import { resolveRenderPlan, normalizeQuality } from '@/lib/mugtee-studio/render-plan'
 import { getRenderEntitlement } from '@/lib/mugtee-studio/entitlement.server'
 import { checkFreeBetaLimit, clientIp } from '@/lib/mugtee-studio/beta-limit.server'
 
@@ -43,6 +43,19 @@ export async function POST(req: NextRequest) {
       if (buf.length > 3_000_000) return NextResponse.json({ error: 'Character image 3MB se badi hai — chhoti image do.' }, { status: 400 })
       characterImage = buf
     }
+    // OK ki hui storyboard image (Vaibhav niyam, 28 Dec 2026): jo
+    // image user ne dekhi aur OK ki, video usi se banega.
+    let approvedStoryboard: Buffer | undefined
+    if (typeof body?.storyboardImage === 'string' && body.storyboardImage) {
+      const m = body.storyboardImage.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/)
+      if (!m) return NextResponse.json({ error: 'Storyboard image sahi nahi hai — storyboard dobara banao.' }, { status: 400 })
+      const buf = Buffer.from(m[2], 'base64')
+      const magicOk = (buf[0] === 0xff && buf[1] === 0xd8) || (buf[0] === 0x89 && buf[1] === 0x50) ||
+        (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP')
+      if (!magicOk || buf.length < 1000) return NextResponse.json({ error: 'Storyboard image padhi nahi gayi — storyboard dobara banao.' }, { status: 400 })
+      if (buf.length > 3_000_000) return NextResponse.json({ error: 'Storyboard image 3MB se badi hai — storyboard dobara banao.' }, { status: 400 })
+      approvedStoryboard = buf
+    }
     const clip = await buildSceneClip({
       title: String(s.title || 'Scene'),
       voiceLine: String(s.voiceLine || ''),
@@ -50,6 +63,7 @@ export async function POST(req: NextRequest) {
       durationSec: Number(s.durationSec) || 5,
       totalSec: Number(body?.totalSec) || undefined,
       aspect: body?.aspect === '16:9' ? '16:9' : '9:16',
+      quality: normalizeQuality(body?.quality),
       planName: entitlement.planId,
       renderMode: renderPlan.mode,
       // MITO-class model chunav — server registry mein na ho/key na
@@ -60,6 +74,8 @@ export async function POST(req: NextRequest) {
       voiceConfig: parseVoiceConfig(body?.voiceConfig),
       modelId: typeof body?.model === 'string' ? body.model.slice(0, 40) : undefined,
       characterImage,
+      storyboardImage: approvedStoryboard,
+      videoType: body?.videoType,
       character: {
         // Default Mugtee robot mat ghusao — character na aaye to scene
         // ka apna character bane, billi wala robot har video mein nahi.
@@ -83,6 +99,7 @@ export async function POST(req: NextRequest) {
         'X-Mugtee-Requested-Mode': renderPlan.requestedMode,
         'X-Mugtee-Plan': entitlement.planId,
         'X-Mugtee-Credit-Cost': String(renderPlan.creditCost),
+        'X-Mugtee-Quality': String(normalizeQuality(body?.quality)),
         'X-Mugtee-Provider': clip.provider,
         'X-Mugtee-Paid-Api-Used': clip.paidApiUsed ? 'yes' : 'no',
         'X-Mugtee-Prompt-QC': clip.promptQc,
@@ -91,6 +108,12 @@ export async function POST(req: NextRequest) {
     })
   } catch (e: any) {
     const msg = String(e?.message || 'unknown')
+    if (msg.startsWith('ELEVENLABS_KEY_MISSING') || msg.startsWith('ELEVENLABS_FAILED')) {
+      const code = msg.split(':')[0]
+      return NextResponse.json(
+        { error: msg.replace(code + ': ', ''), code, creditCharged: false },
+        { status: 400 })
+    }
     if (msg.startsWith('IMAGE_ROUTE_DOWN')) {
       return NextResponse.json(
         { error: msg.replace('IMAGE_ROUTE_DOWN: ', ''), code: 'IMAGE_ROUTE_DOWN', creditCharged: false },

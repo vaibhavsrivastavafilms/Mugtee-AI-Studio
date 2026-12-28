@@ -24,7 +24,7 @@ function Section({ icon: Icon, title, children }: { icon: any; title: string; ch
 }
 
 export default function PrivacyPage() {
-  const updated = 'June 2025'
+  const updated = 'December 2026'
   return (
     <>
       <div className="mb-9">
@@ -40,7 +40,13 @@ export default function PrivacyPage() {
         <p><strong className="text-luxe">Creator content</strong> — ideas, scripts, captions, schedules, media files, AI prompts and outputs you create inside the app. Stored in our Supabase database, scoped to your user ID via row-level security.</p>
         <p><strong className="text-luxe">Integration tokens</strong> — short-lived access tokens and long-lived refresh tokens for YouTube, Instagram (Meta Graph), and other connected channels. Stored server-side only, protected by row-level security. Never exposed to the browser.</p>
         <p><strong className="text-luxe">Billing data</strong> — subscription status, plan, and Razorpay subscription ID. We never see or store your card details — those live with Razorpay.</p>
-        <p><strong className="text-luxe">Telemetry</strong> — lightweight usage counts (AI generations, scripts, planner runs) stored locally in your browser to enforce free-plan caps. Aggregated server-side analytics may include page paths and timestamps. No advertising IDs, no cross-site trackers.</p>
+        <p><strong className="text-luxe">Telemetry</strong> — lightweight usage counts (AI generations, scripts, planner runs) stored locally in your browser to enforce free-plan caps. Aggregated server-side analytics may include page paths and timestamps.</p>
+      </Section>
+
+      <Section icon={Eye} title="Advertising cookies (Google AdSense)">
+        <p>When advertising is enabled on Mugtee, Google and its partners may use cookies or similar technologies to serve ads based on your visits to this and other websites. This can include personalised advertising.</p>
+        <p>You can turn off personalised advertising in <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener" className="text-gold-300 hover:underline">Google Ads Settings</a>. You can also learn how Google uses information from sites that use its services in <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener" className="text-gold-300 hover:underline">Google&apos;s partner-sites policy</a>. Third-party vendors and ad networks may also use cookies to serve ads; their own privacy policies explain how to opt out where that option is available.</p>
+        <p>Ads are not intended for login, payment, video-generation, or download screens. If a consent message is required in your region, including the EEA or UK, Mugtee will ask for your choice before using advertising cookies where required.</p>
       </Section>
 
       <Section icon={Eye} title="How we use it">

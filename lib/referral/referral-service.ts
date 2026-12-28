@@ -5,6 +5,7 @@ import {
   rewardsForSignupCount,
 } from '@/lib/billing/referral-rewards'
 import { buildReferralLink } from '@/lib/referral/constants'
+import { grantReferralCredits } from '@/lib/billing/weekly-quota.server'
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const CODE_LEN = 8
@@ -152,7 +153,7 @@ async function applyReferrerRewards(
 }
 
 export type ClaimReferralResult =
-  | { ok: true; claimed: true; referrer_id: string }
+  | { ok: true; claimed: true; referrer_id: string; invitee_credits: number; referrer_credits: number; referrer_capped: boolean }
   | { ok: true; claimed: false; reason: string }
   | { ok: false; error: string }
 
@@ -208,6 +209,11 @@ export async function claimReferral(
   }
 
   await applyReferrerRewards(db, referrer.id)
+  // Reference par extra token (28 Dec 2026): dono ko credit, referrer
+  // ki hafte ki seema ke saath. Credit fail ho to attribution nahi rukta.
+  const bonus = await grantReferralCredits(db, referrer.id, inviteeId).catch(() => ({
+    invitee_credits: 0, referrer_credits: 0, referrer_capped: false,
+  }))
 
-  return { ok: true, claimed: true, referrer_id: referrer.id }
+  return { ok: true, claimed: true, referrer_id: referrer.id, ...bonus }
 }

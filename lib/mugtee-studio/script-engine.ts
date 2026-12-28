@@ -5,6 +5,7 @@
 import type { CharacterLock, Mode, Plan, Scene } from './pipeline'
 import { VIDEO_CREDIT_COST } from './render-plan'
 import { qcImagePrompt } from './prompt-qc'
+import { applyVideoTypeStyle, normalizeVideoType } from './video-types'
 import { writeDocumentary } from './documentary'
 
 // ---------- RNG: seed se chalta hai, har call par naya seed = nayi script ----------
@@ -398,6 +399,8 @@ export interface ScriptOptions {
   aspect?: '9:16' | '16:9'
   /** User ka chuna samay (8/16/24/32) — idea ke samay se upar. */
   durationSec?: number
+  /** User ka chuna video type (2D/3D Pixar/realistic…). */
+  videoType?: string
 }
 
 /** Director brain: idea -> har baar alag, topic ke hisaab ki script. */
@@ -446,7 +449,7 @@ export function writeScript(ideaRaw: string, mode: Mode, opts: ScriptOptions = {
       // Prompt QC script bante hi: ginti pakki, ek sar ek chehra,
       // framing lock — generation waste na ho (Vaibhav, 28 Dec).
       imagePrompt: qcImagePrompt(
-        `3D Pixar still: ${character.lookEn || character.name}, looking at camera, ${world.sceneEn}, ${SHOT_EN}, ${BG_VARIATIONS[i % BG_VARIATIONS.length]}, ${aspect === '9:16' ? 'vertical' : 'landscape'}, identical face and outfit every scene, no text, no watermark`,
+        `${applyVideoTypeStyle('', opts.videoType)}: ${character.lookEn || character.name}, looking at camera, ${world.sceneEn}, ${SHOT_EN}, ${BG_VARIATIONS[i % BG_VARIATIONS.length]}, ${aspect === '9:16' ? 'vertical' : 'landscape'}, identical face and outfit every scene, no text, no watermark`,
         character, aspect).prompt,
     }
   })
@@ -462,6 +465,6 @@ export function writeScript(ideaRaw: string, mode: Mode, opts: ScriptOptions = {
     credits, animationCredits: VIDEO_CREDIT_COST.animation, character, seriesDays,
     caption: fill(pick(r, world.captions), topic, idea),
     hashtags: world.hashtags,
-    angle, topic, seed,
+    angle, topic, seed, videoType: normalizeVideoType(opts.videoType),
   }
 }

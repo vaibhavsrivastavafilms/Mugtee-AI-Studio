@@ -8,6 +8,7 @@ import { animateWithModel, anyVideoModelConfigured } from './model-adapters.serv
 import type { RenderMode } from './render-plan'
 import { qcImagePrompt, qcAnimationPrompt, QC_NEGATIVE_PROMPT } from './prompt-qc'
 import { geminiImage, geminiImageFirst } from './gemini.server'
+import { applyVideoTypeStyle, videoTypeById } from './video-types'
 
 // Animated scene render — mugtee.in khud banata hai, caption-motion nahi:
 //   1. Storyboard image: free Pollinations route (bina key), ya
@@ -42,6 +43,15 @@ export interface AnimatedSceneInput {
    *  se chalega — har scene wahi character. Sirf is render ke liye,
    *  server save/share nahi karta. */
   characterImage?: Buffer
+  /** User ki OK ki hui storyboard image (Vaibhav niyam, 28 Dec 2026):
+   *  video isi image se banega, dobara generation nahi — jo dikha
+   *  wahi video mein aayega. */
+  storyboardImage?: Buffer
+  /** Chuni quality — 1080 par badi storyboard tasveer aur paid
+   *  Wan se asal 1080 native maanga jata hai. */
+  quality?: 360 | 720 | 1080
+  /** User ka chuna video type — style prompt isi se lagega. */
+  videoType?: string
 }
 
 /** Paid animation API taiyaar hai kya — key kabhi bahar nahi dikhti.
@@ -71,15 +81,15 @@ export function buildScenePrompt(s: AnimatedSceneInput): string {
   // ek sar ek chehra (Shlok 79 do-sar galti), framing wahi, pehchan
   // kabhi nahi kat-ti. QC pass prompt hi generation mein jaata hai.
   const look = s.character.lookEn || s.character.name
-  const raw = s.imagePrompt
-    || `3D Pixar animation still, ${look}, all locked characters together fully in frame, medium shot waist up facing camera, ${s.aspect === '9:16' ? 'vertical' : 'landscape'} composition, cinematic light, identical face hairstyle and outfit in every scene, no text, no watermark`
+  const raw = applyVideoTypeStyle(s.imagePrompt
+    || `3D Pixar animation still, ${look}, all locked characters together fully in frame, medium shot waist up facing camera, ${s.aspect === '9:16' ? 'vertical' : 'landscape'} composition, cinematic light, identical face hairstyle and outfit in every scene, no text, no watermark`, s.videoType)
   return qcImagePrompt(raw, s.character, s.aspect).prompt
 }
 
 /** Animation prompt bhi QC se guzarta hai — harkat mein chehra/sar
  *  na badle, naya character na ghuse. Sab provider yahi use karte hain. */
 export function buildAnimationPrompt(s: AnimatedSceneInput): string {
-  const raw = `Animate this exact frame with natural full-body motion. ${s.character.name}: ${s.character.lookEn || s.character.look}. Same face, hairstyle and outfit throughout, slow cinematic push-in, background moves gently, no text, no watermark, no new characters. Scene: ${s.visual || s.title}`
+  const raw = `Animate this exact frame with natural full-body motion, ${videoTypeById(s.videoType).motionPrompt}. ${s.character.name}: ${s.character.lookEn || s.character.look}. Same face, hairstyle and outfit throughout, slow cinematic push-in, background moves gently, no text, no watermark, no new characters. Scene: ${s.visual || s.title}`
   return qcAnimationPrompt(raw, s.character).prompt
 }
 
@@ -141,10 +151,13 @@ async function pollinations(prompt: string, aspect: '9:16' | '16:9', seed: numbe
   return null
 }
 
-async function hfInference(prompt: string, aspect: '9:16' | '16:9', seed: number): Promise<Buffer | null> {
+async function hfInference(prompt: string, aspect: '9:16' | '16:9', seed: number, quality?: number): Promise<Buffer | null> {
   const token = process.env.HF_TOKEN?.trim()
   if (!token) return null
-  const [w, h] = aspect === '9:16' ? [576, 1024] : [1024, 576]
+  // 1080 chuna ho to badi tasveer maango (864x1536) taki upscale kam pade.
+  const [w, h] = quality === 1080
+    ? (aspect === '9:16' ? [864, 1536] : [1536, 864])
+    : (aspect === '9:16' ? [576, 1024] : [1024, 576])
   const r = await fetchT('https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -157,12 +170,14 @@ async function hfInference(prompt: string, aspect: '9:16' | '16:9', seed: number
 
 // HuggingFace Space (Gradio) text-to-image — Pollinations down ho to
 // ye free route. HF_TOKEN ho to ZeroGPU quota zyada milta hai.
-async function hfSpaceImage(prompt: string, aspect: '9:16' | '16:9', seed: number): Promise<Buffer | null> {
+async function hfSpaceImage(prompt: string, aspect: '9:16' | '16:9', seed: number, quality?: number): Promise<Buffer | null> {
   const hosts = (process.env.IMAGE_HF_SPACES || 'https://black-forest-labs-flux-1-schnell.hf.space')
     .split(',').map(x => x.trim().replace(/\/$/, '')).filter(Boolean)
   const token = process.env.HF_TOKEN?.trim()
   const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {}
-  const [w, h] = aspect === '9:16' ? [576, 1024] : [1024, 576]
+  const [w, h] = quality === 1080
+    ? (aspect === '9:16' ? [864, 1536] : [1536, 864])
+    : (aspect === '9:16' ? [576, 1024] : [1024, 576])
   for (const host of hosts) {
     try {
       const infoRes = await fetchT(`${host}/gradio_api/info`, { headers }, 30000).catch(() => null)
@@ -211,7 +226,7 @@ async function hfSpaceImage(prompt: string, aspect: '9:16' | '16:9', seed: numbe
   return null
 }
 
-export async function storyboardImage(prompt: string, aspect: '9:16' | '16:9', seedIn?: number): Promise<StoryboardResult | null> {
+export async function storyboardImage(prompt: string, aspect: '9:16' | '16:9', seedIn?: number, quality?: number): Promise<StoryboardResult | null> {
   const seed = seedIn ?? Math.floor(Math.random() * 100000)
   const bridge = process.env.STORYBOARD_IMAGE_API_URL?.trim()
   try {
@@ -234,11 +249,18 @@ export async function storyboardImage(prompt: string, aspect: '9:16' | '16:9', s
       const gem = await geminiImage(prompt, aspect)
       if (gem) return { buffer: gem, route: 'gemini-nano-banana' }
     }
+    if (quality === 1080) {
+      // 1080 par badi tasveer pehle — Pollinations 432 par atka hai.
+      const hfBig = await hfInference(prompt, aspect, seed, quality)
+      if (hfBig) return { buffer: hfBig, route: 'hf-flux-864' }
+      const spaceBig = await hfSpaceImage(prompt, aspect, seed, quality)
+      if (spaceBig) return { buffer: spaceBig, route: 'hf-space-flux-864' }
+    }
     const pol = await pollinations(prompt, aspect, seed, 1)
     if (pol) return { buffer: pol, route: 'pollinations' }
-    const hf = await hfInference(prompt, aspect, seed)
+    const hf = await hfInference(prompt, aspect, seed, quality)
     if (hf) return { buffer: hf, route: 'hf-flux' }
-    const space = await hfSpaceImage(prompt, aspect, seed)
+    const space = await hfSpaceImage(prompt, aspect, seed, quality)
     if (space) return { buffer: space, route: 'hf-space-flux' }
     const pol2 = await pollinations(prompt.slice(0, 220), aspect, seed + 7, 1)
     if (pol2) return { buffer: pol2, route: 'pollinations-retry' }
@@ -269,9 +291,11 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
   const prompt = buildScenePrompt(s)
   const qc = qcImagePrompt(s.imagePrompt || prompt, s.character, s.aspect)
   const promptQc = `score-${qc.score}${qc.fixes.length ? ' fixes-' + qc.fixes.length : ''}`
-  const img = s.characterImage
-    ? { buffer: s.characterImage, route: 'user-character-upload' }
-    : await storyboardImage(prompt, s.aspect, characterSeed(s.character.name))
+  const img = s.storyboardImage
+    ? { buffer: s.storyboardImage, route: 'user-approved-storyboard' }
+    : s.characterImage
+      ? { buffer: s.characterImage, route: 'user-character-upload' }
+      : await storyboardImage(prompt, s.aspect, characterSeed(s.character.name), s.quality)
   if (!img) return { buffer: null, reason: 'storyboard image nahi bani (sab free image route down)', storyboard: null, imageRoute: 'none', provider: 'none', paidApiUsed: false, promptQc }
   const image = img.buffer
   const mode: RenderMode = s.mode === 'animation' ? 'animation' : 'storyboard-motion'
@@ -333,7 +357,10 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
     // credit farak wapas, jhootha animated nahi.
     try {
       const mime = image[0] === 0x89 ? 'image/png' : 'image/jpeg'
-      const [width, height] = s.aspect === '9:16' ? [720, 1280] : [1280, 720]
+      // Paid Wan native: 1080 chuna to asal 1080 maango.
+      const [width, height] = s.quality === 1080
+        ? (s.aspect === '9:16' ? [1080, 1920] : [1920, 1080])
+        : (s.aspect === '9:16' ? [720, 1280] : [1280, 720])
       const result = await generateWanSceneVideo({
         prompt: buildAnimationPrompt(s),
         negativePrompt: QC_NEGATIVE_PROMPT,

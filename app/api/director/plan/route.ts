@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   const durationSec = isDoc
     ? ([120, 300, 480, 660].includes(Number(b.durationSec)) ? Number(b.durationSec) : undefined)
     : ([8, 16, 24, 32].includes(Number(b.durationSec)) ? Number(b.durationSec) : undefined)
-  const plan = writeScript(idea, mode, { character, aspect: isDoc ? '16:9' : b.aspect === '16:9' ? '16:9' : '9:16', seed, durationSec })
+  const plan = writeScript(idea, mode, { character, aspect: isDoc ? '16:9' : b.aspect === '16:9' ? '16:9' : '9:16', seed, durationSec, videoType: b.videoType })
   // Gemini brain (Vaibhav, 28 Dec): character/scene/image-prompt lock
   // script engine se, bolne wali lines Gemini behtar karta hai.
   // Key na ho ya Gemini fail ho to base script waisi ki waisi —
