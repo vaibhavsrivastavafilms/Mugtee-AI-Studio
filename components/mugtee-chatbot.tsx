@@ -5,7 +5,7 @@ type Msg = { from: 'user' | 'mugtee'; text: string }
 function reply(q: string): string {
   const s = q.toLowerCase()
   if (s.includes('free') || s.includes('paisa') || s.includes('daam') || s.includes('plan'))
-    return 'Free mein kul 1 animation video milta hai (Wan quota; na bane to storyboard-motion). Creator ₹499 mahina mein kul 4 video (1 animation + 3 storyboard-motion, sirf storyboard-motion lo to kul 11). Studio ₹1,499 mahina mein kul 14 video (3 animation + 11 storyboard-motion, sirf storyboard-motion lo to kul 34). Plans page par sab saaf likha hai.'
+    return 'Free mein kul 1 animation video milta hai (Wan quota; na bane to storyboard-motion). Creator ₹499 ke 30-din pack mein (auto-renew nahi) kul 4 video (1 animation + 3 storyboard-motion, sirf storyboard-motion lo to kul 11). Studio ₹1,499 ke 30-din pack mein kul 14 video (3 animation + 11 storyboard-motion, sirf storyboard-motion lo to kul 34). Plans page par sab saaf likha hai.'
   if (s.includes('highlight'))
     return 'Highlight ke liye upar Highlight dabao, apna lamba video do, Mugtee best hisse jodkar 30-60 second ka vertical video de dega.'
   if (s.includes('character') || s.includes('chehra') || s.includes('lock'))

@@ -4,6 +4,7 @@
 import { NextResponse } from 'next/server'
 import { verifyWebhookSignature, type PlanKey } from '@/lib/razorpay'
 import { syncSubscriptionEntitlements } from '@/lib/billing/sync-subscription-entitlements.server'
+import { activateOneTimePack, oneTimePlan } from '@/lib/billing/one-time-pack.server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -23,7 +24,16 @@ type RazorpayWebhookPayload = {
       }
     }
     payment?: {
-      entity?: { id?: string }
+      entity?: {
+        id?: string
+        order_id?: string
+        amount?: number
+        status?: string
+        notes?: Record<string, string>
+      }
+    }
+    order?: {
+      entity?: { id?: string; amount?: number; notes?: Record<string, string> }
     }
   }
 }
@@ -55,6 +65,34 @@ export async function POST(req: Request) {
   }
 
   const event = body.event ?? ''
+
+  // One-time 30-din pack: payment.captured / order.paid par activation.
+  // Duplicate protection credit_ledger ki unique key se hai — verify route
+  // pehle chala ho to yaha credit dobara nahi milta.
+  if (event === 'payment.captured' || event === 'order.paid') {
+    const pay = body.payload?.payment?.entity
+    const ord = body.payload?.order?.entity
+    const notes = pay?.notes ?? ord?.notes
+    const plan = oneTimePlan(notes?.plan)
+    const userId = notes?.app_user_id
+    if (!plan || !userId || !pay?.id) {
+      return NextResponse.json({ ok: true, skipped: 'missing_identity' })
+    }
+    const result = await activateOneTimePack({
+      userId,
+      planId: plan.id as 'creator' | 'studio',
+      paymentId: pay.id,
+      orderId: pay.order_id ?? ord?.id ?? '',
+      amountPaise: Number(pay.amount ?? ord?.amount ?? 0),
+      source: 'webhook',
+    })
+    if (!result.ok) {
+      console.error('[billing/webhook]', event, result.error)
+      return NextResponse.json({ error: result.error }, { status: 500 })
+    }
+    return NextResponse.json({ ok: true, event, already: Boolean(result.already) })
+  }
+
   const sub = body.payload?.subscription?.entity
   const userId = sub?.notes?.app_user_id
   const plan = parsePlan(sub?.notes)

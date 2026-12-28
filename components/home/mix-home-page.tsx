@@ -191,8 +191,8 @@ export default function MixHomePage() {
         <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))' }}>
           {[
             ['Free', '₹0', 'Kul 1 video: 1 animation (Wan quota; na bane to storyboard-motion), watermark ke saath'],
-            ['Creator', '₹499/mahina', 'Kul 4 video/mahina: 1 animation + 3 storyboard-motion (sirf storyboard-motion lo to kul 11), bina watermark'],
-            ['Studio', '₹1,499/mahina', 'Kul 14 video/mahina: 3 animation + 11 storyboard-motion (sirf storyboard-motion lo to kul 34), pehle number par render'],
+            ['Creator', '₹499/30 din', 'Kul 4 video/30 din: 1 animation + 3 storyboard-motion (sirf storyboard-motion lo to kul 11), bina watermark'],
+            ['Studio', '₹1,499/30 din', 'Kul 14 video/30 din: 3 animation + 11 storyboard-motion (sirf storyboard-motion lo to kul 34), pehle number par render'],
           ].map(([n, p, d]) => (
             <div key={n} style={{ ...card, borderColor: n === 'Creator' ? gold : '#262626' }}>
               <h3 style={{ marginTop: 0 }}>{n}</h3>

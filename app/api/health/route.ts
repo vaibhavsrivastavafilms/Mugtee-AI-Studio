@@ -57,7 +57,7 @@ export async function GET() {
   if (checks.gemini !== 'key-nahi' && checks.gemini !== 'band') {
     checks.imageRoute = `${checks.imageRoute}+gemini`
   }
-  checks.payment = process.env.RAZORPAY_KEY_ID ? 'configured' : 'not-configured'
+  checks.payment = process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET ? 'configured-one-time-30d' : 'not-configured'
   checks.chatbot = process.env.EMERGENT_LLM_KEY ? 'configured' : 'not-configured'
   const degraded = checks.supabase !== 'ok'
   return NextResponse.json(

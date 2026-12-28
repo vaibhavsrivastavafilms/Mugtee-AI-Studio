@@ -29,12 +29,12 @@ export const PLANS = [
   { id: 'free', name: 'Free', price: 0, credits: 35, tagline: 'Pehla video free, watermark ke saath',
     total: 'Kul 1 video', mix: '1 storyboard-motion video · Animation video: 0', alt: 'Sirf pehla video free hai',
     features: ['Kul 1 video (pehla video free)', '1 animation video (Wan quota; fallback storyboard-motion)', '720p export, watermark ke saath', 'Hindi voice'] },
-  { id: 'creator', name: 'Creator', price: 499, credits: 400, tagline: 'Animation ke saath kul 4 video / mahina, bina watermark',
-    total: 'Kul 4 video / mahina', mix: '1 animation video + 3 storyboard-motion video', alt: 'Sirf storyboard-motion lo to kul 11 video / mahina',
-    features: ['400 credits / mahina', 'Kul 4 video: 1 animation + 3 storyboard-motion', 'Sirf storyboard-motion lo to kul 11 video', 'Credits rollover, barbaad nahi', '720p, bina watermark', 'Character Lock (3 character)', 'Series mode'] },
-  { id: 'studio', name: 'Studio', price: 1499, credits: 1200, tagline: 'Animation ke saath kul 14 video / mahina + priority',
-    total: 'Kul 14 video / mahina', mix: '3 animation video + 11 storyboard-motion video', alt: 'Sirf storyboard-motion lo to kul 34 video / mahina',
-    features: ['1,200 credits / mahina', 'Kul 14 video: 3 animation + 11 storyboard-motion', 'Sirf storyboard-motion lo to kul 34 video', 'Credits rollover, barbaad nahi', 'Character Lock unlimited', 'Priority queue', 'Ad mode + Trend agent', 'Team review'] },
+  { id: 'creator', name: 'Creator', price: 499, credits: 400, tagline: 'Animation ke saath kul 4 video / 30 din, bina watermark',
+    total: 'Kul 4 video / 30 din', mix: '1 animation video + 3 storyboard-motion video', alt: 'Sirf storyboard-motion lo to kul 11 video / 30 din',
+    features: ['400 credits / 30 din', 'Kul 4 video: 1 animation + 3 storyboard-motion', 'Sirf storyboard-motion lo to kul 11 video', 'Credits rollover, barbaad nahi', '720p, bina watermark', 'Character Lock (3 character)', 'Series mode'] },
+  { id: 'studio', name: 'Studio', price: 1499, credits: 1200, tagline: 'Animation ke saath kul 14 video / 30 din + priority',
+    total: 'Kul 14 video / 30 din', mix: '3 animation video + 11 storyboard-motion video', alt: 'Sirf storyboard-motion lo to kul 34 video / 30 din',
+    features: ['1,200 credits / 30 din', 'Kul 14 video: 3 animation + 11 storyboard-motion', 'Sirf storyboard-motion lo to kul 34 video', 'Credits rollover, barbaad nahi', 'Character Lock unlimited', 'Priority queue', 'Ad mode + Trend agent', 'Team review'] },
 ] as const
 export const CREDIT_COST = { sceneImage: 10, sceneVideo: 80, voicePerScene: 5, music: 20 }
 // Script engine: har baar alag script, topic ke hisaab se character.
