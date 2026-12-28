@@ -29,7 +29,7 @@ export interface ResearchPromptInput {
 
 export interface ResearchPromptResult {
   prompt: string
-  source: 'gemini-research' | 'script-fallback'
+  source: 'gemini-research' | 'gemini-knowledge' | 'script-fallback'
   researchNotes: string
 }
 
@@ -109,7 +109,7 @@ export async function researchSceneImagePrompt(
   }).catch(() => null)
   if (gem) {
     if (gem.researchNotes) cache.set(key, { notes: gem.researchNotes, at: Date.now() })
-    return { prompt: gem.imagePrompt, source: 'gemini-research', researchNotes: gem.researchNotes || cachedNotes }
+    return { prompt: gem.imagePrompt, source: gem.grounded ? 'gemini-research' : 'gemini-knowledge', researchNotes: gem.researchNotes || cachedNotes }
   }
   return { prompt: scriptFallbackPrompt(input), source: 'script-fallback', researchNotes: cachedNotes }
 }

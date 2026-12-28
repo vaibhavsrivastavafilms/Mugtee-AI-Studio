@@ -72,18 +72,26 @@ async function geminiCall(
 ): Promise<any | null> {
   const key = geminiKey()
   if (!key) return null
-  try {
-    const r = await fetch(`${API_BASE}/models/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
-    })
-    if (!r.ok) return null
-    return await r.json().catch(() => null)
-  } catch {
-    return null
+  // Ek text model band/quota par ho to doosra text model try karo —
+  // 28 Dec raat live par gemini-2.5-flash turant fail ho raha tha,
+  // script/research/QC teeno fallback par gir gaye the.
+  const models = model === 'gemini-2.5-flash'
+    ? [model, 'gemini-2.0-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest']
+    : [model]
+  for (const m of models) {
+    try {
+      const r = await fetch(`${API_BASE}/models/${encodeURIComponent(m)}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs),
+      })
+      if (!r.ok) continue
+      const json = await r.json().catch(() => null)
+      if (json) return json
+    } catch { /* agla model */ }
   }
+  return null
 }
 
 function partsOf(json: any): any[] {
@@ -267,6 +275,7 @@ export interface GeminiResearchPromptInput {
 export interface GeminiResearchPromptResult {
   researchNotes: string
   imagePrompt: string
+  grounded: boolean
 }
 
 /**
@@ -309,8 +318,13 @@ export async function geminiResearchImagePrompt(
     contents: [{ role: 'user', parts: [{ text: user }] }],
     generationConfig: { temperature: 0.4 },
   }
-  if (!input.cachedResearchNotes) body.tools = [{ google_search: {} }]
-  const json = await geminiCall(model, body, 60000)
+  let grounded = false
+  let json: any = null
+  if (!input.cachedResearchNotes) {
+    json = await geminiCall(model, { ...body, tools: [{ google_search: {} }] }, 60000)
+    grounded = Boolean(json)
+  }
+  if (!json) json = await geminiCall(model, body, 60000)
   const text = partsOf(json).map((p) => p?.text).filter(Boolean).join('')
   const m = text.match(/\{[\s\S]*\}/)
   if (!m) return null
@@ -320,7 +334,7 @@ export async function geminiResearchImagePrompt(
   const researchNotes = String(parsed?.researchNotes || '').trim().slice(0, 1200)
   if (imagePrompt.length < 60 || imagePrompt.length > 900) return null
   if (/[\u0900-\u097F]/.test(imagePrompt)) return null
-  return { researchNotes, imagePrompt }
+  return { researchNotes, imagePrompt, grounded: grounded || Boolean(input.cachedResearchNotes) }
 }
 
 // ---------- 5. Character lock vision QC (Vaibhav, 28 Dec raat) ----------
