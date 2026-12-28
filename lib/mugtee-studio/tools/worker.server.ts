@@ -8,11 +8,15 @@ const ENV: Record<string, string> = {
   'faster-whisper': 'FASTER_WHISPER_WORKER_URL',
   'auto-editor': 'AUTO_EDITOR_WORKER_URL',
   hyperframes: 'HYPERFRAMES_WORKER_URL',
+  manim: 'MANIM_WORKER_URL', blender: 'BLENDER_WORKER_URL',
+  comfyui: 'COMFYUI_WORKER_URL', moviepy: 'MOVIEPY_WORKER_URL',
+  whisperx: 'WHISPERX_WORKER_URL', chatterbox: 'CHATTERBOX_WORKER_URL',
+  losslesscut: 'LOSSLESSCUT_WORKER_URL',
 }
 
 export function workerUrl(tool: string): string | null {
   const key = ENV[tool]
-  const url = key ? process.env[key]?.trim() : ''
+  const url = (key ? process.env[key]?.trim() : '') || process.env.TOOL_WORKER_URL?.trim()
   return url && /^https:\/\//.test(url) ? url.replace(/\/$/, '') : null
 }
 

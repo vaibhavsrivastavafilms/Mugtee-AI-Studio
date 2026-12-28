@@ -4,7 +4,7 @@
 #   PIPER_WORKER_URL / FASTER_WHISPER_WORKER_URL /
 #   AUTO_EDITOR_WORKER_URL / HYPERFRAMES_WORKER_URL  (ek hi URL chalega)
 # Chalana: pip install -r requirements.txt && uvicorn main:app --port 7860
-import os, subprocess, tempfile, urllib.request
+import importlib.util, os, shutil, subprocess, tempfile, urllib.request
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
@@ -15,9 +15,30 @@ def check(auth: str | None):
     if TOKEN and auth != f"Bearer {TOKEN}":
         raise HTTPException(401, "token galat")
 
+@app.get("/")
+def root():
+    return health()
+
 @app.get("/health")
 def health():
-    return {"ok": True, "tools": ["piper", "faster-whisper", "auto-editor", "hyperframes"]}
+    # Sach: jo asal mein install hai wahi chalu dikhega.
+    def mod(n): return importlib.util.find_spec(n) is not None
+    tools = {
+        "piper": bool(shutil.which("piper")),
+        "faster-whisper": mod("faster_whisper"),
+        "auto-editor": bool(shutil.which("auto-editor")),
+        "hyperframes": bool(shutil.which("npx")),
+        "manim": bool(shutil.which("manim")),
+        "moviepy": mod("moviepy"),
+        "blender": bool(shutil.which("blender")),
+        "losslesscut": bool(shutil.which("ffmpeg")),
+        "whisperx": mod("whisperx"),
+        "chatterbox": mod("chatterbox"),
+        "comfyui": bool(os.environ.get("COMFYUI_BASE_URL")),
+    }
+    return {"ok": True, "tools": tools,
+            "chalu": [k for k, v in tools.items() if v],
+            "baaki": [k for k, v in tools.items() if not v]}
 
 class PiperIn(BaseModel):
     text: str; voice: str = "hi_IN-pratham-medium"; length_scale: float = 1.0

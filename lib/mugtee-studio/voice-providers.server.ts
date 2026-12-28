@@ -177,7 +177,7 @@ export function voiceStatusSummary(): string {
   const os: string[] = []
   if (process.env.VOICESTUDIO_TTS_URL) os.push('voicestudio')
   if (process.env.KOKORO_TTS_URL) os.push('kokoro')
-  if (process.env.PIPER_WORKER_URL || process.env.PIPER_MODEL_PATH) os.push('piper')
+  if (process.env.PIPER_WORKER_URL || process.env.TOOL_WORKER_URL || process.env.PIPER_MODEL_PATH) os.push('piper')
   parts.push(os.length ? `opensource:${os.join('+')}` : 'opensource-user-server')
   parts.push('hindi-tts-free-fallback')
   return parts.join(' · ')

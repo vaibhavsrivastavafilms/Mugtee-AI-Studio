@@ -80,7 +80,7 @@ export function toolStatus(env: Record<string, string | undefined> = process.env
     ...t,
     sthiti: t.id === 'fish-speech' || t.id === 'audiocraft' ? 'licence-band'
       : t.runtime === 'vercel' ? 'chalu'
-      : t.envVar && env[t.envVar] ? 'worker-juda'
+      : t.envVar && (env[t.envVar] || (env.TOOL_WORKER_URL && ['hyperframes','piper','faster-whisper','auto-editor','manim','blender-mcp','moviepy'].includes(t.id))) ? 'worker-juda'
       : t.id === 'hyperframes' ? 'composition-chalu-render-worker-baaki'
       : 'worker-baaki-fallback-chalu',
   }))

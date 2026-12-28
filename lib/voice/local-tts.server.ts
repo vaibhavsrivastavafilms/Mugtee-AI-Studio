@@ -85,6 +85,22 @@ export async function synthesizeKokoroTts(text: string): Promise<Buffer | null> 
 export async function synthesizePiperTts(text: string): Promise<Buffer | null> {
   // Worker server (tools wala FastAPI) laga ho to wahi chalega;
   // PIPER_WORKER_API_KEY ho to Bearer key jayegi.
+  const toolWorker = !process.env.PIPER_WORKER_URL?.trim() && process.env.TOOL_WORKER_URL?.trim()
+  if (toolWorker && text.trim()) {
+    try {
+      const res = await fetch(`${toolWorker.replace(/\/$/, '')}/piper`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json',
+          ...(process.env.TOOL_WORKER_TOKEN ? { Authorization: `Bearer ${process.env.TOOL_WORKER_TOKEN}` } : {}) },
+        body: JSON.stringify({ text: text.slice(0, 4000) }),
+        signal: AbortSignal.timeout(120_000),
+      })
+      if (res.ok) {
+        const j = await res.json() as { wav_base64?: string }
+        if (j.wav_base64) { const buf = Buffer.from(j.wav_base64, 'base64'); if (buf.length > 256) return buf }
+      }
+    } catch (err) { logError('local-tts.piper-tool-worker', err) }
+  }
   const worker = process.env.PIPER_WORKER_URL?.trim()
   if (worker && text.trim()) {
     try {
