@@ -29,6 +29,20 @@ export async function POST(req: NextRequest) {
       planName: entitlement.planId,
       requestedMode: body?.renderMode,
     })
+    // Character image upload (Vaibhav, 28 Dec 2026): data URL aata
+    // hai, sirf image, 3MB tak, magic bytes jaanch. Sirf is render
+    // ke liye memory mein — save/log/share kabhi nahi.
+    let characterImage: Buffer | undefined
+    if (typeof body?.characterImage === 'string' && body.characterImage) {
+      const m = body.characterImage.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/)
+      if (!m) return NextResponse.json({ error: 'Character image sahi nahi hai — PNG, JPG ya WebP image do.' }, { status: 400 })
+      const buf = Buffer.from(m[2], 'base64')
+      const magicOk = (buf[0] === 0xff && buf[1] === 0xd8) || (buf[0] === 0x89 && buf[1] === 0x50) ||
+        (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP')
+      if (!magicOk || buf.length < 1000) return NextResponse.json({ error: 'Character image padhi nahi gayi — doosri image try karo.' }, { status: 400 })
+      if (buf.length > 3_000_000) return NextResponse.json({ error: 'Character image 3MB se badi hai — chhoti image do.' }, { status: 400 })
+      characterImage = buf
+    }
     const clip = await buildSceneClip({
       title: String(s.title || 'Scene'),
       voiceLine: String(s.voiceLine || ''),
@@ -45,6 +59,7 @@ export async function POST(req: NextRequest) {
       // liye aata hai — server save/log nahi karta.
       voiceConfig: parseVoiceConfig(body?.voiceConfig),
       modelId: typeof body?.model === 'string' ? body.model.slice(0, 40) : undefined,
+      characterImage,
       character: {
         // Default Mugtee robot mat ghusao — character na aaye to scene
         // ka apna character bane, billi wala robot har video mein nahi.
@@ -63,6 +78,7 @@ export async function POST(req: NextRequest) {
         'X-Mugtee-Music': clip.music ? 'yes' : 'no',
         'X-Mugtee-Caption': clip.caption ? `yes-${clip.captionPngBytes}` : 'no',
         'X-Mugtee-Image-Route': clip.imageRoute,
+        'X-Mugtee-Character-Upload': characterImage ? 'yes' : 'no',
         'X-Mugtee-Render-Mode': clip.renderMode,
         'X-Mugtee-Requested-Mode': renderPlan.requestedMode,
         'X-Mugtee-Plan': entitlement.planId,

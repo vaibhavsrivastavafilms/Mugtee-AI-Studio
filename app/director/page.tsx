@@ -42,6 +42,34 @@ export default function DirectorPage() {
   const [osKey, setOsKey] = useState('')
   const [osVoice, setOsVoice] = useState('')
   const [docChapter, setDocChapter] = useState(1)
+  // Character image upload (Vaibhav, 28 Dec 2026): user ke paas apne
+  // character ki image ho to upload kare, animation usi image se ho.
+  // Image sirf is page ki memory mein rehti hai — save/share nahi hoti,
+  // sirf video banane ke liye server ko jaati hai.
+  const [charImage, setCharImage] = useState('')
+  const [charImageName, setCharImageName] = useState('')
+
+  function onCharImage(file: File | undefined) {
+    if (!file) return
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { setMsg('Sirf PNG, JPG ya WebP image chalegi.'); return }
+    if (file.size > 8_000_000) { setMsg('Image 8MB se badi hai — chhoti image do.'); return }
+    const img = new Image()
+    img.onload = () => {
+      // Badi image ko 1024px tak chhota karke bhejo — upload tez,
+      // character saaf. Asal file kahin save nahi hoti.
+      const scale = Math.min(1, 1024 / Math.max(img.width, img.height))
+      const cv = document.createElement('canvas')
+      cv.width = Math.max(1, Math.round(img.width * scale))
+      cv.height = Math.max(1, Math.round(img.height * scale))
+      cv.getContext('2d')?.drawImage(img, 0, 0, cv.width, cv.height)
+      setCharImage(cv.toDataURL('image/jpeg', 0.88))
+      setCharImageName(file.name)
+      setMsg('Character image lag gayi — har scene mein yahi character rahega, animation isi image se hoga.')
+      URL.revokeObjectURL(img.src)
+    }
+    img.onerror = () => setMsg('Image padhi nahi gayi — doosri image try karo.')
+    img.src = URL.createObjectURL(file)
+  }
   const isDoc = mode === 'documentary'
   const docDurations = [120, 300, 480, 660]
 
@@ -104,6 +132,7 @@ export default function DirectorPage() {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             scene: renderScenes[i], renderMode, aspect: plan.documentary ? '16:9' : aspect, character: char, totalSec: plan.totalSec, voiceProvider,
+            characterImage: charImage || undefined,
             voiceConfig: {
               elevenLabsApiKey: elevenKey.trim() || undefined,
               elevenLabsVoiceId: elevenVoiceId.trim() || undefined,
@@ -300,6 +329,38 @@ export default function DirectorPage() {
               <input style={inp} value={char.look} onChange={e => { setChar({ ...char, look: e.target.value }); setCharCustom(true) }} placeholder="Dikhna kaisa hai" />
               <input style={inp} value={char.voice} onChange={e => { setChar({ ...char, voice: e.target.value }); setCharCustom(true) }} placeholder="Awaaz kaisi hai" />
               <p style={{ color: '#9a937e', fontSize: 13, margin: 0 }}>Khud na badlo to topic ke hisaab se sahi character khud lagega. Har scene mein wahi chehra, wahi kapde.</p>
+              <div style={{ marginTop: 12, background: '#0d0d0d', border: '1px dashed #3a3220', borderRadius: 12, padding: 12 }}>
+                <b style={{ color: gold }}>🖼️ Apne character ki image hai?</b>
+                <p style={{ color: '#cfc8b4', fontSize: 13, margin: '6px 0' }}>
+                  Image upload karo, animation usi image se hoga — har scene mein wahi character, wahi chehra.
+                  Sirf PNG, JPG ya WebP, 8MB tak.
+                </p>
+                {!charImage && (
+                  <label style={{ ...btn, display: 'inline-block', padding: '11px 16px', fontSize: 14 }}>
+                    Character image upload karo
+                    <input type="file" accept="image/png,image/jpeg,image/webp" style={{ display: 'none' }}
+                      aria-label="Character image upload"
+                      onChange={e => onCharImage(e.target.files?.[0])} />
+                  </label>
+                )}
+                {charImage && (
+                  <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={charImage} alt="Upload kiya character" style={{ width: 72, height: 96, objectFit: 'cover', borderRadius: 10, border: `1px solid ${gold}` }} />
+                    <div>
+                      <b>{charImageName || 'Character image'}</b>
+                      <p style={{ color: '#9a937e', fontSize: 12, margin: '4px 0 8px' }}>Yahi character har scene mein rahega.</p>
+                      <button onClick={() => { setCharImage(''); setCharImageName(''); setMsg('Character image hata di — ab Mugtee khud character banayega.') }}
+                        style={{ background: '#1a1a1a', color: gold, border: `1px solid ${gold}`, borderRadius: 999, padding: '7px 12px', fontWeight: 800, cursor: 'pointer' }}>
+                        Image hatao
+                      </button>
+                    </div>
+                  </div>
+                )}
+                <p style={{ color: '#9a937e', fontSize: 12, margin: '8px 0 0' }}>
+                  Privacy: tumhari image sirf is video ko banane ke liye use hogi. Mugtee use save ya share nahi karta.
+                </p>
+              </div>
             </div>
           </details>
 

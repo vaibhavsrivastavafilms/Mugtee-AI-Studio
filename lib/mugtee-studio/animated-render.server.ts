@@ -37,6 +37,11 @@ export interface AnimatedSceneInput {
   modelId?: string
   /** Free plan par false — paid API kabhi nahi, sirf free Wan HF. */
   allowPaidApi?: boolean
+  /** User ki upload ki hui character image (Vaibhav, 28 Dec 2026):
+   *  ho to storyboard tasveer yahi hogi aur Wan image-to-video isi
+   *  se chalega — har scene wahi character. Sirf is render ke liye,
+   *  server save/share nahi karta. */
+  characterImage?: Buffer
 }
 
 /** Paid animation API taiyaar hai kya — key kabhi bahar nahi dikhti.
@@ -264,7 +269,9 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
   const prompt = buildScenePrompt(s)
   const qc = qcImagePrompt(s.imagePrompt || prompt, s.character, s.aspect)
   const promptQc = `score-${qc.score}${qc.fixes.length ? ' fixes-' + qc.fixes.length : ''}`
-  const img = await storyboardImage(prompt, s.aspect, characterSeed(s.character.name))
+  const img = s.characterImage
+    ? { buffer: s.characterImage, route: 'user-character-upload' }
+    : await storyboardImage(prompt, s.aspect, characterSeed(s.character.name))
   if (!img) return { buffer: null, reason: 'storyboard image nahi bani (sab free image route down)', storyboard: null, imageRoute: 'none', provider: 'none', paidApiUsed: false, promptQc }
   const image = img.buffer
   const mode: RenderMode = s.mode === 'animation' ? 'animation' : 'storyboard-motion'
@@ -376,7 +383,10 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
   }
 
   // Paid API band/key nahi: free Wan quota se animation try karo.
-  const wan = await animateWithWan(image, prompt, s.durationSec, timeoutMs)
+  const wanPrompt = s.characterImage
+    ? buildAnimationPrompt(s) + ' The uploaded image is the exact locked character: keep the same face, one head, one face, same outfit and colours in every frame. Do not replace the character, do not add new characters.'
+    : prompt
+  const wan = await animateWithWan(image, wanPrompt, s.durationSec, timeoutMs)
   return {
     ...wan,
     reason: wan.buffer

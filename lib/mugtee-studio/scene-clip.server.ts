@@ -34,6 +34,8 @@ export interface SceneClipInput {
   /** BYOK key/server — sirf is render ke liye, save nahi hota. */
   voiceConfig?: VoiceConfigInput
   character: { name: string; look: string; voice?: string; lookEn?: string }
+  /** User ki character image — sirf is render ke liye, save nahi. */
+  characterImage?: Buffer
 }
 
 export interface SceneClipResult {
@@ -79,6 +81,7 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
         imagePrompt: s.imagePrompt, durationSec: dur, aspect: s.aspect, character: s.character,
         mode: s.renderMode === 'animation' ? 'animation' : 'storyboard-motion',
         modelId: s.modelId,
+        characterImage: s.characterImage,
         allowPaidApi: s.planName !== 'free',
       }),
       synthesizeSceneVoice({
