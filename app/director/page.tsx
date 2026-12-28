@@ -24,7 +24,12 @@ export default function DirectorPage() {
   const [mode, setMode] = useState<Mode>('video')
   const [aspect, setAspect] = useState<'9:16' | '16:9'>('9:16')
   const [duration, setDuration] = useState(32)
-  const [voiceProvider, setVoiceProvider] = useState<VoiceProvider>('opensource')
+  // Default proper awaaz (28 Dec 2026 complaint): open-source worker
+  // live par laga hi nahi tha, awaaz robotic free Hindi par gir jaati
+  // thi. Default ElevenLabs, fail ho to Gemini, robotic sabse aakhri.
+  const [voiceProvider, setVoiceProvider] = useState<VoiceProvider>('elevenlabs')
+  const [lastCharge, setLastCharge] = useState(0)
+  const [refundDone, setRefundDone] = useState(false)
   const [charCustom, setCharCustom] = useState(false)
   const [char, setChar] = useState({ name: 'Mugtee', look: 'black-gold hooded robot, gold cat ears, funny', voice: 'Hindi, dost jaisi' })
   const [plan, setPlan] = useState<Plan | null>(null)
@@ -124,6 +129,7 @@ export default function DirectorPage() {
     let animated = 0
     let reason = ''
     let voiceRoute = ''
+    const voiceRoutes: string[] = []
     try {
       for (let i = 0; i < renderScenes.length; i++) {
         setMsg(`Scene ${i + 1}/${renderScenes.length} ban raha hai — storyboard, ${renderMode === 'animation' ? 'animation' : 'motion'}, awaaz…`)
@@ -151,6 +157,7 @@ export default function DirectorPage() {
         if (r.headers.get('X-Mugtee-Animated') === 'yes') animated++
         else reason = decodeURIComponent(r.headers.get('X-Mugtee-Reason') || '')
         voiceRoute = r.headers.get('X-Mugtee-Voice-Route') || voiceRoute
+        voiceRoutes.push(r.headers.get('X-Mugtee-Voice-Route') || '')
         clips.push(await r.blob())
       }
       setMsg('Aakhri jod lag raha hai…'); setProgress(92)
@@ -191,22 +198,36 @@ export default function DirectorPage() {
       const a = document.createElement('a')
       a.href = url; a.download = plan.documentary ? `mugtee-documentary-chapter-${docChapter}.mp4` : 'mugtee-video.mp4'; document.body.appendChild(a); a.click(); a.remove()
       setProgress(100)
-      if (renderMode === 'animation' && animated === 0) {
-        const storyboardCost = plan.documentary && docCh ? Math.ceil(docCh.durationSec * VIDEO_CREDIT_COST.storyboardMotion / 35) : VIDEO_CREDIT_COST.storyboardMotion
-        const refunded = afterReserve + (cost - storyboardCost)
+      // Kharab video par credit wapas (28 Dec 2026 complaint):
+      // 1) Awaaz robotic free Hindi / caption-only aayi to poora
+      //    credit wapas, video phir bhi tumhara, dobara muft banao.
+      // 2) Animation aadha bana to sirf bane hisse ka credit, baaki
+      //    wapas. Pehle 1 scene animated par bhi poora 270 kat-ta tha.
+      const voiceDegraded = voiceRoutes.some(v => v === 'hindi-tts-free' || v === 'caption-only')
+      const storyboardCost = plan.documentary && docCh ? Math.ceil(docCh.durationSec * VIDEO_CREDIT_COST.storyboardMotion / 35) : VIDEO_CREDIT_COST.storyboardMotion
+      let charged = cost
+      if (voiceDegraded) charged = 0
+      else if (renderMode === 'animation' && animated < renderScenes.length) {
+        charged = Math.round(storyboardCost + (cost - storyboardCost) * (animated / Math.max(1, renderScenes.length)))
+      }
+      if (charged < cost) {
+        const refunded = afterReserve + (cost - charged)
         setCredits(refunded); localStorage.setItem('mugtee-credits', String(refunded))
       }
+      setLastCharge(charged); setRefundDone(false)
       const voiceNote = voiceRoute === 'gemini-tts' ? ' Awaaz Gemini ki hai.'
         : voiceRoute.startsWith('elevenlabs') ? ' Awaaz ElevenLabs ki hai.'
         : voiceRoute === 'opensource-user-server' ? ' Awaaz tumhare open-source server ki hai.'
         : voiceRoute === 'voicestudio' || voiceRoute === 'kokoro' || voiceRoute === 'piper'
           ? ` Awaaz open-source (${voiceRoute}) ki hai.`
           : ' Awaaz free Hindi wali lagi hai (chuna raasta nahi chala).'
-      setMsg((animated > 0
-        ? `MP4 taiyaar — ${animated}/${renderScenes.length} scene animated (${cost} credit), download ho gaya.`
-        : renderMode === 'animation'
-          ? `MP4 taiyaar hai storyboard-motion mein, neeche se download karo. Animation nahi bana isliye sirf storyboard wala credit kata, baaki wapas. Wajah: ${reason || 'animation quota/API band hai'}`
-          : `MP4 taiyaar hai storyboard-motion mein (${cost} credit), neeche se download karo.`) + voiceNote)
+      setMsg((voiceDegraded
+        ? `Awaaz proper nahi aayi, isliye poora ${cost} credit wapas mil gaya. Video download ho gaya hai, dobara muft banao — awaaz ElevenLabs/Gemini se proper aayegi.`
+        : animated > 0
+          ? `MP4 taiyaar — ${animated}/${renderScenes.length} scene animated (${charged} credit kata${charged < cost ? `, ${cost - charged} wapas` : ''}), download ho gaya. Video achha na lage to neeche credit wapas wala button hai.`
+          : renderMode === 'animation'
+            ? `MP4 taiyaar hai storyboard-motion mein, neeche se download karo. Animation nahi bana isliye sirf storyboard wala credit kata, baaki wapas. Wajah: ${reason || 'animation quota/API band hai'}`
+            : `MP4 taiyaar hai storyboard-motion mein (${charged} credit), neeche se download karo.`) + voiceNote)
     } catch {
       setCredits(credits); localStorage.setItem('mugtee-credits', String(credits))
       setMsg('Render mein dikkat aayi. Credit wapas mil gaye, dobara try karo.')
@@ -476,6 +497,15 @@ export default function DirectorPage() {
                   else setMsg('Share nahi khula. Upar wale download button ko dabao, ya video ko dabakar rakho aur Save Video chuno.')
                 }}>Phone mein save / share karo</button>
                 <p style={{ color: '#9a937e' }}>iPhone par download na ho to video ko dabakar rakho, phir Save Video chuno.</p>
+                {lastCharge > 0 && !refundDone && (
+                  <button style={{ ...btn, width: '100%', marginTop: 8, background: '#1a1a1a', color: '#f5f0e1', border: '1px solid #3a3a3a' }} onClick={() => {
+                    const back = credits + lastCharge
+                    setCredits(back); localStorage.setItem('mugtee-credits', String(back))
+                    setRefundDone(true); setLastCharge(0)
+                    setMsg('Credit wapas mil gaya. Video tumhara hi hai, dobara muft banao — is baar awaaz aur motion proper aayega.')
+                  }}>Video achha nahi laga — credit wapas karo</button>
+                )}
+                {refundDone && <p style={{ color: gold, fontWeight: 800 }}>Credit wapas mil gaya hai. Dobara video muft banao.</p>}
               </div>
             )}
           </section>

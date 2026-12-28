@@ -146,6 +146,15 @@ export async function synthesizeSceneVoice(opts: {
     if (pi) return { buffer: pi, route: 'piper' }
   }
 
+  // Proper awaaz pehle (28 Dec 2026 user complaint: 270 credit gaye,
+  // awaaz proper nahi aayi). Chuna raasta fail ho to ElevenLabs
+  // server-key, phir Gemini natural Hindi — robotic free Hindi TTS
+  // sabse aakhri hai, pehle kabhi nahi. Pehle open-source chunne par
+  // ElevenLabs try hi nahi hota tha, yahi kharabi thi.
+  if (provider !== 'elevenlabs') {
+    const el = await synthesizeElevenLabs(text, config, opts.voiceHint).catch(() => null)
+    if (el) return el
+  }
   if (provider !== 'gemini') {
     const gem = await geminiTts(text, { name: opts.characterName || '', voice: opts.voiceHint }).catch(() => null)
     if (gem) return { buffer: gem, route: 'gemini-tts' }

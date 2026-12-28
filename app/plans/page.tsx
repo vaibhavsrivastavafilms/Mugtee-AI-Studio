@@ -84,6 +84,9 @@ export default function PlansPage() {
         storyboard-motion video = 35 credit. Creator aur Studio mein bache hue credit rollover hote hain. Pack 30 din ka hai, auto-renew nahi hota — 30 din baad phir lena ho to khud lena hoga.
         Free plan mein kul 1 video milta hai — Wan quota ho to animation, quota na ho to storyboard-motion, watermark ke saath.
       </p>
+      <p style={{ textAlign: 'center', color: '#d4af37', maxWidth: 820, margin: '8px auto 32px', lineHeight: 1.6, fontWeight: 700 }}>
+        Credit wapas ka vaada: video fail ho, awaaz proper na aaye, ya video achha na lage — credit wapas mil jayega aur dobara video muft banega. Animation aadha bane to sirf bane hisse ka credit katega, baaki wapas.
+      </p>
     </div></main>
   )
 }
