@@ -54,6 +54,13 @@ export function geminiImageFirst(): boolean {
   return geminiImageEnabled() && flag('GEMINI_IMAGE_ENABLED') === true
 }
 
+// Aakhri Gemini galti ka safe record — sirf HTTP status aur Google ka
+// error code/message (key kabhi nahi), taaki health se wajah dikhe.
+let lastGeminiError = ''
+export function geminiLastError(): string {
+  return lastGeminiError
+}
+
 /** Health ke liye sachchai wala status — secret kabhi nahi. */
 export function geminiStatus(): string {
   if (!geminiKey()) return 'key-nahi'
@@ -62,7 +69,8 @@ export function geminiStatus(): string {
   if (geminiScriptEnabled()) parts.push('script')
   if (geminiVoiceEnabled()) parts.push('voice')
   if (geminiImageEnabled()) parts.push(geminiImageFirst() ? 'image-first' : 'image-fallback')
-  return parts.length ? parts.join('+') : 'band'
+  const base = parts.length ? parts.join('+') : 'band'
+  return lastGeminiError ? `${base} | last-error: ${lastGeminiError}` : base
 }
 
 async function geminiCall(
@@ -86,12 +94,37 @@ async function geminiCall(
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(timeoutMs),
       })
-      if (!r.ok) continue
+      if (!r.ok) {
+        const errText = await r.text().catch(() => '')
+        let detail = ''
+        try {
+          const e = JSON.parse(errText)?.error
+          detail = [e?.status, e?.message].filter(Boolean).join(' ').slice(0, 160)
+        } catch { detail = errText.slice(0, 120) }
+        lastGeminiError = `${m} HTTP ${r.status}${detail ? ` ${detail}` : ''}`
+        console.error('[gemini]', lastGeminiError)
+        continue
+      }
       const json = await r.json().catch(() => null)
-      if (json) return json
-    } catch { /* agla model */ }
+      if (json) { lastGeminiError = ''; return json }
+    } catch (err) {
+      lastGeminiError = `${m} network/timeout: ${err instanceof Error ? err.name : 'error'}`
+      console.error('[gemini]', lastGeminiError)
+    }
   }
   return null
+}
+
+/** Chhota live probe — health?gemini=probe par asal wajah dikhe. */
+export async function geminiProbe(): Promise<string> {
+  if (!geminiConfigured()) return geminiStatus()
+  const model = process.env.GEMINI_TEXT_MODEL?.trim() || 'gemini-2.5-flash'
+  const json = await geminiCall(model, {
+    contents: [{ role: 'user', parts: [{ text: 'Reply with the single word: ok' }] }],
+    generationConfig: { maxOutputTokens: 5, temperature: 0 },
+  }, 20000)
+  const text = partsOf(json).map((p) => p?.text).filter(Boolean).join('').trim()
+  return text ? `probe-ok (${model})` : `probe-fail: ${lastGeminiError || 'empty-response'}`
 }
 
 function partsOf(json: any): any[] {

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { modelRegistrySummary } from '@/lib/mugtee-studio/model-adapters.server'
 import { toolsSummary } from '@/lib/mugtee-studio/tools/registry'
 import { voiceStatusSummary } from '@/lib/mugtee-studio/voice-providers.server'
-import { geminiStatus } from '@/lib/mugtee-studio/gemini.server'
+import { geminiStatus, geminiProbe } from '@/lib/mugtee-studio/gemini.server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic'
 // Health check (Gate 2 B5): pehle ye route tha hi nahi, /api/health 500
 // deta tha aur monitoring andha tha. Ab asal status: server, Supabase
 // config, image route config, payment config — secret kabhi nahi.
-export async function GET() {
+export async function GET(req: Request) {
   const checks: Record<string, string> = { server: 'ok' }
   const supaUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   if (supaUrl) {
@@ -53,7 +53,8 @@ export async function GET() {
   checks.voice = voiceStatusSummary()
   // Gemini (28 Dec): script brain + awaaz + tasveer fallback —
   // kaun sa hissa chalu hai, secret kabhi nahi.
-  checks.gemini = geminiStatus()
+  checks.gemini = new URL(req.url).searchParams.get('gemini') === 'probe'
+    ? await geminiProbe() : geminiStatus()
   if (checks.gemini !== 'key-nahi' && checks.gemini !== 'band') {
     checks.imageRoute = `${checks.imageRoute}+gemini`
   }
