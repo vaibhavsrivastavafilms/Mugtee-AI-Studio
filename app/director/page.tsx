@@ -88,6 +88,15 @@ export default function DirectorPage() {
   // Pushpa complaint fix (28 Dec 2026): generation se pehle locked
   // character confirm, ElevenLabs key ki sthiti pehle saaf.
   const [charConfirmed, setCharConfirmed] = useState(false)
+  // Project workspace (Vaibhav, 28 Dec 2026 23:22 IST): project card
+  // asal editing workspace kholta hai — script, characters, voice,
+  // visuals, timeline, export status sab wapas aata hai, badlaav
+  // save hota hai (account mein, warna browser mein — sach ke saath).
+  const [projectId, setProjectId] = useState('')
+  const [projectTitle, setProjectTitle] = useState('')
+  const [saveState, setSaveState] = useState('')
+  const [exportStatus, setExportStatus] = useState('')
+  const [workspaceLoaded, setWorkspaceLoaded] = useState(false)
   const [serverElevenKey, setServerElevenKey] = useState<boolean | null>(null)
 
   function onCharImage(file: File | undefined) {
@@ -129,6 +138,51 @@ export default function DirectorPage() {
     if (q.get('mode') === 'documentary') { setMode('documentary'); setAspect('16:9'); setDuration(660); setRenderMode('storyboard-motion') }
     if (q.get('voice') === 'gemini') setVoiceProvider('gemini')
     const vt = VIDEO_TYPES.find(x => x.id === q.get('type')); if (vt) setVideoType(vt.id)
+    // Project card se aaye ho to poora workspace kholo.
+    const pid = q.get('project') || ''
+    const tab = q.get('tab') || ''
+    if (pid) {
+      setProjectId(pid)
+      const applyWs = (ws: any, title?: string, prompt?: string) => {
+        if (title) setProjectTitle(title)
+        if (prompt && !ws?.idea) setIdea(prompt)
+        if (!ws) { setWorkspaceLoaded(true); return }
+        if (ws.idea) setIdea(ws.idea)
+        if (ws.plan) { setPlan(ws.plan); localStorage.setItem('mugtee-plan', JSON.stringify(ws.plan)) }
+        if (ws.character) { setChar(ws.character); setCharCustom(!!ws.charCustom) }
+        if (ws.voiceProvider) setVoiceProvider(ws.voiceProvider)
+        if (ws.videoType) setVideoType(ws.videoType)
+        if (ws.aspect) setAspect(ws.aspect)
+        if (ws.duration) setDuration(ws.duration)
+        if (ws.renderMode) setRenderMode(ws.renderMode)
+        if (ws.quality) setQuality(ws.quality)
+        if (ws.mode) setMode(ws.mode)
+        if (ws.storyboardImages) setStoryboardImages(ws.storyboardImages)
+        if (typeof ws.storyboardOk === 'boolean') setStoryboardOk(ws.storyboardOk)
+        if (ws.exportStatus) setExportStatus(ws.exportStatus)
+        setWorkspaceLoaded(true)
+        setMsg('Project workspace khul gaya — script, character, awaaz, storyboard aur timeline wapas aa gaye. Jahan chhoda tha wahi se aage badho.')
+        if (tab) setTimeout(() => document.getElementById(
+          tab === 'script' ? 'step-3' : tab === 'characters' ? 'workspace-characters'
+          : tab === 'voice' ? 'step-4' : tab === 'visuals' ? 'step-3'
+          : tab === 'timeline' ? 'step-4' : tab === 'export' ? 'step-5' : 'step-1'
+        )?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 600)
+      }
+      // Pehle browser save (turant), phir account wala workspace.
+      try {
+        const local = localStorage.getItem(`mugtee-workspace-${pid}`)
+        if (local) applyWs(JSON.parse(local))
+      } catch {}
+      fetch(`/api/projects/workspace?id=${encodeURIComponent(pid)}`)
+        .then(r => r.json())
+        .then(d => {
+          if (d?.ok && d.project) applyWs(d.workspace, d.project.title, d.project.prompt)
+          else if (!workspaceLoaded) setWorkspaceLoaded(true)
+        })
+        .catch(() => setWorkspaceLoaded(true))
+    } else {
+      setWorkspaceLoaded(true)
+    }
   }, [])
 
   async function make() {
@@ -146,8 +200,17 @@ export default function DirectorPage() {
     showProgress(100, 100, 'Plan taiyaar hai — ab storyboard banao')
     setPlan(d.plan); localStorage.setItem('mugtee-plan', JSON.stringify(d.plan))
     setStoryboardImages({}); setStoryboardOk(false); setStoryboardRedo({})
-    fetch('/api/director/project-save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: idea.slice(0, 120), prompt: idea, plan: d.plan }) })
-      .then(r => r.json()).then(sv => { if (sv?.projectId) localStorage.setItem('mugtee-project-id', sv.projectId) }).catch(() => {})
+    fetch('/api/director/project-save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+        title: d.plan.title || idea.slice(0, 120), prompt: idea, plan: d.plan, projectId: projectId || undefined,
+        workspace: { version: 1, status: 'script-ready', idea, plan: d.plan, character: d.plan.character || char, charCustom, voiceProvider, videoType, aspect, duration, renderMode, quality, mode, storyboardImages: {}, storyboardOk: false, exportStatus: '', savedAt: new Date().toISOString() },
+      }) })
+      .then(r => r.json()).then(sv => {
+        if (sv?.projectId) {
+          localStorage.setItem('mugtee-project-id', sv.projectId)
+          if (!projectId) { setProjectId(sv.projectId); setProjectTitle(d.plan.title || idea.slice(0, 120)) }
+          setSaveState(sv.saved ? '✓ Project account mein save ho gaya — Projects se kabhi bhi workspace kholo' : 'Project browser mein save hai')
+        }
+      }).catch(() => {})
     // User ka chuna locked character plan kabhi nahi badlega
     // (Pushpa complaint: Pui Pui select ke baad bhi doosra bana).
     if (d.plan.character && !charCustom) { setChar(d.plan.character); localStorage.setItem('mugtee-character', JSON.stringify(d.plan.character)) }
@@ -248,6 +311,35 @@ export default function DirectorPage() {
 
   const storyboardReady = renderScenes.length > 0 && renderScenes.every(s => storyboardImages[s.id])
 
+  const workspaceStatus = videoUrl || exportStatus === 'video-ready' ? 'video-ready'
+    : storyboardOk ? 'storyboard-ok' : plan ? 'script-ready' : 'draft'
+  function workspaceSnapshot() {
+    return {
+      version: 1, status: workspaceStatus, idea, plan, character: char, charCustom,
+      voiceProvider, videoType, aspect, duration, renderMode, quality, mode,
+      storyboardImages, storyboardOk, exportStatus: videoUrl ? 'video-ready' : exportStatus,
+      savedAt: new Date().toISOString(),
+    }
+  }
+  // Badlaav apne aap save: pehle browser, phir account (login ho to).
+  useEffect(() => {
+    if (!workspaceLoaded || !projectId) return
+    const t = setTimeout(() => {
+      const ws = workspaceSnapshot()
+      try { localStorage.setItem(`mugtee-workspace-${projectId}`, JSON.stringify(ws)) } catch {}
+      fetch('/api/projects/workspace', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: projectId, workspace: ws, title: plan?.title || projectTitle || idea.slice(0, 120), prompt: idea }),
+      }).then(r => r.json()).then(d => {
+        setSaveState(d?.saved ? '✓ Account mein save ho gaya'
+          : d?.reason === 'migration-pending' ? 'Browser mein save hai — account save taiyaar ho raha hai'
+          : 'Browser mein save hai — login karne par account mein bhi save hoga')
+      }).catch(() => setSaveState('Browser mein save hai'))
+    }, 1200)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspaceLoaded, projectId, idea, plan, char, voiceProvider, videoType, aspect, duration, renderMode, quality, storyboardImages, storyboardOk, exportStatus, videoUrl])
+
   async function renderMp4() {
     if (!plan) return
     // Storyboard OK darwaza: bina storyboard dekhe aur OK kiye video
@@ -340,7 +432,7 @@ export default function DirectorPage() {
       }
       if (!blob.size || !blob.type.includes('video')) { setCredits(credits); localStorage.setItem('mugtee-credits', String(credits)); setMsg('Video file khaali aayi. Credit wapas mil gaye, dobara try karo.'); return }
       const url = URL.createObjectURL(blob)
-      setVideoBlob(blob); setVideoUrl(url)
+      setVideoBlob(blob); setVideoUrl(url); setExportStatus('video-ready')
       const a = document.createElement('a')
       a.href = url; a.download = plan.documentary ? `mugtee-documentary-chapter-${docChapter}.mp4` : 'mugtee-video.mp4'; document.body.appendChild(a); a.click(); a.remove()
       showProgress(100, 100, 'Video taiyaar hai — download ho gaya')
@@ -399,6 +491,30 @@ export default function DirectorPage() {
             <b style={{ color: gold }}>{credits}</b> credits · <a href="/plans" style={{ color: gold, fontWeight: 800 }}>Plan lo</a>
           </div>
         </header>
+
+        {/* WORKSPACE PATTI: project khula hai to script/character/voice/
+            visuals/timeline/export ek tap par, status aur save haal saath. */}
+        {(projectId || plan) && (
+          <section aria-label="Project workspace" style={{ ...card, padding: '14px 18px', marginBottom: 16, borderColor: '#3a3220' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+              <b style={{ color: gold }}>🎬 {projectTitle || plan?.title || 'Mugtee project'} — Editing Workspace</b>
+              <span style={{ background: '#1d2b1d', color: '#9fe8a8', borderRadius: 999, padding: '4px 12px', fontSize: 12, fontWeight: 800 }}>
+                {workspaceStatus === 'video-ready' ? '✓ Video taiyaar' : workspaceStatus === 'storyboard-ok' ? 'Storyboard OK' : workspaceStatus === 'script-ready' ? 'Script taiyaar' : 'Draft'}
+              </span>
+            </div>
+            <nav style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 12 }} aria-label="Workspace hisse">
+              {[
+                ['📝 Script', 'step-3'], ['🎭 Characters', 'workspace-characters'], ['🎙️ Voice', 'step-4'],
+                ['🖼️ Visuals', 'step-3'], ['🎞️ Timeline', 'step-4'], ['⬇️ Export', 'step-5'],
+              ].map(([lbl, id]) => (
+                <button key={lbl} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  style={{ ...pill(false), padding: '8px 14px' }}>{lbl}</button>
+              ))}
+              <a href="/my-projects" style={{ ...pill(false), textDecoration: 'none', display: 'inline-block' }}>← Saare Projects</a>
+            </nav>
+            {saveState && <p style={{ color: '#9a937e', fontSize: 13, margin: '10px 0 0' }}>{saveState}</p>}
+          </section>
+        )}
 
         {progress !== null && (
           <div role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}
@@ -565,7 +681,7 @@ export default function DirectorPage() {
             </p>
           </div>
 
-          <details style={{ marginTop: 14 }}>
+          <details id="workspace-characters" style={{ marginTop: 14 }}>
             <summary style={{ cursor: 'pointer', fontWeight: 800, color: gold }}>🔒 Character Lock — {char.name}</summary>
             <div style={{ marginTop: 10 }}>
               <input style={inp} value={char.name} onChange={e => { setChar({ ...char, name: e.target.value }); setCharCustom(true); setCharConfirmed(false) }} placeholder="Character naam" />

@@ -14,6 +14,12 @@ type Project = {
   platform?: string
   category?: string
   created_at?: string
+  status?: string
+  workspace?: {
+    status?: string
+    plan?: { title?: string; scenes?: { voiceLine?: string }[]; totalSec?: number }
+    videoType?: string; aspect?: string; voiceProvider?: string
+  } | null
 }
 
 const gold = '#d4af37'
@@ -55,13 +61,16 @@ export default function MyProjectsPage() {
   }, [])
 
   function downloadProject(p: Project) {
+    const scenes = p.workspace?.plan?.scenes || []
     const text = [
-      `Mugtee Project: ${p.title}`,
+      `Mugtee Project: ${p.workspace?.plan?.title || p.title}`,
       `Idea: ${p.prompt}`,
       p.created_at ? `Banaya: ${new Date(p.created_at).toLocaleString('en-IN')}` : '',
+      scenes.length ? `\nScript (${scenes.length} scene):` : '',
+      ...scenes.map((sc, i) => `${i + 1}. ${sc.voiceLine || ''}`),
       '',
-      'Video banane / dobara kholne ke liye: https://mugtee.in/director',
-      'Note: Video file Director page se download hoti hai, server par save nahi rehti.',
+      `Workspace kholo: https://mugtee.in/director?project=${p.id}`,
+      'Note: Video file workspace ke Export hisse se download hoti hai, server par save nahi rehti.',
     ].filter(Boolean).join('\n')
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
     const a = document.createElement('a')
@@ -100,7 +109,7 @@ export default function MyProjectsPage() {
       <main style={{ maxWidth: 860, margin: '0 auto', padding: '28px 18px 60px' }}>
         <h1 style={{ color: gold, margin: '0 0 6px', fontSize: 30 }}>Mere Projects</h1>
         <p style={{ color: '#cfc8b4', marginTop: 0 }}>
-          Apne saare project yahan control karo — kholo, download karo, delete karo.
+          Har project asal editing workspace hai — script, character, awaaz, storyboard, timeline aur export ke saath kholo, badlo, download karo.
         </p>
 
         <section style={{ ...card, display: 'flex', gap: 24, flexWrap: 'wrap', marginBottom: 18 }} aria-label="Credit haal">
@@ -162,15 +171,33 @@ export default function MyProjectsPage() {
             <div style={{ display: 'grid', gap: 12 }}>
               {shown.map(p => (
                 <article key={p.id} style={card}>
-                  <h2 style={{ margin: '0 0 4px', fontSize: 18 }}>{p.title || 'Mugtee video'}</h2>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                    <h2 style={{ margin: '0 0 4px', fontSize: 18 }}>{p.workspace?.plan?.title || p.title || 'Mugtee video'}</h2>
+                    <span style={{ background: '#1d2b1d', color: '#9fe8a8', borderRadius: 999, padding: '3px 10px', fontSize: 12, fontWeight: 800, height: 'fit-content' }}>
+                      {(p.workspace?.status || p.status) === 'video-ready' ? '✓ Video taiyaar'
+                        : (p.workspace?.status || p.status) === 'storyboard-ok' ? 'Storyboard OK'
+                        : p.workspace?.plan ? 'Script taiyaar' : 'Draft'}
+                    </span>
+                  </div>
                   <p style={{ color: '#cfc8b4', margin: '0 0 6px' }}>{p.prompt}</p>
+                  {p.workspace?.plan?.scenes?.length ? (
+                    <p style={{ color: '#8a8474', fontSize: 13, margin: '0 0 6px' }}>
+                      {p.workspace.plan.scenes.length} scene · {p.workspace.plan.totalSec || ''} second
+                      {p.workspace.videoType ? ` · ${p.workspace.videoType}` : ''}
+                      {p.workspace.aspect ? ` · ${p.workspace.aspect}` : ''}
+                    </p>
+                  ) : null}
                   {p.created_at && (
                     <p style={{ color: '#8a8474', fontSize: 13, margin: '0 0 12px' }}>
                       {new Date(p.created_at).toLocaleString('en-IN')}
                     </p>
                   )}
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    <a style={goldBtn} href={`/director?idea=${encodeURIComponent(p.prompt)}`}>Kholo</a>
+                    <a style={goldBtn} href={`/director?project=${encodeURIComponent(p.id)}`}>Workspace kholo</a>
+                    <a style={btn} href={`/director?project=${encodeURIComponent(p.id)}&tab=script`}>Script</a>
+                    <a style={btn} href={`/director?project=${encodeURIComponent(p.id)}&tab=visuals`}>Storyboard</a>
+                    <a style={btn} href={`/director?project=${encodeURIComponent(p.id)}&tab=timeline`}>Timeline</a>
+                    <a style={btn} href={`/director?project=${encodeURIComponent(p.id)}&tab=export`}>Export</a>
                     <button style={btn} onClick={() => downloadProject(p)}>Download</button>
                     <button
                       style={{ ...btn, color: '#ff9d9d', borderColor: '#5a2b2b' }}

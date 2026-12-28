@@ -15,12 +15,22 @@ export async function GET() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ ok: true, loggedIn: false, projects: [] })
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('projects')
-    .select('id,title,prompt,platform,category,created_at')
+    .select('id,title,prompt,platform,category,created_at,workspace,status,updated_at')
     .eq('user_id', user.id)
     .order('created_at', { ascending: false })
     .limit(50)
+  if (error && /workspace|status|updated_at|column/.test(error.message || '')) {
+    // Migration 0083 se pehle — bina workspace ke list, card phir bhi
+    // workspace kholega (browser save se).
+    ;({ data, error } = await supabase
+      .from('projects')
+      .select('id,title,prompt,platform,category,created_at')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(50) as any)
+  }
   if (error && /user_id/.test(error.message || '')) {
     return NextResponse.json({ ok: true, loggedIn: true, projects: [], reason: 'migration-pending' })
   }

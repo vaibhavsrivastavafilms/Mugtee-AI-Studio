@@ -15,7 +15,29 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ ok: true, saved: false, reason: 'guest-local' })
   const row: Record<string, unknown> = { title, prompt, platform: 'director', category: 'mugtee-director' }
-  let { data, error } = await supabase.from('projects').insert([{ ...row, user_id: user.id }]).select('id').single()
+  // Workspace bhi save ho (script/character/voice/storyboard/timeline/
+  // export status) taaki project card asal workspace khole. Migration
+  // 0083 se pehle column na ho to bina workspace ke save, sach ke saath.
+  const workspace = body?.workspace && typeof body.workspace === 'object' ? body.workspace : null
+  const withWs = workspace && JSON.stringify(workspace).length <= 3_000_000
+    ? { ...row, workspace, status: String(workspace.status || 'draft').slice(0, 40), updated_at: new Date().toISOString() }
+    : row
+  // Wahi project dobara save ho to naya duplicate nahi — update hoga.
+  const existingId = String(body?.projectId || '')
+  if (existingId) {
+    const { data: upd, error: updErr } = await supabase.from('projects')
+      .update(withWs).eq('id', existingId).eq('user_id', user.id).select('id')
+    if (!updErr && upd && upd.length) return NextResponse.json({ ok: true, saved: true, projectId: existingId })
+    if (updErr && /workspace|status|updated_at|column/.test(updErr.message || '')) {
+      const { data: upd2 } = await supabase.from('projects')
+        .update(row).eq('id', existingId).eq('user_id', user.id).select('id')
+      if (upd2 && upd2.length) return NextResponse.json({ ok: true, saved: true, projectId: existingId, reason: 'migration-pending' })
+    }
+  }
+  let { data, error } = await supabase.from('projects').insert([{ ...withWs, user_id: user.id }]).select('id').single()
+  if (error && /workspace|status|updated_at|column/.test(error.message || '')) {
+    ;({ data, error } = await supabase.from('projects').insert([{ ...row, user_id: user.id }]).select('id').single())
+  }
   if (error && /user_id/.test(error.message || '')) {
     // Purana schema bina user_id ke — migration 0080 ke baad owner judega.
     ;({ data, error } = await supabase.from('projects').insert([row]).select('id').single())
