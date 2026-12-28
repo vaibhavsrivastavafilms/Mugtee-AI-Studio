@@ -301,7 +301,7 @@ export async function geminiResearchImagePrompt(
     `Spoken script line (image must show THIS moment): ${input.voiceLine}`,
     input.visual ? `Planned visual/action: ${input.visual}` : '',
     `Aspect: ${input.aspect === '9:16' ? 'vertical' : 'landscape'}`,
-    'imagePrompt: English, 60-110 words, character first, exact action, expression, props and setting from the script line and research, medium shot waist up facing camera, identical face and outfit every scene, no text no watermark.',
+    'imagePrompt: English, 40-60 words only (image model limit), character first, exact action, expression, props and setting from the script line and research, medium shot waist up facing camera, identical face and outfit every scene, no text no watermark.',
     'JSON only: {"researchNotes":"...","imagePrompt":"..."}',
   ].filter(Boolean).join('\n')
   const body: Record<string, unknown> = {

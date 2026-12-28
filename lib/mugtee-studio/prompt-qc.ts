@@ -28,7 +28,7 @@ export interface PromptQcCharacter {
   lookEn?: string
 }
 
-const MAX_LEN = 650 // research prompt script ki detail ke saath aata hai; pehchan pehle, katai background se
+const MAX_LEN = 420 // image route prompt 420 par kaat-ta hai — pehchan+gender+niyam iske andar pakke, katai background se
 
 // Shot jo chehra badal dete hain ya doosra character gayab karte hain.
 const BAD_SHOTS: Array<[RegExp, string]> = [

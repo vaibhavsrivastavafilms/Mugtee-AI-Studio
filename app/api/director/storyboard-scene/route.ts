@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
       character,
       String(s.voiceLine || ''),
       (attempt, extraLock) => storyboardImage(
-        `${basePrompt}, ${extraLock}`, aspect, seed + (attempt - 1) * 104729),
+        `${extraLock}, ${basePrompt}`, aspect, seed + (attempt - 1) * 104729),
     )
     if (!locked.image) {
       const routeDown = locked.qcReason === 'image route down'

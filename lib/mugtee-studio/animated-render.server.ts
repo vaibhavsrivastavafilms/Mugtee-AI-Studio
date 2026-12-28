@@ -300,7 +300,7 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
   else if (s.characterImage) img = { buffer: s.characterImage, route: 'user-character-upload' }
   else {
     const locked = await generateWithCharacterLock(s.character, s.voiceLine,
-      (attempt, extraLock) => storyboardImage(`${prompt}, ${extraLock}`, s.aspect,
+      (attempt, extraLock) => storyboardImage(`${extraLock}, ${prompt}`, s.aspect,
         characterSeed(s.character.name) + (attempt - 1) * 104729, s.quality))
     img = locked.image
     if (!img && locked.qcReason !== 'image route down') {
