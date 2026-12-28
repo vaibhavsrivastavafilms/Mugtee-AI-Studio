@@ -18,6 +18,7 @@ import {
 import { getSupabasePublicEnv } from '@/lib/supabase/env'
 import { createSupabaseServiceClient } from '@/lib/supabase/service'
 import { claimReferral } from '@/lib/referral/referral-service'
+import { sendLifecycleMail } from '@/lib/mail/lifecycle-mail.server'
 
 export const dynamic = 'force-dynamic'
 
@@ -179,6 +180,19 @@ export async function GET(request: NextRequest) {
   } catch (e) {
     console.warn('[auth/callback] referral-claim skipped:', (e as any)?.message || e)
   }
+
+  // Welcome mail pehle login par (dedupe: dobara login par nahi) +
+  // 7 din purana account ho to seven_day. Fail ho to login nahi rukta.
+  try {
+    const { data: { user: mailUser } } = await supabase.auth.getUser()
+    if (mailUser) {
+      void sendLifecycleMail({ userId: mailUser.id, event: 'welcome' })
+      const created = mailUser.created_at ? new Date(mailUser.created_at).getTime() : 0
+      if (created && Date.now() - created >= 7 * 24 * 60 * 60 * 1000) {
+        void sendLifecycleMail({ userId: mailUser.id, event: 'seven_day' })
+      }
+    }
+  } catch { /* mail fail, login jaari */ }
 
   clearPostLoginCookies(response)
   console.log('[bootstrap] auth/callback redirecting to', next)

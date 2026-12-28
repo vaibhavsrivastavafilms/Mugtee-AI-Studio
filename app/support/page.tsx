@@ -21,6 +21,7 @@ export default function SupportPage() {
   ])
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
+  const [lang, setLang] = useState<'hi' | 'en'>('hi')
 
   async function send(value?: string) {
     const q = (value ?? text).trim()
@@ -32,7 +33,7 @@ export default function SupportPage() {
       const res = await fetch('/api/support', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: q }),
+        body: JSON.stringify({ message: q, lang }),
       })
       const data = await res.json().catch(() => null)
       const reply =
@@ -66,6 +67,15 @@ export default function SupportPage() {
             Paisa refund ka faisla sirf founder lete hain, woh baat agent un tak pahuncha deta hai.
           </p>
         </header>
+
+        <div style={{ display: 'flex', gap: 8 }} role="group" aria-label="Language / Bhasha">
+          {(['hi', 'en'] as const).map((l) => (
+            <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
+              style={{ background: lang === l ? '#d4af37' : '#1e1e1e', color: lang === l ? '#111' : '#f5f0e1', border: '1px solid #d4af37', borderRadius: 999, padding: '8px 16px', fontWeight: 800, cursor: 'pointer' }}>
+              {l === 'hi' ? 'Hindi' : 'English'}
+            </button>
+          ))}
+        </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {QUICK.map((q) => (

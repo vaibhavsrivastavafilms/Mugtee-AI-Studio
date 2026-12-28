@@ -26,6 +26,7 @@ export default function MugteeChatbot() {
   const [msgs, setMsgs] = useState<Msg[]>([{ from: 'mugtee', text: 'Namaste! Main Mugtee. Atak jao to yahi poochho, ya mic dabakar bolkar batao kya banana hai.' }])
   const [text, setText] = useState('')
   const [listening, setListening] = useState(false)
+  const [lang, setLang] = useState<'hi' | 'en'>('hi')
   const recRef = useRef<any>(null)
 
   async function send(value?: string) {
@@ -38,7 +39,7 @@ export default function MugteeChatbot() {
       const res = await fetch('/api/support', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: q }),
+        body: JSON.stringify({ message: q, lang }),
       })
       const data = await res.json().catch(() => null)
       if (data?.reply) {
@@ -55,7 +56,7 @@ export default function MugteeChatbot() {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
     if (!SR) { setMsgs(m => [...m, { from: 'mugtee', text: 'Is browser mein bolkar likhna nahi chalta. Koi baat nahi, neeche type karke bhej do.' }]); return }
     const rec = new SR()
-    rec.lang = 'hi-IN'; rec.interimResults = false
+    rec.lang = lang === 'en' ? 'en-IN' : 'hi-IN'; rec.interimResults = false
     rec.onresult = (e: any) => { const said = e.results[0][0].transcript; setText(said); send(said) }
     rec.onend = () => setListening(false)
     rec.onerror = () => { setListening(false); setMsgs(m => [...m, { from: 'mugtee', text: 'Awaaz saaf nahi aayi. Dobara mic dabao ya type kar do.' }]) }
@@ -72,7 +73,15 @@ export default function MugteeChatbot() {
     <section aria-label="Mugtee chatbot" style={{ position: 'fixed', right: 12, bottom: 12, zIndex: 90, width: 'min(380px,calc(100vw - 24px))', background: '#111111', color: '#f5f0e1', border: '1px solid #d4af37', borderRadius: 18, overflow: 'hidden', boxShadow: '0 16px 50px rgba(0,0,0,.6)', fontFamily: 'system-ui' }}>
       <header style={{ background: '#0a0a0a', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #2a2a2a' }}>
         <strong style={{ color: '#d4af37' }}>Mugtee guide · <a href="/support" style={{ color: '#f5f0e1' }}>Madad / complaint</a></strong>
-        <button onClick={() => setOpen(false)} aria-label="Band karo" style={{ background: '#222', color: '#fff', border: 0, borderRadius: 8, padding: '8px 12px', fontWeight: 800 }}>Band</button>
+        <span style={{ display: 'flex', gap: 6 }}>
+          {(['hi', 'en'] as const).map((l) => (
+            <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l} aria-label={l === 'hi' ? 'Hindi' : 'English'}
+              style={{ background: lang === l ? '#d4af37' : '#222', color: lang === l ? '#111' : '#fff', border: 0, borderRadius: 8, padding: '8px 10px', fontWeight: 800, cursor: 'pointer' }}>
+              {l === 'hi' ? 'Hindi' : 'English'}
+            </button>
+          ))}
+          <button onClick={() => setOpen(false)} aria-label="Band karo" style={{ background: '#222', color: '#fff', border: 0, borderRadius: 8, padding: '8px 12px', fontWeight: 800 }}>Band</button>
+        </span>
       </header>
       <div style={{ maxHeight: 320, overflowY: 'auto', padding: 14, display: 'grid', gap: 10 }}>
         {msgs.map((m, i) => (

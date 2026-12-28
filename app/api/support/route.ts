@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const body = (await req.json().catch(() => null)) as { message?: unknown; email?: unknown } | null
+  const body = (await req.json().catch(() => null)) as { message?: unknown; email?: unknown; lang?: unknown } | null
   const message = typeof body?.message === 'string' ? body.message.trim().slice(0, 2000) : ''
   if (!message) return NextResponse.json({ error: 'message_required' }, { status: 400 })
   const email =
@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
       ? body.email.trim().slice(0, 200)
       : null)
 
-  const answer = supportAgentReply(message)
+  const answer = supportAgentReply(message, body?.lang === 'en' ? 'en' : 'hi')
   const status = answer.needsHuman ? 'escalated' : answer.isComplaint ? 'open' : 'answered'
 
   // Ticket save karo. Table abhi na bani ho (migration baaki) to jawab

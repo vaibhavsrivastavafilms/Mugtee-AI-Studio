@@ -30,7 +30,29 @@ export interface SupportAnswer {
 
 const has = (s: string, words: string[]) => words.some((w) => s.includes(w))
 
-export function supportAgentReply(raw: string): SupportAnswer {
+export type SupportLang = 'hi' | 'en'
+
+const EN_REPLIES: Record<SupportCategory, string> = {
+  'money-refund': 'I understand you are asking for a money refund. To be clear, I cannot process a money refund myself; that decision is taken only by our founder, Vaibhav. I have created a ticket and sent your request to him. Meanwhile, if your video did not come out well, you can get its credits back and remake it free of charge using the "Video achha nahi laga — credit wapas karo" button below the video. Please share your login email here so the ticket can be linked to your account.',
+  'credit-refund': 'Here are the credit refund rules: 1) If the voice is not proper, the full credit is returned automatically. 2) If an animation is only partly made, only the completed part is charged and the rest is returned. 3) If you do not like a video, press the credit-return button below it and remake it free of charge. 4) The storyboard is shown free first; credit is charged only after you approve it, so credit is not wasted on a wrong video. If none of this happened in your case, tell me what happened and I will create a ticket for the team.',
+  payment: 'After payment, the pack is activated on the same account you were logged in with, so please check that account first. Creator is Rs 499 for 400 credits and Studio is Rs 1,499 for 1,200 credits, each for 30 days with no auto-renewal. If payment succeeded but credits did not arrive, share your login email and the payment time here; a ticket will go to the founder and the credits will be added after checking. Please do not pay again.',
+  voice: 'Sorry about the voice. The default voice is ElevenLabs; if it is unavailable, Gemini is used, and the robotic voice is only the last resort. If you selected ElevenLabs and it is unavailable, generation stops with a clear message — the voice never changes silently, and no credit is charged. If the voice was not proper, the full credit should have been returned automatically. If it was not, tell me here and I will create a ticket.',
+  character: 'Character lock means the same character in every scene. Confirm the character on the Director page before making the video; the character you choose never changes because of the plan. If you have an image of your character, upload it under "Apne character ki image hai?" and every scene will be animated from that image. The image is used only for that video; it is not saved or shared.',
+  'video-quality': 'Sorry about the video. First, the difference: in Animation the character actually moves and speaks; in Storyboard-motion the image zooms and pans and the character does not move. The credit for both is shown before the video is made. The storyboard is shown free first; change it and approve it, and only then is the video made. The video is made for exactly the duration you selected. If you did not like the video, use the credit-return button below it and remake it free of charge. If the problem remains, tell me what went wrong and I will create a ticket.',
+  'credit-cost': 'Credit is shown clearly before the video is made — duration, Vertical or Landscape, model and quality, along with the total credit and your remaining balance. As a guide: animation is 68 credits for 8 seconds, 135 for 16 seconds and 270 for 32 seconds at 720p. At 360p it is half, and at 1080p it is double. Storyboard-motion is 35 credits for 32 seconds. Choose a shorter duration or 360p to save credit.',
+  plan: 'The Free plan gives 35 credits for 1 storyboard-motion video with a watermark. Creator is Rs 499 for 30 days and 400 credits — 4 videos in total (1 animation + 3 storyboard-motion). Studio is Rs 1,499 for 30 days and 1,200 credits — 14 videos in total. There is no auto-renewal, and you can pay by UPI or card. You also get a weekly quota of 35 credits, and referring a friend gives extra credit to both of you. Everything is stated clearly on the Plans page.',
+  'how-to': 'There are just 5 steps: 1) Write your idea in one line. 2) Choose the video type — 2D, 3D Pixar, Realistic, Documentary and more; the credit is shown right there. 3) See the storyboard free of charge, make changes and approve it. 4) Confirm the voice and credit. 5) Your video is ready — download it. Login is one click with Google, and after login your credits and videos stay safe.',
+  complaint: 'Sorry about this. I have created a ticket and sent your complaint to the team. Please tell me a little more — what you were trying to make, what happened, and your login email — so we can check quickly. If the video did not come out well, the credit-return button is below the video and you can remake it free of charge.',
+  general: 'Hello, I am the Mugtee customer service agent. Making a video, credit, plans, voice or any complaint — write it here. If it is a complaint, I will create a ticket and pass it to the team. A money refund is decided only by the founder, and I will pass that request to him as well.',
+}
+
+export function supportAgentReply(raw: string, lang: SupportLang = 'hi'): SupportAnswer {
+  const answer = supportAgentReplyHi(raw)
+  if (lang === 'en') return { ...answer, reply: EN_REPLIES[answer.category] }
+  return answer
+}
+
+function supportAgentReplyHi(raw: string): SupportAnswer {
   const s = ` ${raw.toLowerCase()} `
 
   // Paisa refund — sabse pehle, agent kabhi khud nahi karega

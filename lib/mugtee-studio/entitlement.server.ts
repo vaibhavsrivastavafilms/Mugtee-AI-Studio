@@ -10,6 +10,7 @@ import { normalizePlanId, type PlanId } from './render-plan'
 export interface RenderEntitlement {
   planId: PlanId
   signedIn: boolean
+  userId: string | null
   credits: number | null
   source: 'profile' | 'guest' | 'unconfigured'
 }
@@ -24,9 +25,9 @@ const PAID_PLAN_TYPES: Record<string, PlanId> = {
 export async function getRenderEntitlement(): Promise<RenderEntitlement> {
   try {
     const supabase = await tryCreateSupabaseServerClient()
-    if (!supabase) return { planId: 'free', signedIn: false, credits: null, source: 'unconfigured' }
+    if (!supabase) return { planId: 'free', signedIn: false, userId: null, credits: null, source: 'unconfigured' }
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { planId: 'free', signedIn: false, credits: null, source: 'guest' }
+    if (!user) return { planId: 'free', signedIn: false, userId: null, credits: null, source: 'guest' }
     // credits column launch schema mein hai; purane schema par select
     // fail ho to sirf plan_type se kaam chalao.
     let row: any = null
@@ -43,10 +44,11 @@ export async function getRenderEntitlement(): Promise<RenderEntitlement> {
     return {
       planId,
       signedIn: true,
+      userId: user.id,
       credits: typeof row?.credits === 'number' ? row.credits : null,
       source: 'profile',
     }
   } catch {
-    return { planId: 'free', signedIn: false, credits: null, source: 'guest' }
+    return { planId: 'free', signedIn: false, userId: null, credits: null, source: 'guest' }
   }
 }

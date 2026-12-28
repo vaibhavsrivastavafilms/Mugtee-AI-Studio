@@ -4,6 +4,8 @@ import { mkdtemp, readFile, rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { resolveFfmpegPath } from '@/lib/video/ffmpeg-path.server'
+import { getRenderEntitlement } from '@/lib/mugtee-studio/entitlement.server'
+import { sendLifecycleMail } from '@/lib/mail/lifecycle-mail.server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -115,6 +117,10 @@ export async function POST(req: NextRequest) {
       }
     }
     const buf = await readFile(final)
+    // Pehli video achievement mail (dedupe: sirf pehli baar).
+    void getRenderEntitlement().then(e => {
+      if (e.userId) void sendLifecycleMail({ userId: e.userId, event: 'first_video' })
+    }).catch(() => {})
     return new NextResponse(buf as any, {
       headers: {
         'Content-Type': 'video/mp4',

@@ -1,6 +1,7 @@
 import 'server-only'
 import { createSupabaseServiceClient } from '@/lib/supabase/service'
 import { PLANS } from '@/lib/mugtee-studio/pipeline'
+import { sendLifecycleMail } from '@/lib/mail/lifecycle-mail.server'
 
 // One-time 30-din pack activation (auto-renew nahi).
 // Duplicate protection: credit_ledger unique (user_id, idempotency_key),
@@ -105,5 +106,14 @@ export async function activateOneTimePack(input: {
     payload: { payment_id: input.paymentId, order_id: input.orderId, source: input.source, auto_renew: false },
   })
 
+  // Pehla paid pack achievement mail (dedupe: sirf pehli baar, duplicate
+  // webhook/verify par dobara nahi). Fail ho to activation nahi rukta.
+  if (!already) {
+    void sendLifecycleMail({
+      userId: input.userId,
+      event: 'first_paid_pack',
+      meta: { plan: input.planId === 'studio' ? 'Studio' : 'Creator', credits: String(plan.credits) },
+    })
+  }
   return { ok: true, already, credits: plan.credits, periodEnd: periodEnd.toISOString() }
 }

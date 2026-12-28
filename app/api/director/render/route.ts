@@ -9,6 +9,7 @@ import { buildSceneClip } from '@/lib/mugtee-studio/scene-clip.server'
 import { parseVoiceConfig, parseVoiceProvider } from '@/lib/mugtee-studio/voice-providers.server'
 import { resolveRenderPlan } from '@/lib/mugtee-studio/render-plan'
 import { getRenderEntitlement } from '@/lib/mugtee-studio/entitlement.server'
+import { sendLifecycleMail } from '@/lib/mail/lifecycle-mail.server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -66,6 +67,8 @@ export async function POST(req: NextRequest) {
     await run(ffmpeg, ['-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', final])
     const buf = await readFile(final)
     const animatedCount = clips.filter(c => c.animated).length
+    // Pehli video achievement mail (dedupe: sirf pehli baar). Fail ho to video nahi rukta.
+    if (entitlement.userId) void sendLifecycleMail({ userId: entitlement.userId, event: 'first_video' })
     return new NextResponse(buf as any, {
       headers: {
         'Content-Type': 'video/mp4',

@@ -6,6 +6,7 @@ import {
 } from '@/lib/billing/referral-rewards'
 import { buildReferralLink } from '@/lib/referral/constants'
 import { grantReferralCredits } from '@/lib/billing/weekly-quota.server'
+import { sendLifecycleMail } from '@/lib/mail/lifecycle-mail.server'
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const CODE_LEN = 8
@@ -215,5 +216,8 @@ export async function claimReferral(
     invitee_credits: 0, referrer_credits: 0, referrer_capped: false,
   }))
 
+  // Referral achievement mail referrer ko (har dost par ek, din ki seema
+  // lifecycle-mail mein hai). Fail ho to attribution nahi rukta.
+  void sendLifecycleMail({ userId: referrer.id, event: 'referral', dedupeKey: inviteeId })
   return { ok: true, claimed: true, referrer_id: referrer.id, ...bonus }
 }
