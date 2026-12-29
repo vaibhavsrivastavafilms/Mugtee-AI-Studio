@@ -15,6 +15,10 @@ import {
   isSupabaseInfrastructureRestriction,
   logSupabaseProjectStatus,
 } from '@/lib/auth/supabase-restriction'
+import {
+  dedupeCookiesKeepLast,
+  supabaseCookieDomain,
+} from '@/lib/supabase/cookie-domain'
 import { getSupabasePublicEnv } from '@/lib/supabase/env'
 import { createSupabaseServiceClient } from '@/lib/supabase/service'
 import { claimReferral } from '@/lib/referral/referral-service'
@@ -88,13 +92,14 @@ export async function GET(request: NextRequest) {
   const response = NextResponse.redirect(`${base}${next}`)
 
   const supabase = createServerClient(env.url, env.anonKey, {
+    cookieOptions: supabaseCookieDomain(host) ? { domain: supabaseCookieDomain(host) } : undefined,
     cookies: {
       getAll() {
-        return request.cookies.getAll()
+        return dedupeCookiesKeepLast(request.cookies.getAll())
       },
       setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value, options }) => {
-          response.cookies.set(name, value, options)
+          response.cookies.set(name, value, supabaseCookieDomain(host) ? { ...options, domain: supabaseCookieDomain(host) } : options)
         })
         Object.entries(headers).forEach(([key, value]) => {
           response.headers.set(key, value)

@@ -314,12 +314,12 @@ export const GUIDES: Guide[] = [
   {
     "slug": "faceless-channel-shuru-karna",
     "title": "Faceless Channel Kaise Shuru Karein — Bina Chehra Dikhaye",
-    "description": "Hamare 100 channel faceless hain, 50 India aur 50 USA. Har channel ka ek locked character hai aur ek saaf vishay. News channel nahi banana hai, trending…",
+    "description": "Hamare 99 channel faceless hain, 50 India aur 49 USA. Har channel ka ek locked character hai aur ek saaf vishay. News channel nahi banana hai, trending…",
     "sections": [
       {
         "heading": "",
         "blocks": [
-          "Hamare 100 channel faceless hain, 50 India aur 50 USA. Har channel ka ek locked character hai aur ek saaf vishay. News channel nahi banana hai, trending knowledge platform banana hai: trend hook hai, video hamesha kaam ki jaankari hai."
+          "Hamare 99 channel faceless hain, 50 India aur 49 USA. Har channel ka ek locked character hai aur ek saaf vishay. News channel nahi banana hai, trending knowledge platform banana hai: trend hook hai, video hamesha kaam ki jaankari hai."
         ]
       },
       {
@@ -334,7 +334,7 @@ export const GUIDES: Guide[] = [
       {
         "heading": "Hamari galti aur seekh",
         "blocks": [
-          "100 channel 20 December 2026 ko poore hue. Monetisation ka lakshya 100 din mein hai. Channel banana asaan hai, roz video banana asal kaam hai."
+          "99 channel hain, 50 India aur 49 USA. Monetisation ka lakshya 100 din mein hai. Channel banana asaan hai, roz video banana asal kaam hai."
         ]
       },
       {

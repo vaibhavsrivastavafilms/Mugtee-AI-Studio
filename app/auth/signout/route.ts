@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 
+import {
+  dedupeCookiesKeepLast,
+  supabaseCookieDomain,
+} from '@/lib/supabase/cookie-domain'
 import { getSupabasePublicEnv } from '@/lib/supabase/env'
 
 async function handle(request: NextRequest) {
@@ -11,11 +15,11 @@ async function handle(request: NextRequest) {
     const supabase = createServerClient(env.url, env.anonKey, {
       cookies: {
         getAll() {
-          return request.cookies.getAll()
+          return dedupeCookiesKeepLast(request.cookies.getAll())
         },
         setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value, options }) => {
-            response.cookies.set(name, value, options)
+            response.cookies.set(name, value, supabaseCookieDomain(request.nextUrl.hostname) ? { ...options, domain: supabaseCookieDomain(request.nextUrl.hostname) } : options)
           })
           Object.entries(headers).forEach(([key, value]) => {
             response.headers.set(key, value)

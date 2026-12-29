@@ -208,9 +208,11 @@ export default function DirectorPage() {
         if (sv?.projectId) {
           localStorage.setItem('mugtee-project-id', sv.projectId)
           if (!projectId) { setProjectId(sv.projectId); setProjectTitle(d.plan.title || idea.slice(0, 120)) }
-          setSaveState(sv.saved ? '✓ Project account mein save ho gaya — Projects se kabhi bhi workspace kholo' : 'Project browser mein save hai')
+          setSaveState(sv.saved ? '✓ Project account mein save ho gaya — Projects se kabhi bhi workspace kholo' : 'Project browser mein save hai — account mein save ke liye login pakka karo, phir plan dobara banao')
+        } else if (!sv?.saved) {
+          setSaveState('Project browser mein save hai — account mein save ke liye login pakka karo, phir plan dobara banao')
         }
-      }).catch(() => {})
+      }).catch(() => setSaveState('Project save nahi hua — net jaanch kar plan dobara banao'))
     // User ka chuna locked character plan kabhi nahi badlega
     // (Pushpa complaint: Pui Pui select ke baad bhi doosra bana).
     if (d.plan.character && !charCustom) { setChar(d.plan.character); localStorage.setItem('mugtee-character', JSON.stringify(d.plan.character)) }

@@ -1,6 +1,10 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+import {
+  dedupeCookiesKeepLast,
+  supabaseCookieDomain,
+} from '@/lib/supabase/cookie-domain'
 import { getSupabasePublicEnv } from '@/lib/supabase/env'
 
 export type MiddlewareSupabaseContext = {
@@ -31,10 +35,13 @@ export function createMiddlewareSupabaseClient(
     return { supabase: null, response, requestHeaders }
   }
 
+  // Session cookie apex + www dono par ek (Domain=.mugtee.in).
+  const domain = supabaseCookieDomain(request.nextUrl.hostname)
   const supabase = createServerClient(env.url, env.anonKey, {
+    cookieOptions: domain ? { domain } : undefined,
     cookies: {
       getAll() {
-        return request.cookies.getAll()
+        return dedupeCookiesKeepLast(request.cookies.getAll())
       },
       setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value }) => {
@@ -44,7 +51,7 @@ export function createMiddlewareSupabaseClient(
           request: { headers: requestHeaders },
         })
         cookiesToSet.forEach(({ name, value, options }) => {
-          response.cookies.set(name, value, options)
+          response.cookies.set(name, value, domain ? { ...options, domain } : options)
         })
         if (headers) {
           Object.entries(headers).forEach(([key, value]) => {

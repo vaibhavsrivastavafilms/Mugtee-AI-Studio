@@ -59,7 +59,7 @@ export function CinematicHero({ className }: CinematicHeroProps) {
         className="mx-auto mt-5 max-w-xl text-base leading-7 text-[#B8B8B8] sm:text-lg"
       >
         Mugtee imaginary doston ka foster home hai. Har dost yahan ghar,
-        awaaz aur kahani paata hai — aur 100 channel uski training ground
+        awaaz aur kahani paata hai — aur 99 channel uski training ground
         hain. Ek line likho, film yahin se shuru hoti hai.
       </motion.p>
 

@@ -78,8 +78,8 @@ export default function CinematicHomePage() {
         {/* 100 Channel Training Ground */}
         <section id="training-ground" className="py-14 sm:py-20" aria-labelledby="training-heading">
           <p className="text-center text-[10px] font-semibold uppercase tracking-[0.24em] text-[#D4AF37]">Training Ground</p>
-          <h2 id="training-heading" className="mt-3 text-center font-display text-3xl text-white sm:text-5xl">100 channel, ek training ground</h2>
-          <p className="mx-auto mt-3 max-w-xl text-center text-base leading-7 text-[#B8B8B8]">Ye 100 channel Mugtee ki training ground hain. Har channel par ek dost seekhta hai — kahani kehna, sach batana, logon tak pahunchna.</p>
+          <h2 id="training-heading" className="mt-3 text-center font-display text-3xl text-white sm:text-5xl">99 channel, ek training ground</h2>
+          <p className="mx-auto mt-3 max-w-xl text-center text-base leading-7 text-[#B8B8B8]">Ye 99 channel Mugtee ki training ground hain. Har channel par ek dost seekhta hai — kahani kehna, sach batana, logon tak pahunchna.</p>
           <div className="mt-10 grid gap-3 sm:grid-cols-2">
             <div className="rounded-[1.5rem] border border-[rgba(212,175,55,0.25)] bg-[#191919]/90 p-7 text-center">
               <p className="font-display text-5xl text-[#D4AF37]">50</p>
@@ -432,7 +432,7 @@ export default function CinematicHomePage() {
       </main>
 
       <footer className="border-t border-[rgba(212,175,55,0.12)] px-4 py-8 text-center text-sm text-[#888888]">
-        <p>Mugtee — imaginary doston ka foster home. 100 channel, ek training ground.</p>
+        <p>Mugtee — imaginary doston ka foster home. 99 channel, ek training ground.</p>
       </footer>
     </div>
   )

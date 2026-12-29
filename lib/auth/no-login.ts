@@ -1,5 +1,7 @@
 import type { User } from '@supabase/supabase-js'
 
+import { getSupabasePublicEnv } from '@/lib/supabase/env'
+
 /**
  * No-login mode (19 Dec 2026, Vaibhav ka faisla):
  * Supabase paused hai, isliye sign-in kaam nahi karta.
@@ -9,9 +11,7 @@ import type { User } from '@supabase/supabase-js'
 // Phase 0 (27 Dec 2026): naya Supabase ready hai. Env set hote hi login chalu,
 // env na ho to guest mode taaki site toote nahi. Force band: NEXT_PUBLIC_NO_LOGIN=1
 export const NO_LOGIN_MODE =
-  process.env.NEXT_PUBLIC_NO_LOGIN === '1' ||
-  !process.env.NEXT_PUBLIC_SUPABASE_URL ||
-  !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  process.env.NEXT_PUBLIC_NO_LOGIN === '1' || !getSupabasePublicEnv()
 
 /** Guest user jo layouts ko diya jata hai jab koi session na ho. */
 export const GUEST_USER = {

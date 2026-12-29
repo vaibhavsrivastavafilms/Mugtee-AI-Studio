@@ -47,7 +47,7 @@ export default function MyProjectsPage() {
   useEffect(() => {
     const c = Number(localStorage.getItem('mugtee-credits'))
     setCredits(Number.isFinite(c) && c > 0 ? c : 35)
-    fetch('/api/projects/panel')
+    fetch('/api/projects/panel', { cache: 'no-store' })
       .then(r => r.json())
       .then(d => {
         setLoggedIn(!!d.loggedIn)

@@ -155,7 +155,7 @@ export default function MixHomePage() {
   const [loggedIn, setLoggedIn] = useState(false)
 
   useEffect(() => {
-    fetch('/api/projects/panel').then(r => r.json()).then(d => {
+    fetch('/api/projects/panel', { cache: 'no-store' }).then(r => r.json()).then(d => {
       setLoggedIn(!!d.loggedIn)
       setProjects(Array.isArray(d.projects) ? d.projects.slice(0, 4) : [])
     }).catch(() => {})
@@ -528,7 +528,7 @@ export default function MixHomePage() {
             </div>
 
             <h3 style={{ color: gold, margin: '30px 0 4px', fontSize: 22 }}>Channels built with Mugtee</h3>
-            <p style={{ color: muted, marginTop: 0 }}>100 channels, one system. A glimpse of the real channels running on it.</p>
+            <p style={{ color: muted, marginTop: 0 }}>99 channels, one system. A glimpse of the real channels running on it.</p>
             <div style={grid(160)}>
               {gallery.map(([name, desc], i) => (
                 <div key={name} style={{ ...card, minHeight: 92, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', background: `linear-gradient(165deg, ${i % 2 ? '#1d1a10' : '#171410'}, #101010)` }}>

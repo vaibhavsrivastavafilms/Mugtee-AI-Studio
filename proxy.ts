@@ -126,6 +126,10 @@ export async function proxy(request: NextRequest) {
     )
 
     if (pathname.startsWith('/api/')) {
+      // API par bhi session refresh pakka — warna access token expire
+      // hone ke baad project-save/panel signed-in user ko guest samajh
+      // kar project account mein save hi nahi karta tha.
+      if (supabase) await supabase.auth.getUser()
       return supabaseResponse
     }
 

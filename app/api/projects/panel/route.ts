@@ -9,11 +9,13 @@ export const dynamic = 'force-dynamic'
 // Owner filter har jagah pakka — doosre user ka project kabhi nahi dikhega,
 // kabhi delete nahi hoga. Guest par khaali panel + login ka rasta.
 
+const NO_STORE = { 'Cache-Control': 'private, no-cache, no-store, must-revalidate, max-age=0' }
+
 export async function GET() {
   const supabase = await tryCreateSupabaseServerClient()
-  if (!supabase) return NextResponse.json({ ok: true, loggedIn: false, projects: [] })
+  if (!supabase) return NextResponse.json({ ok: true, loggedIn: false, projects: [] }, { headers: NO_STORE })
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ ok: true, loggedIn: false, projects: [] })
+  if (!user) return NextResponse.json({ ok: true, loggedIn: false, projects: [] }, { headers: NO_STORE })
 
   let { data, error } = await supabase
     .from('projects')
@@ -32,7 +34,7 @@ export async function GET() {
       .limit(50) as any)
   }
   if (error && /user_id/.test(error.message || '')) {
-    return NextResponse.json({ ok: true, loggedIn: true, projects: [], reason: 'migration-pending' })
+    return NextResponse.json({ ok: true, loggedIn: true, projects: [], reason: 'migration-pending' }, { headers: NO_STORE })
   }
   if (error) return NextResponse.json({ ok: false, error: 'Project load nahi hue.' }, { status: 500 })
 
@@ -52,7 +54,7 @@ export async function GET() {
     plan: sub && sub.status === 'active' ? sub.plan : 'free',
     planStatus: sub?.status ?? 'none',
     planEndsAt: sub?.ends_at ?? sub?.current_period_end ?? null,
-  })
+  }, { headers: NO_STORE })
 }
 
 export async function DELETE(req: Request) {

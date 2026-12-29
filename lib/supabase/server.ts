@@ -1,6 +1,10 @@
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 
+import {
+  dedupeCookiesKeepLast,
+  supabaseCookieDomain,
+} from '@/lib/supabase/cookie-domain'
 import { getSupabasePublicEnv } from '@/lib/supabase/env'
 
 export type SupabaseServerClient = ReturnType<typeof createServerClient>
@@ -18,10 +22,14 @@ export async function createSupabaseServerClient(): Promise<SupabaseServerClient
   }
 
   const cookieStore = await cookies()
+  // Session cookie apex + www dono par ek (Domain=.mugtee.in) — warna
+  // www login apex /my-projects par "Login karo" dikhata tha.
+  const domain = supabaseCookieDomain((await headers()).get('host'))
   return createServerClient(env.url, env.anonKey, {
+    cookieOptions: domain ? { domain } : undefined,
     cookies: {
       async getAll() {
-        return (await cookieStore).getAll()
+        return dedupeCookiesKeepLast((await cookieStore).getAll())
       },
       async setAll(
         cookiesToSet: { name: string; value: string; options: CookieOptions }[],
@@ -30,7 +38,7 @@ export async function createSupabaseServerClient(): Promise<SupabaseServerClient
         try {
           const store = await cookieStore
           cookiesToSet.forEach(({ name, value, options }) =>
-            store.set(name, value, options)
+            store.set(name, value, domain ? { ...options, domain } : options)
           )
         } catch {
           // Server Components cannot write cookies — middleware refreshes them.
@@ -46,10 +54,14 @@ export async function tryCreateSupabaseServerClient(): Promise<SupabaseServerCli
   if (!env) return null
 
   const cookieStore = await cookies()
+  // Session cookie apex + www dono par ek (Domain=.mugtee.in) — warna
+  // www login apex /my-projects par "Login karo" dikhata tha.
+  const domain = supabaseCookieDomain((await headers()).get('host'))
   return createServerClient(env.url, env.anonKey, {
+    cookieOptions: domain ? { domain } : undefined,
     cookies: {
       async getAll() {
-        return (await cookieStore).getAll()
+        return dedupeCookiesKeepLast((await cookieStore).getAll())
       },
       async setAll(
         cookiesToSet: { name: string; value: string; options: CookieOptions }[],
@@ -58,7 +70,7 @@ export async function tryCreateSupabaseServerClient(): Promise<SupabaseServerCli
         try {
           const store = await cookieStore
           cookiesToSet.forEach(({ name, value, options }) =>
-            store.set(name, value, options)
+            store.set(name, value, domain ? { ...options, domain } : options)
           )
         } catch {
           // Server Components cannot write cookies — middleware refreshes them.
