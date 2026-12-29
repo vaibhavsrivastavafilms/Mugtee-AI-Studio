@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
     const character = {
       name: String(body?.character?.name || 'Main character').slice(0, 40),
       look: String(body?.character?.look || '').slice(0, 160),
-      lookEn: body?.character?.lookEn ? String(body.character.lookEn).slice(0, 220) : undefined,
+      lookEn: body?.character?.lookEn ? String(body.character.lookEn).slice(0, 340) : undefined,
       voice: String(body?.character?.voice || '').slice(0, 80),
     }
     const aspect = body?.aspect === '16:9' ? '16:9' as const : '9:16' as const
@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
       character,
       String(s.voiceLine || ''),
       (attempt, extraLock) => storyboardImage(
-        `${extraLock}, ${basePrompt}`, aspect, seed + (attempt - 1) * 104729),
+        extraLock ? `${extraLock}, ${basePrompt}` : basePrompt, aspect, seed + (attempt - 1) * 104729, undefined, character),
     )
     if (!locked.image) {
       const routeDown = locked.qcReason === 'image route down'

@@ -39,11 +39,11 @@ const CACHE_MS = 30 * 60 * 1000
 // Hindi/Hinglish shabd -> English visual cheez. Fallback prompt mein
 // script ki line se yahi cheezein uth kar image mein dikhti hain.
 const WORD_VISUALS: [RegExp, string][] = [
-  [/krishna|keshav|madhav/i, 'Lord Krishna with peacock feather crown and flute'],
-  [/arjun/i, 'Arjuna the warrior prince holding his bow Gandiva'],
-  [/geeta|gita|shlok/i, 'the Bhagavad Gita teaching moment on the battlefield'],
-  [/kurukshetra|yuddh|ladai/i, 'Kurukshetra battlefield at sunrise with chariots and war flags'],
-  [/rath/i, 'a grand wooden war chariot with horses'],
+  [/krishna|keshav|madhav/i, 'Lord Krishna blue skin, golden crown with peacock feather, yellow pitambar dhoti, flute at waist, teaching gesture'],
+  [/arjun/i, 'Arjuna adult male warrior in ancient kshatriya armour holding tall Gandiva bow, listening'],
+  [/geeta|gita|shlok/i, 'Bhagavad Gita teaching moment, Krishna speaking, Arjuna listening'],
+  [/kurukshetra|yuddh|ladai|mahabharat/i, 'Kurukshetra battlefield at dawn, distant armies, war flags, dust'],
+  [/rath/i, 'wooden war chariot with horses and saffron flag behind them'],
   [/dhanush|teer|baan/i, 'a bow and arrows'],
   [/shankh/i, 'a conch shell being blown'],
   [/hanuman/i, 'Lord Hanuman with gada mace and saffron flag'],
@@ -80,10 +80,11 @@ export function scriptFallbackPrompt(input: ResearchPromptInput): string {
   const look = input.character.lookEn || input.character.look || input.character.name
   const parts = [
     look,
-    // Script ka asal pal — visual field mein action/setting likha hai.
-    input.visual ? `scene action: ${input.visual}` : '',
+    // Must-show pehchan pehle — katai mein bache. Boli hui line ka
+    // uddharan nahi: Hinglish shabd model ko bhatkate the aur
+    // 420 seema mein pehchan kat jaati thi (28 Dec QC).
     mustShow.length ? `must clearly show: ${[...new Set(mustShow)].slice(0, 5).join('; ')}` : '',
-    `the exact moment of this spoken line: "${input.voiceLine.slice(0, 180)}"`,
+    input.visual ? `scene action: ${input.visual}` : '',
     'expressive face matching the line, looking toward camera',
     input.aspect === '9:16' ? 'vertical composition' : 'landscape composition',
     'identical face hairstyle and outfit in every scene, no text, no watermark, no captions',

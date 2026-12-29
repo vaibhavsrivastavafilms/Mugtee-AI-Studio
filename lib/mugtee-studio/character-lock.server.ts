@@ -35,9 +35,12 @@ export async function generateWithCharacterLock<T extends { buffer: Buffer }>(
 ): Promise<LockedImageResult<T> | { image: null; attempts: number; qc: 'fail'; qcReason: string }> {
   let lastReason = ''
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    // Pehli try par extraLock khaali: gender clause base prompt ke
+    // QC tail mein pehle se hai. Upar se jodne par prompt 420 se
+    // lamba hokar aakhir ke niyam kat jaate the (28 Dec QC).
     const extraLock = attempt === 1
-      ? genderLockClause(character)
-      : `${genderLockClause(character)}, STRICT character lock, previous image was rejected (${lastReason || 'wrong character'}), show only ${character.name}: ${character.lookEn || character.look}`
+      ? ''
+      : `STRICT character lock, previous image rejected (${lastReason || 'wrong character'}), ${genderLockClause(character)}, show only ${character.name}: ${character.lookEn || character.look}`
     const img = await generate(attempt, extraLock)
     if (!img) return { image: null, attempts: attempt, qc: 'fail', qcReason: 'image route down' }
     const check = await geminiCheckCharacterImage(img.buffer, character, sceneLine).catch(() => null)

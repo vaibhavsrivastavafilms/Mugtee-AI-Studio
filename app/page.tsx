@@ -5,9 +5,9 @@ import { getCanonicalSiteUrl } from '@/lib/url'
 export const dynamic = 'force-dynamic'
 
 const SITE_URL = getCanonicalSiteUrl()
-const HOME_TITLE = 'Mugtee · Ek Line, Poori Film Taiyaar'
+const HOME_TITLE = 'Mugtee AI Studio · One Idea. A Complete Video.'
 const HOME_DESCRIPTION =
-  'Ek line idea likho, Mugtee script, storyboard, voice aur reel bana kar dega. PANCH System ke 5 step, bina login shuru karo.'
+  'Type one idea and Mugtee writes the script, builds the storyboard, adds voice and music, and edits your video. Hindi, Hinglish and English voice and captions. Start free, no card needed.'
 
 export const metadata: Metadata = {
   title: HOME_TITLE,

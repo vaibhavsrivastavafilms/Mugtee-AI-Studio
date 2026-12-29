@@ -6,7 +6,7 @@ import {
 } from './happywan.server'
 import { animateWithModel, anyVideoModelConfigured } from './model-adapters.server'
 import type { RenderMode } from './render-plan'
-import { qcImagePrompt, qcAnimationPrompt, QC_NEGATIVE_PROMPT } from './prompt-qc'
+import { qcImagePrompt, qcAnimationPrompt, fitPrompt420, QC_NEGATIVE_PROMPT } from './prompt-qc'
 import { geminiImage, geminiImageFirst } from './gemini.server'
 import { applyVideoTypeStyle, videoTypeById } from './video-types'
 import { generateWithCharacterLock } from './character-lock.server'
@@ -134,7 +134,7 @@ async function pollinations(prompt: string, aspect: '9:16' | '16:9', seed: numbe
   // ~45 sec per network. Bada size/nologo bhejoge to 402 FREE_LIMIT
   // milta hai — isliye chhota size, bina nologo, referrer mugtee.in.
   const [w, h] = aspect === '9:16' ? [432, 768] : [768, 432]
-  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0, 420))}?width=${w}&height=${h}&seed=${seed}&model=flux&referrer=mugtee.in`
+  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0, 760))}?width=${w}&height=${h}&seed=${seed}&model=flux&referrer=mugtee.in`
   for (let attempt = 0; attempt <= retries; attempt++) {
     const r = await fetchT(url, {}, 90000).catch(() => null)
     if (!r) return null
@@ -162,7 +162,7 @@ async function hfInference(prompt: string, aspect: '9:16' | '16:9', seed: number
   const r = await fetchT('https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ inputs: prompt.slice(0, 420), parameters: { width: w, height: h, seed } }),
+    body: JSON.stringify({ inputs: prompt.slice(0, 760), parameters: { width: w, height: h, seed } }),
   }, 120000).catch(() => null)
   if (!r || !r.ok) return null
   const buf = Buffer.from(await r.arrayBuffer())
@@ -191,7 +191,7 @@ async function hfSpaceImage(prompt: string, aspect: '9:16' | '16:9', seed: numbe
       }
       if (!ep) continue
       const data = ep.parameters.map((x: any) => {
-        if (/prompt/i.test(x.label)) return prompt.slice(0, 420)
+        if (/prompt/i.test(x.label)) return prompt.slice(0, 760)
         if (/^seed$/i.test(x.label)) return seed
         if (/random/i.test(x.label)) return false
         if (/width/i.test(x.label)) return w
@@ -227,7 +227,10 @@ async function hfSpaceImage(prompt: string, aspect: '9:16' | '16:9', seed: numbe
   return null
 }
 
-export async function storyboardImage(prompt: string, aspect: '9:16' | '16:9', seedIn?: number, quality?: number): Promise<StoryboardResult | null> {
+export async function storyboardImage(promptIn: string, aspect: '9:16' | '16:9', seedIn?: number, quality?: number, character?: { name: string; lookEn?: string }): Promise<StoryboardResult | null> {
+  // 420 seema pehchan bachakar (28 Dec QC): seedha slice aakhir ke
+  // niyam kaat deta tha — kaale modern armor wale ajnabi isiliye aaye.
+  const prompt = character ? fitPrompt420(promptIn, character, aspect) : promptIn.slice(0, 760)
   const seed = seedIn ?? Math.floor(Math.random() * 100000)
   const bridge = process.env.STORYBOARD_IMAGE_API_URL?.trim()
   try {
@@ -296,13 +299,15 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
   // galat character reject + dobara, max 3 try. User ki OK ki hui
   // storyboard / upload image par QC nahi — woh user ki pasand hai.
   let img: { buffer: Buffer; route: string } | null
+  let freshQcUnverified = false
   if (s.storyboardImage) img = { buffer: s.storyboardImage, route: 'user-approved-storyboard' }
   else if (s.characterImage) img = { buffer: s.characterImage, route: 'user-character-upload' }
   else {
     const locked = await generateWithCharacterLock(s.character, s.voiceLine,
-      (attempt, extraLock) => storyboardImage(`${extraLock}, ${prompt}`, s.aspect,
-        characterSeed(s.character.name) + (attempt - 1) * 104729, s.quality))
+      (attempt, extraLock) => storyboardImage(extraLock ? `${extraLock}, ${prompt}` : prompt, s.aspect,
+        characterSeed(s.character.name) + (attempt - 1) * 104729, s.quality, s.character))
     img = locked.image
+    freshQcUnverified = locked.qc === 'unverified'
     if (!img && locked.qcReason !== 'image route down') {
       return { buffer: null, reason: 'character lock pass nahi hua — galat character wali image reject ki gayi, dobara try karo', storyboard: null, imageRoute: 'character-lock-fail', provider: 'none', paidApiUsed: false, promptQc }
     }
@@ -310,6 +315,20 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
   if (!img) return { buffer: null, reason: 'storyboard image nahi bani (sab free image route down)', storyboard: null, imageRoute: 'none', provider: 'none', paidApiUsed: false, promptQc }
   const image = img.buffer
   const mode: RenderMode = s.mode === 'animation' ? 'animation' : 'storyboard-motion'
+  // Credit waste band (Vaibhav QC 28 Dec raat): fresh image ka
+  // character QC na chala ho (Gemini down) to us par animation
+  // credit bilkul nahi lagega — galat Krishna-Arjun morph hokar
+  // video ban gaya tha. Storyboard pehle user ko dikhega, OK ke
+  // baad wahi image animation mein jayegi. Tab tak storyboard-
+  // motion fallback, credit farak wapas.
+  if (mode === 'animation' && freshQcUnverified) {
+    return {
+      buffer: null,
+      reason: 'character QC nahi chala — bina jaanchi image par animation credit nahi lagaya, storyboard pehle OK karo; storyboard-motion fallback, credit farak wapas',
+      storyboard: image, imageRoute: img.route,
+      provider: 'storyboard-motion', paidApiUsed: false, promptQc,
+    }
+  }
   if (mode === 'storyboard-motion') {
     return {
       buffer: null,
@@ -421,9 +440,12 @@ export async function renderAnimatedSceneDetailed(s: AnimatedSceneInput): Promis
   }
 
   // Paid API band/key nahi: free Wan quota se animation try karo.
-  const wanPrompt = s.characterImage
-    ? buildAnimationPrompt(s) + ' The uploaded image is the exact locked character: keep the same face, one head, one face, same outfit and colours in every frame. Do not replace the character, do not add new characters.'
-    : prompt
+  // Hamesha animation prompt (28 Dec QC): pehle free Wan ko static
+  // image prompt jaata tha — morphing, rang badalna, cheez gayab
+  // hona isiliye hua. Ab harkat + identity lock wala prompt hi jayega.
+  const wanPrompt = buildAnimationPrompt(s) + (s.characterImage
+    ? ' The uploaded image is the exact locked character: keep the same face, one head, one face, same outfit and colours in every frame. Do not replace the character, do not add new characters.'
+    : ' The storyboard image is the exact locked frame: keep every face, outfit, colour and prop identical in every frame.') + ` Negative: ${QC_NEGATIVE_PROMPT}`
   const wan = await animateWithWan(image, wanPrompt, s.durationSec, timeoutMs)
   return {
     ...wan,

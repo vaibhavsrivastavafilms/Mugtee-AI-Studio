@@ -404,8 +404,12 @@ export async function geminiCheckCharacterImage(
     '(2) gender and age match exactly (adult men must be men, never women or girls; ' +
     'a baby must be a baby; a woman must be a woman), ' +
     '(3) identity signs match (skin colour, crown, clothing, props like bow or flute), ' +
-    '(4) each person has exactly one head and one face, no duplicates, no extra person. ' +
-    'Be strict: if the wrong character, wrong gender or wrong count is shown, pass=false. ' +
+    '(4) each person has exactly one head and one face, no duplicates, no extra person, ' +
+    '(5) era and setting match: for Krishna/Arjuna/Hanuman the clothes must be ancient Indian ' +
+    '(dhoti, pitambar, ancient armour) — modern armour, sci-fi suit, leather jacket or modern ' +
+    'clothes means pass=false; Krishna must have blue skin, peacock feather crown and yellow ' +
+    'pitambar, Arjuna must be an adult man holding a bow. ' +
+    'Be strict: if the wrong character, wrong gender, wrong count or wrong era is shown, pass=false. ' +
     'Reply JSON only: {"pass":true|false,"peopleSeen":number,"reason":"short English reason"}'
   const json = await geminiCall(model, {
     contents: [{

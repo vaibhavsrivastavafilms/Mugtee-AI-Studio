@@ -180,7 +180,10 @@ export async function buildSceneClip(s: SceneClipInput): Promise<SceneClipResult
       ? ['-i', audioPath]
       : ['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100']
 
-    const fadeVf = `fade=t=in:st=0:d=0.4,fade=t=out:st=${Math.max(0.1, dur - 0.4)}:d=0.4`
+    // Kaale frame band (Vaibhav QC 28 Dec raat): har scene par
+    // fade-in/out se beech mein kaala frame aata tha, continuity
+    // toot-ti thi. Scene jod assemble ka xfade karega, yahan fade nahi.
+    const fadeVf = `null`
     // Bitrate cap: bina cap ke ek scene ~1.6MB banta tha, 7 scene =
     // ~11MB, assemble par Vercel 413 FUNCTION_PAYLOAD_TOO_LARGE.
     // Kul film ~3.6MB ke andar rakho (upload + final response dono).

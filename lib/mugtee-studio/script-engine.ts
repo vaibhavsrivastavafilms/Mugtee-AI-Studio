@@ -62,10 +62,14 @@ interface World {
 }
 const WORLDS: World[] = [
   {
-    id: 'geeta', sceneEn: 'Kurukshetra sunrise, chariot and flags behind',
+    id: 'geeta', sceneEn: 'Kurukshetra battlefield at dawn, wooden war chariot with horses and saffron flag behind them, distant armies and war flags in dust',
     match: /geeta|gita|krishna|arjun|shlok|mahabharat|kurukshetra/i,
     characters: [
-      { name: 'Shri Krishna aur Arjun', look: 'Krishna mor-mukut, peeli dhoti, bansuri kamar par, shaant muskurahat; Arjun dhanush liye, dhyaan se sunta hua — dono ka chehra har scene wahi', lookEn: 'two male warriors, Krishna left blue skin peacock feather crown yellow dhoti, Arjun right brown skin long black hair holding large bow, both men faces visible', voice: 'Krishna ki gehri shaant awaaz, Arjun sunne wala' },
+      // Locked pehchan (Vaibhav QC 28 Dec raat): modern armor wale
+      // do ajnabi ban gaye the. Krishna = neeli twacha, mor-mukut,
+      // peela pitambar, bansuri; Arjun = vayask purush yoddha,
+      // prachin kavach, Gandiva dhanush. Dono adult men, mahila nahi.
+      { name: 'Shri Krishna aur Arjun', look: 'Krishna neeli twacha, mor-mukut, peela pitambar, bansuri kamar par, gyan dete hue; Arjun vayask purush yoddha, prachin kavach, Gandiva dhanush liye dhyaan se sunta hua — dono ka chehra har scene wahi', lookEn: 'two adult Indian men, left Lord Krishna blue skin, golden crown with peacock feather, yellow pitambar dhoti and angvastra, flute at waist, calm teaching hand gesture; right Arjuna adult male warrior, tied long black hair, ancient Indian kshatriya armour, holding tall Gandiva bow, listening', voice: 'Krishna ki gehri shaant awaaz, Arjun sunne wala' },
     ],
     settings: ['Kurukshetra ka maidan, subah ki sunehri dhoop, peeche rath aur jhande', 'rath ke paas khade Krishna-Arjun, hawa mein dhwaj lehrata hua', 'yuddh-bhoomi ke kinare, door shankh ki goonj, aasmaan kesariya'],
     hooks: [
@@ -91,7 +95,7 @@ const WORLDS: World[] = [
       'Ye baat ghar walon ko bhi sunao, kisi ka mann halka ho jayega.',
       'Mann shaant, raasta saaf. Jai Shri Krishna.',
     ],
-    actions: ['Krishna Arjun ke kandhe par haath rakhte hue', 'Arjun sawal bhari nazar se Krishna ko dekhta hua', 'Krishna aasmaan ki taraf ishara karte hue', 'rath ke ghode bechain, hawa tez', 'Arjun dhanush thaame khada, mann shaant hota hua', 'Krishna ki muskurahat close-up mein'],
+    actions: ['Krishna rath ke paas khade Arjun ko gyan dete hue, Arjun dhanush thaame sunta hua', 'Arjun sawal bhari nazar se Krishna ko dekhta hua, Krishna shaant muskurahat se samjhate hue', 'Krishna aasmaan ki taraf ishara karte hue, peeche rath aur dhwaj', 'rath ke ghode bechain, hawa mein dhwaj lehrata hua, Krishna-Arjun saath khade', 'Arjun dhanush thaame khada, mann shaant hota hua, Krishna ka haath aashirwad mein'],
     hashtags: ['#BhagavadGita', '#ShriKrishna', '#DevpushP'],
     captions: ['{topic} — Krishna ki seekh, Arjun ke sawal ke saath.', 'Mann ka darr aur Krishna ka jawab. {topic}'],
   },

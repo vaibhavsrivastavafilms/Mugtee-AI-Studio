@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
         // ka apna character bane, billi wala robot har video mein nahi.
         name: String(body?.character?.name || 'Main character').slice(0, 40),
         look: String(body?.character?.look || '').slice(0, 160),
-        lookEn: body?.character?.lookEn ? String(body.character.lookEn).slice(0, 220) : undefined,
+        lookEn: body?.character?.lookEn ? String(body.character.lookEn).slice(0, 340) : undefined,
         voice: String(body?.character?.voice || '').slice(0, 80),
       },
     })

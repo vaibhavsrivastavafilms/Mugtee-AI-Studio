@@ -28,7 +28,12 @@ export interface PromptQcCharacter {
   lookEn?: string
 }
 
-const MAX_LEN = 420 // image route prompt 420 par kaat-ta hai — pehchan+gender+niyam iske andar pakke, katai background se
+// 760 (28 Dec QC): 420 seema par Krishna-Arjun ki pehchan hi kat
+// jaati thi — pitambar, bansuri, Arjun, dhanush, rath sab gayab,
+// sirf "two men" bachta tha, isliye kaale modern armor wale ajnabi
+// bane. FLUX prompt itna lamba aaram se leta hai; katai ab bhi
+// background se hogi, pehchan+niyam pakke rahenge.
+const MAX_LEN = 760
 
 // Shot jo chehra badal dete hain ya doosra character gayab karte hain.
 const BAD_SHOTS: Array<[RegExp, string]> = [
@@ -55,7 +60,7 @@ export function expectedPeople(character: PromptQcCharacter, prompt: string): nu
 
 function anatomyClause(count: number | null): string {
   if (count === 1) return 'exactly one character, one head, one face, no duplicate, no extra person'
-  if (count === 2) return 'exactly two people side by side, each one head one face, no third person, no duplicate'
+  if (count === 2) return 'exactly two people, one head one face each, no third person'
   if (count && count > 2) return `exactly ${count} people, each one head one face, no extra person, no duplicate`
   return 'each person one head one face, no duplicate faces'
 }
@@ -80,7 +85,7 @@ export function genderLockClause(character: PromptQcCharacter): string {
   }
   if (/\b(two male|male warriors|both men|two men|adult men)\b/.test(hay) ||
       /krishna|arjun|hanuman/.test(hay)) {
-    return 'adult men only, masculine male faces, no women, no girls, no female characters'
+    return 'adult men only, masculine faces, no women, no girls'
   }
   if (/\b(woman|female|girl|lady|aunty|didi|maa|dadi|nani|saree)\b/.test(hay) &&
       !/\b(male|men|man|warrior)\b/.test(hay)) {
@@ -130,6 +135,7 @@ export function qcImagePrompt(
     prompt = prompt.replace(/medium two-shot/gi, 'medium shot')
     fixes.push('ek character par two-shot hataya')
   }
+  const mythic = /krishna|arjun|hanuman|mahabharat|kurukshetra|geeta/i.test(`${character.name} ${lookEn} ${prompt}`)
   const required: Array<[RegExp, string, string]> = [
     [/exactly (one|two|three|\d+)|each person one head/i, anatomyClause(count), 'ginti aur ek-sar-ek-chehra niyam joda (do sar wali galti band)'],
     [/facing camera|looking at camera/i, 'facing camera', 'camera ki taraf chehra joda'],
@@ -137,6 +143,9 @@ export function qcImagePrompt(
     [/identical face|same face/i, 'identical face and outfit every scene', 'chehra-kapde lock joda'],
     [/no text/i, 'no text, no watermark', 'no text/watermark joda'],
     [/no women|no man|no adult|never changed/i, genderLockClause(character), 'gender/umar sakht lock joda (galat character band)'],
+    // Vaibhav QC 28 Dec raat: Krishna-Arjun modern sci-fi armor mein
+    // ban gaye, Kurukshetra/rath gayab. Prachin kaal pakka karo.
+    ...(mythic ? [[/no modern armour/i, 'ancient Mahabharata era, no modern armour, no sci-fi suit', 'prachin kaal lock joda (modern armor band)'] as [RegExp, string, string]] : []),
     [aspect === '9:16' ? /vertical/i : /landscape/i, aspect === '9:16' ? 'vertical' : 'landscape', 'aspect joda'],
   ]
   const additions: string[] = []
@@ -149,9 +158,18 @@ export function qcImagePrompt(
   let parts = dedupeSegments(prompt.split(',').map(p => p.trim()).filter(Boolean))
   const tail = additions.join(', ')
   const budget = MAX_LEN - (tail ? tail.length + 2 : 0)
-  // Pehle 3 hisse (pehchan) pakke; beech se background ghatao.
+  // Pehle 3 hisse (pehchan) pakke. Katai mein pehchan wale shabd
+  // (rath, Kurukshetra, dhanush, mor-mukut, bansuri, pitambar)
+  // wale hisse bachao — pehle wahi kat-te the, isliye mahaul gayab
+  // hota tha (Vaibhav QC 28 Dec raat).
+  const PROTECTED = /chariot|kurukshetra|battlefield|bow|peacock|flute|dhoti|pitambar|crown|krishna|arjuna|hanuman|gada|flag|horses/i
   while (parts.join(', ').length > budget && parts.length > 3) {
-    parts.splice(3, 1)
+    // Pehchan comma se tooti hoti hai — shuru ke hisse aur pehchan
+    // shabd wale hisse kabhi pehle nahi kat-te.
+    let idx = parts.findIndex((p, i) => i >= 8 && !PROTECTED.test(p))
+    if (idx < 0) idx = parts.findIndex((p, i) => i >= 3 && !PROTECTED.test(p))
+    if (idx < 0) break
+    parts.splice(idx, 1)
     if (!fixes.includes('lamba prompt chhota kiya (pehchan bachakar)')) {
       fixes.push('lamba prompt chhota kiya (pehchan bachakar)')
     }
@@ -236,8 +254,13 @@ export function qcAnimationPrompt(rawPrompt: string, character: PromptQcCharacte
     [/same face|identical face/i, 'same face, hairstyle and outfit throughout', 'chehra lock joda'],
     [/one head/i, count === 2 ? 'exactly two people, each one head, no third person' : 'one head per person, no duplicate', 'ginti aur ek-sar niyam joda'],
     [/no new character|no extra person/i, 'no new characters enter the frame', 'naya character band kiya'],
-    [/no morph|no face change|stable/i, 'no morphing, no face change, stable identity', 'chehra badalna band kiya'],
+    [/no morph|no face change|stable/i, 'no morphing, no face change, stable identity, skin colour clothes colour and props never change, nothing appears or disappears', 'chehra/rang/cheez badalna band kiya (morphing band)'],
     [/motion|move|walk|gesture|push-in/i, 'natural full-body motion, gentle camera push-in', 'harkat jodi (freeze nahi hoga)'],
+    // Krishna gyan de, Arjun sune — bolne/sunne wala pakka, warna
+    // dono khade morph hote rahte hain (Vaibhav QC 28 Dec raat).
+    ...(/krishna/i.test(`${character.name} ${character.lookEn || ''}`)
+      ? [[/krishna speaks|teaching gesture/i, 'Krishna speaks calmly with teaching hand gesture, Arjuna listens still holding his bow, chariot and battlefield stay behind them', 'Krishna bole Arjun sune joda'] as [RegExp, string, string]]
+      : []),
     [/no text/i, 'no text, no watermark', 'no text/watermark joda'],
     [/no women|no man|no adult|never changed/i, genderLockClause(character), 'gender/umar sakht lock joda (galat character band)'],
   ]
@@ -246,8 +269,8 @@ export function qcAnimationPrompt(rawPrompt: string, character: PromptQcCharacte
     if (!re.test(prompt)) { additions.push(clause); fixes.push(note) }
   }
   let finalPrompt = [prompt, additions.join(', ')].filter(Boolean).join(', ')
-  if (finalPrompt.length > 800) {
-    finalPrompt = finalPrompt.slice(0, 800).replace(/\s+\S*$/, '')
+  if (finalPrompt.length > 1100) {
+    finalPrompt = finalPrompt.slice(0, 1100).replace(/\s+\S*$/, '')
     warnings.push('animation prompt lamba tha, seema par kata')
   }
   const hit = required.filter(([re]) => re.test(finalPrompt)).length
@@ -255,8 +278,20 @@ export function qcAnimationPrompt(rawPrompt: string, character: PromptQcCharacte
   return { prompt: finalPrompt, score, pass: score >= 80, fixes, warnings }
 }
 
+/** 420 seema mein prompt fit karo bina pehchan/niyam kaate.
+ *  Pehle extraLock jod kar seedha slice(0,420) hota tha — aakhir ke
+ *  niyam (ginti, gender, no text) kat jaate the. Ab QC dobara
+ *  chala kar beech ka mahaul ghatao, pehchan aur niyam pakke. */
+export function fitPrompt420(prompt: string, character: PromptQcCharacter, aspect: '9:16' | '16:9' = '9:16'): string {
+  const p = String(prompt || '').replace(/\s+/g, ' ').trim()
+  if (p.length <= MAX_LEN) return p
+  return qcImagePrompt(p, character, aspect).prompt
+}
+
 /** Negative prompt — jo kabhi nahi banna chahiye (do sar sabse upar). */
 export const QC_NEGATIVE_PROMPT =
   'two heads, extra head, duplicate face, extra person, third person, ' +
   'extra arms, extra fingers, distorted hands, face change, outfit change, ' +
-  'morphing, flicker, text, watermark, logo, static image'
+  'morphing, flicker, text, watermark, logo, static image, ' +
+  'modern armour, sci-fi suit, leather jacket, changing skin colour, ' +
+  'changing clothes colour, disappearing bow, disappearing crown, woman, girl'
