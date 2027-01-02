@@ -10,6 +10,7 @@ import { qcImagePrompt, qcAnimationPrompt, fitPrompt420, QC_NEGATIVE_PROMPT } fr
 import { geminiImage, geminiImageFirst } from './gemini.server'
 import { applyVideoTypeStyle, videoTypeById } from './video-types'
 import { generateWithCharacterLock } from './character-lock.server'
+import { generateOpenAiStoryboardImage, hasOpenAiImageKey } from '@/lib/image-providers/openai'
 
 // Animated scene render — mugtee.in khud banata hai, caption-motion nahi:
 //   1. Storyboard image: free Pollinations route (bina key), ya
@@ -227,7 +228,7 @@ async function hfSpaceImage(prompt: string, aspect: '9:16' | '16:9', seed: numbe
   return null
 }
 
-export async function storyboardImage(promptIn: string, aspect: '9:16' | '16:9', seedIn?: number, quality?: number, character?: { name: string; lookEn?: string }): Promise<StoryboardResult | null> {
+export async function storyboardImage(promptIn: string, aspect: '9:16' | '16:9', seedIn?: number, quality?: number, character?: { name: string; lookEn?: string }, referenceImage?: Buffer | null): Promise<StoryboardResult | null> {
   // 420 seema pehchan bachakar (28 Dec QC): seedha slice aakhir ke
   // niyam kaat deta tha — kaale modern armor wale ajnabi isiliye aaye.
   const prompt = character ? fitPrompt420(promptIn, character, aspect) : promptIn.slice(0, 760)
@@ -248,6 +249,14 @@ export async function storyboardImage(promptIn: string, aspect: '9:16' | '16:9',
           if (img?.ok) { const b = Buffer.from(await img.arrayBuffer()); if (validImage(b)) return { buffer: b, route: 'bridge' } }
         }
       }
+    }
+    // OpenAI pehla route (Vaibhav, 2 Jan 2027): FLUX character lock
+    // nahi rakh pa raha tha. Reference image ho to wahi character
+    // har scene mein. Key na ho/fail ho to neeche free route chalega.
+    if (hasOpenAiImageKey()) {
+      const oa = await generateOpenAiStoryboardImage(promptIn.slice(0, 4000), aspect, referenceImage)
+      if (oa && validImage(oa)) return { buffer: oa, route: referenceImage ? 'openai-reference-lock' : 'openai' }
+      console.log('[IMAGE_FALLBACK] free routes after openai')
     }
     if (geminiImageFirst()) {
       const gem = await geminiImage(prompt, aspect)

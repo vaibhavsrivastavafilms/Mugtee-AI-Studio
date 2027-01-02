@@ -35,9 +35,11 @@ export async function POST(req: NextRequest) {
         (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP')
       if (!magicOk || buf.length < 1000) return NextResponse.json({ error: 'Character image padhi nahi gayi — doosri image try karo.' }, { status: 400 })
       if (buf.length > 3_000_000) return NextResponse.json({ error: 'Character image 3MB se badi hai — chhoti image do.' }, { status: 400 })
-      return new NextResponse(buf as any, {
-        headers: { 'Content-Type': `image/${m[1] === 'jpeg' ? 'jpeg' : m[1]}`, 'X-Mugtee-Image-Route': 'user-character-upload', 'X-Mugtee-Credit-Charged': 'no' },
-      })
+      // Reference lock (Vaibhav, 2 Jan 2027): upload ki character image
+      // ab har scene ki reference hai — OpenAI edits se wahi character
+      // naye scene mein banega. OpenAI na chale to purana behaviour:
+      // upload wali image hi storyboard (character kabhi nahi badlega).
+      body.__referenceImage = buf
     }
     const character = {
       name: String(body?.character?.name || 'Main character').slice(0, 40),
@@ -73,8 +75,13 @@ export async function POST(req: NextRequest) {
       character,
       String(s.voiceLine || ''),
       (attempt, extraLock) => storyboardImage(
-        extraLock ? `${extraLock}, ${basePrompt}` : basePrompt, aspect, seed + (attempt - 1) * 104729, undefined, character),
+        extraLock ? `${extraLock}, ${basePrompt}` : basePrompt, aspect, seed + (attempt - 1) * 104729, undefined, character, body.__referenceImage || null),
     )
+    if (!locked.image && body.__referenceImage) {
+      return new NextResponse(body.__referenceImage as any, {
+        headers: { 'Content-Type': 'image/png', 'X-Mugtee-Image-Route': 'user-character-upload-fallback', 'X-Mugtee-Credit-Charged': 'no' },
+      })
+    }
     if (!locked.image) {
       const routeDown = locked.qcReason === 'image route down'
       return NextResponse.json(
